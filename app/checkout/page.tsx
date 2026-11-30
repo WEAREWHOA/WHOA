@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { getByCode } from "@/lib/store";
 import { PROMO_COOKIE, REF_COOKIE } from "@/lib/attribution";
-import { usableStorePromo } from "@/lib/storePromos";
+import { automaticStorePromo, betterPromo, usableStorePromo } from "@/lib/storePromos";
 import CheckoutForm from "@/components/checkout/CheckoutForm";
 
 export default async function CheckoutPage(props: PageProps<"/checkout">) {
@@ -25,10 +25,21 @@ export default async function CheckoutPage(props: PageProps<"/checkout">) {
   //
   // Re-checked rather than trusted from the cookie, because the sale
   // it belongs to may have ended since they typed it.
-  const promo = await usableStorePromo(store.get(PROMO_COOKIE)?.value).catch((err) => {
-    console.error("Store promo lookup failed on checkout page:", err);
-    return null;
-  });
+  // The same two-sided resolution the quote and the charge do, so the
+  // code the form re-prices against is the one that will actually be
+  // charged. A sitewide sale applies with nothing typed, so this has
+  // to run even when there is no cookie at all.
+  const [typedPromo, autoPromo] = await Promise.all([
+    usableStorePromo(store.get(PROMO_COOKIE)?.value).catch((err) => {
+      console.error("Store promo lookup failed on checkout page:", err);
+      return null;
+    }),
+    automaticStorePromo().catch((err) => {
+      console.error("Automatic promo lookup failed on checkout page:", err);
+      return null;
+    }),
+  ]);
+  const promo = betterPromo(typedPromo, autoPromo);
 
   return (
     <section className="mx-auto w-full max-w-2xl px-6 py-16">
@@ -40,6 +51,8 @@ export default async function CheckoutPage(props: PageProps<"/checkout">) {
       <CheckoutForm
         ambassadorCode={ambassador?.code ?? null}
         storePromoCode={promo?.code ?? null}
+        saleName={autoPromo ? autoPromo.label || autoPromo.code : null}
+        salePercent={autoPromo?.percent ?? null}
         promoApplied={searchParams?.promoApplied === "1"}
         promoError={searchParams?.promoError === "1"}
       />

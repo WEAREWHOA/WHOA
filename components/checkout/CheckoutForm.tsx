@@ -39,6 +39,11 @@ interface CheckoutFormProps {
   /** The store sale code on this cart, if any. Here so the quote
    *  re-runs when it changes; the server reads the cookie regardless. */
   storePromoCode?: string | null;
+  /** The sitewide sale running right now, if there is one. Shown so a
+   *  discount nobody typed does not look like a pricing bug, and so
+   *  the one-code rule is stated before somebody types a second. */
+  saleName?: string | null;
+  salePercent?: number | null;
   promoApplied?: boolean;
   promoError?: boolean;
 }
@@ -57,6 +62,8 @@ export default function CheckoutForm(props: CheckoutFormProps) {
 function CheckoutFields({
   ambassadorCode,
   storePromoCode,
+  saleName,
+  salePercent,
   promoApplied,
   promoError,
   draft,
@@ -573,6 +580,16 @@ function CheckoutFields({
           {promoApplied && !promoError && (
             <p className="text-flame-3 mt-2 text-xs">Code applied.</p>
           )}
+          {/* Said next to the box rather than only after somebody has
+              typed into it. Codes have never stacked here, but a
+              discount already on the order that nobody entered is
+              exactly when a customer assumes theirs will add to it. */}
+          {saleName && salePercent ? (
+            <p className="mt-2 text-xs text-muted">
+              {saleName} is already taking {salePercent}% off. Codes don&apos;t combine, so a
+              code only changes your total if it beats the sale.
+            </p>
+          ) : null}
         </div>
 
         <div className="mt-2 flex justify-between text-sm">
