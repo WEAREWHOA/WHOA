@@ -15,7 +15,7 @@ import { findOrCreateSquareCustomerId } from "@/lib/squareCustomers";
 import { sendOrderConfirmationEmail } from "@/lib/email";
 import { getSupabase } from "@/lib/supabase";
 import { PROMO_COOKIE, PROMO_COOKIE_DAYS, REF_COOKIE, REF_COOKIE_DAYS } from "@/lib/attribution";
-import { recordStorePromoUse, usableStorePromo } from "@/lib/storePromos";
+import { automaticStorePromo, betterPromo, recordStorePromoUse, usableStorePromo } from "@/lib/storePromos";
 import { commissionForOrder } from "@/lib/tiers";
 import {
   buildOrderPricing,
@@ -120,11 +120,20 @@ export async function applyPromoCodeAction(formData: FormData) {
  * may have ended since.
  */
 async function resolvePromo(promoCode?: string | null) {
-  if (promoCode !== undefined) {
-    return usableStorePromo(promoCode);
-  }
-  const store = await cookies();
-  return usableStorePromo(store.get(PROMO_COOKIE)?.value);
+  // Both, every time, then one of them. A sitewide sale applies with
+  // nothing typed, so it has to be looked up even on an order that
+  // carries no code at all, and it applies at the register too: it is
+  // a price, not a customer's code, so there is nothing about it to
+  // leak from one person in the queue to the next.
+  const [typed, automatic] = await Promise.all([
+    promoCode !== undefined
+      ? usableStorePromo(promoCode)
+      : cookies().then((store) => usableStorePromo(store.get(PROMO_COOKIE)?.value)),
+    automaticStorePromo(),
+  ]);
+
+  // Never both. betterPromo has the rule and the reason for the tie.
+  return betterPromo(typed, automatic);
 }
 
 /**

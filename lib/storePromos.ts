@@ -24,6 +24,8 @@ export interface StorePromo {
   maxRedemptions: number | null;
   redemptions: number;
   active: boolean;
+  /** Applied to every order with nothing typed. See 0062. */
+  automatic: boolean;
   createdAt: string;
   note: string | null;
 }
@@ -52,6 +54,7 @@ type PromoRow = {
   max_redemptions: number | null;
   redemptions: number;
   active: boolean;
+  automatic: boolean;
   created_at: string;
   note: string | null;
 };
@@ -66,6 +69,7 @@ function fromRow(row: PromoRow): StorePromo {
     maxRedemptions: row.max_redemptions,
     redemptions: row.redemptions,
     active: row.active,
+    automatic: row.automatic ?? false,
     createdAt: row.created_at,
     note: row.note,
   };
@@ -136,6 +140,79 @@ export async function usableStorePromo(
   return { code: promo.code, percent: promo.percent, label: promo.label };
 }
 
+/** A promo as checkout carries it: the three fields pricing needs. */
+export interface ActivePromo {
+  code: string;
+  percent: number;
+  label: string | null;
+}
+
+/**
+ * The sitewide sale running right now, if there is one.
+ *
+ * Read on every quote and every charge, with nothing typed. Rows are
+ * ordered by percent and the first usable one wins, so two overlapping
+ * sales resolve to the better of the two for the customer rather than
+ * to whichever row Postgres happened to return first. Usability is
+ * checked in JS by the same promoUsable the typed path uses, so the
+ * start and end boundaries cannot drift between the two.
+ *
+ * Returns null on a database error rather than throwing, matching
+ * usableStorePromo: a lookup failure should cost the discount, not the
+ * customer's ability to buy anything. Logged as an error rather than
+ * swallowed, because for an automatic sale a silent null is a customer
+ * being charged the price that is not on the banner.
+ */
+export async function automaticStorePromo(
+  now: Date = new Date(),
+): Promise<ActivePromo | null> {
+  const { data, error } = await getSupabase()
+    .from("store_promos")
+    .select("*")
+    .eq("automatic", true)
+    .eq("active", true)
+    .order("percent", { ascending: false });
+
+  if (error) {
+    console.error("Automatic store promo lookup failed, so no sale is being applied:", error);
+    return null;
+  }
+
+  for (const row of (data ?? []) as PromoRow[]) {
+    const promo = fromRow(row);
+    if (promoUsable(promo, now).ok) {
+      return { code: promo.code, percent: promo.percent, label: promo.label };
+    }
+  }
+  return null;
+}
+
+/**
+ * Which of the two promos an order gets. Never both.
+ *
+ * Discounts do not stack anywhere in this checkout, and an automatic
+ * sale does not change that: chooseDiscount still applies exactly one
+ * discount, and this decides which promo is the one it considers.
+ *
+ * The larger wins, and a tie goes to the automatic sale. The tie rule
+ * is the interesting one and it is deliberate: a one-time code worth
+ * the same as the sale (the 20% Wand of WHOA, for instance) would
+ * otherwise be spent for nothing, since the customer pays exactly what
+ * the sale was already giving them. Letting the sale win leaves the
+ * code unredeemed and still worth something after the sale ends.
+ *
+ * Pure, so the rule can be tested at the boundary without a database,
+ * and so the quote and the charge cannot disagree about it.
+ */
+export function betterPromo(
+  typed: ActivePromo | null,
+  automatic: ActivePromo | null,
+): ActivePromo | null {
+  if (!automatic) return typed;
+  if (!typed) return automatic;
+  return typed.percent > automatic.percent ? typed : automatic;
+}
+
 /**
  * Count a completed sale against a code.
  *
@@ -180,6 +257,8 @@ export async function createStorePromo(input: {
   startsAt?: string | null;
   endsAt?: string | null;
   maxRedemptions?: number | null;
+  /** Applied with nothing typed, to every order. */
+  automatic?: boolean;
   createdBy?: string | null;
   note?: string | null;
 }): Promise<CreatePromoResult> {
@@ -194,6 +273,12 @@ export async function createStorePromo(input: {
   }
   if (input.startsAt && input.endsAt && new Date(input.endsAt) <= new Date(input.startsAt)) {
     return { ok: false, error: "endsAt must be after startsAt." };
+  }
+  // Same rule as the check constraint in 0062, said here so the answer
+  // is a sentence rather than a Postgres error. A capped sitewide sale
+  // is a published price that quietly stops being true partway through.
+  if (input.automatic && input.maxRedemptions != null) {
+    return { ok: false, error: "An automatic promo cannot have a redemption cap." };
   }
 
   const supabase = getSupabase();
@@ -222,6 +307,7 @@ export async function createStorePromo(input: {
       starts_at: input.startsAt ?? null,
       ends_at: input.endsAt ?? null,
       max_redemptions: input.maxRedemptions ?? null,
+      automatic: input.automatic ?? false,
       created_by: input.createdBy ?? null,
       note: input.note ?? null,
     })

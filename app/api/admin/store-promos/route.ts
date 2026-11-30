@@ -23,6 +23,8 @@ export async function POST(req: Request) {
     startsAt?: string;
     endsAt?: string;
     maxRedemptions?: number;
+    /** Applied to every order with nothing typed. */
+    automatic?: boolean;
     note?: string;
   };
   try {
@@ -43,6 +45,7 @@ export async function POST(req: Request) {
     startsAt: body.startsAt ?? null,
     endsAt: body.endsAt ?? null,
     maxRedemptions: body.maxRedemptions == null ? null : Number(body.maxRedemptions),
+    automatic: Boolean(body.automatic),
     createdBy: "admin-api",
     note: body.note ?? null,
   });
