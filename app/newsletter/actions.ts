@@ -32,6 +32,43 @@ export async function subscribeFooterAction(
 }
 
 /**
+ * The waiting list on a closed application form.
+ *
+ * Its own action, not the footer one, for exactly the reason the
+ * checkout opt-in below is its own: somebody who typed their address
+ * into a shut door asked a specific question, and "tell me when Sell
+ * For Us reopens" is answerable only if they can be told apart from
+ * the general list later. Recorded as a vendor and tagged as one, so
+ * reopening is an email to a segment rather than a guess.
+ *
+ * Says nothing about whether the address was already on the list, the
+ * same as the footer action and for the same reason.
+ */
+export async function subscribeVendorWaitlistAction(
+  email: string,
+  human?: HumanCheckInput,
+): Promise<{ ok: boolean; error?: string }> {
+  // One field, so the same lowered clock floor as the footer box: a
+  // pasted address really does arrive in under two seconds, and the
+  // honeypot is doing most of the work.
+  const check = await verifyHuman(human ?? {}, { minSeconds: 1 });
+  if (!check.ok) {
+    console.warn("subscribeVendorWaitlistAction rejected a submission:", check.reason);
+    return { ok: false, error: HUMAN_CHECK_ERROR };
+  }
+
+  const result = await subscribe({
+    email,
+    source: "vendor",
+    tags: [TAG.vendors],
+  }).catch((err) => {
+    console.error("Vendor waiting list signup failed:", err);
+    return { ok: false, error: "Couldn't sign you up right now. Please try again later." };
+  });
+  return { ok: result.ok, error: result.error };
+}
+
+/**
  * The checkout opt-in.
  *
  * Separate from the footer action so the source is recorded correctly:

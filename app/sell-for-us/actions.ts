@@ -7,8 +7,18 @@ import { recordEventSalesApplication } from "@/lib/eventSales";
 import { createSession, hashPassword } from "@/lib/auth";
 import { sendEventSalesApplicationNotification } from "@/lib/email";
 import { recordContactInBackground, TAG } from "@/lib/newsletter";
+import { SELL_FOR_US_APPLICATIONS_OPEN } from "@/lib/sellForUsOpenCall";
 
 export async function applySellForUsAction(formData: FormData) {
+  // The actual lock, and the only one that counts. Not rendering the
+  // form stops people finding the door; this is what stops anyone who
+  // already has the handle, whether that is an old bookmark, a page
+  // cached before we closed, or a script posting at the endpoint
+  // directly. Checked before the form is read, so a submission that
+  // cannot be accepted never creates an account or sends staff mail.
+  if (!SELL_FOR_US_APPLICATIONS_OPEN) {
+    redirect("/sell-for-us");
+  }
 
   // Before anything is read or written. A rejected submission is told
   // one generic thing whichever check it tripped, so a script learns
