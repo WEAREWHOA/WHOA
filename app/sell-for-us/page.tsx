@@ -2,14 +2,29 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { applySellForUsAction } from "./actions";
 import HumanCheck from "@/components/forms/HumanCheck";
+import { LockIcon } from "@/components/LockedBadge";
+import WaitlistSignup from "@/components/sellForUs/WaitlistSignup";
+import {
+  SELL_FOR_US_APPLICATIONS_OPEN,
+  SELL_FOR_US_CLOSED_BLURB,
+  SELL_FOR_US_CLOSED_CTA,
+  SELL_FOR_US_CLOSED_LABEL,
+} from "@/lib/sellForUsOpenCall";
 
 export const metadata: Metadata = {
   // Self-canonical, so the ?cfa=gpl / ?si=true tracking variants
   // Square Online sprayed around consolidate here instead of
   // competing as separate pages.
   alternates: { canonical: "/sell-for-us" },
-  title: "Sell For Us",
-  description: "Join the WHOA events crew — sign up to work our events and festivals.",
+  title: SELL_FOR_US_APPLICATIONS_OPEN ? "Sell For Us" : "Sell For Us applications",
+  description: SELL_FOR_US_APPLICATIONS_OPEN
+    ? "Join the WHOA events crew — sign up to work our events and festivals."
+    : SELL_FOR_US_CLOSED_BLURB,
+  // Out of the index while the crew is full. A closed form that still
+  // ranks for "sell for WHOA" sends people who were ready to apply to
+  // a page that cannot take them. Still followed, so the newsletter
+  // signup and the links out of here stay worth something.
+  ...(SELL_FOR_US_APPLICATIONS_OPEN ? {} : { robots: { index: false, follow: true } }),
 };
 
 const errorMessages: Record<string, string> = {
@@ -25,6 +40,52 @@ export default async function SellForUsPage(props: PageProps<"/sell-for-us">) {
   const params = await props.searchParams;
   const error = typeof params?.error === "string" ? params.error : undefined;
   const message = error ? errorMessages[error] : undefined;
+
+  // The form is not rendered at all, rather than rendered disabled. A
+  // disabled form still invites filling in, and anything that can be
+  // re-enabled from the browser is not a lock. The page itself stays
+  // live and worth landing on, because the signup below is how anybody
+  // hears that it reopened.
+  if (!SELL_FOR_US_APPLICATIONS_OPEN) {
+    return (
+      <section className="bg-flame-radial flex flex-1 items-center justify-center px-6 py-20">
+        <div className="card-surface w-full max-w-md rounded-2xl p-8 sm:p-10">
+          <span className="text-xs font-semibold tracking-[0.2em] text-muted uppercase">
+            Sell For Us
+          </span>
+          <h1 className="font-display mt-3 text-4xl tracking-wide">
+            Applications are <span className="text-flame">closed</span>
+          </h1>
+
+          <p className="mt-4 inline-flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-foreground uppercase">
+            <LockIcon className="h-3.5 w-3.5 shrink-0" />
+            {SELL_FOR_US_CLOSED_LABEL}
+          </p>
+
+          <p className="mt-3 text-sm leading-relaxed text-muted">{SELL_FOR_US_CLOSED_BLURB}</p>
+
+          <div className="mt-6 rounded-2xl border border-border p-5">
+            <p className="text-sm text-foreground">{SELL_FOR_US_CLOSED_CTA}</p>
+            <div className="mt-4">
+              <WaitlistSignup />
+            </div>
+          </div>
+
+          <p className="mt-6 text-center text-sm text-muted">
+            In the meantime,{" "}
+            <Link href="/events" className="text-flame font-medium">
+              come to an event
+            </Link>{" "}
+            or{" "}
+            <Link href="/join" className="text-flame font-medium">
+              find another way in
+            </Link>
+            .
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="bg-flame-radial flex flex-1 items-center justify-center px-6 py-20">

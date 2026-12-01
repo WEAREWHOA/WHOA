@@ -4,6 +4,7 @@ import { ARTISTS } from "@/lib/artists";
 import { getMusicRoster } from "@/lib/musicRoster";
 import { SITE_URL } from "@/lib/site";
 import { listPublishedPosts } from "@/lib/blog";
+import { SELL_FOR_US_APPLICATIONS_OPEN } from "@/lib/sellForUsOpenCall";
 
 // Without this, a sitemap with no dynamic-request APIs (cookies/headers) —
 // this one only calls listProducts(), a plain external fetch — gets frozen
@@ -35,7 +36,10 @@ const STATIC_ROUTES = [
   "/faq",
   "/ambassadors",
   "/apply",
-  "/sell-for-us",
+  // Sell For Us applications are closed while the events crew is full,
+  // so that page is noindexed and left out of here until it reopens.
+  // See lib/sellForUsOpenCall.ts.
+  ...(SELL_FOR_US_APPLICATIONS_OPEN ? ["/sell-for-us"] : []),
   // Music Collective applications are closed between open calls, so
   // that page is noindexed and left out of here until the next one. See
   // lib/musicOpenCall.ts.
