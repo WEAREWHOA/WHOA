@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { BOOT_MS } from "@/lib/homepageTakeover";
 
@@ -77,19 +77,42 @@ export default function WhoakemonTakeover({
     };
   }, []);
 
+  // One number, shared. The sequence in CSS and the bar in React have
+  // to finish together or the picture is still tearing itself apart
+  // after the bar says it is done.
+  const dur = { "--boot-dur": `${BOOT_MS}ms` } as CSSProperties;
+
   return (
     <>
       {showBackdrop && (
-        <div className="whoa-boot-stage" aria-hidden data-fading={booting ? "no" : "yes"}>
-          {backdrop}
-        </div>
+        <>
+          <div
+            className="whoa-boot-stage"
+            style={dur}
+            aria-hidden
+            data-fading={booting ? "no" : "yes"}
+          >
+            {backdrop}
+          </div>
+          {/* The same frame again, offset and screened for a few frames
+              at each hit. A true RGB split needs three copies; at this
+              size and this speed one is indistinguishable from three
+              and costs a third as much. Dropped the moment the boot
+              ends, like the stage it copies. */}
+          {booting && (
+            <div className="whoa-boot-ghost" style={dur} aria-hidden>
+              {backdrop}
+            </div>
+          )}
+        </>
       )}
 
       {booting && (
-        <div className="whoa-boot" role="status" aria-live="polite">
-          <span className="whoa-boot-tear whoa-boot-tear--a" aria-hidden />
-          <span className="whoa-boot-tear whoa-boot-tear--b" aria-hidden />
+        <div className="whoa-boot" role="status" aria-live="polite" style={dur}>
+          <span className="whoa-boot-tear whoa-boot-tear--a" style={dur} aria-hidden />
+          <span className="whoa-boot-tear whoa-boot-tear--b" style={dur} aria-hidden />
           <span className="whoa-boot-scan" aria-hidden />
+          <span className="whoa-boot-flash" style={dur} aria-hidden />
 
           <div className="whoa-boot-hud">
             <p className="whoa-boot-title">WHOAKÉMON</p>
