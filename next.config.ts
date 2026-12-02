@@ -109,9 +109,43 @@ const legacyRedirects = [
   // filesystem routing.
 ];
 
+/**
+ * Short URLs we hand out ourselves, as opposed to old ones we're cleaning up.
+ *
+ * Kept apart from legacyRedirects on purpose. That list's rule is that every
+ * entry comes from a URL somebody actually requested and 404'd on; these are
+ * the opposite, invented here to be said out loud and printed on things.
+ * Mixing them would make both lists impossible to audit.
+ *
+ * 302, not 301. A vanity path is a decision we might reverse — /videogames
+ * is an obvious name for a hub of all of them one day — and a 301 is cached
+ * by the browser indefinitely, so reversing it would mean every visitor who
+ * ever followed it keeps landing on the old target with nothing we can do
+ * about it. 302 over Next's default 307 for the same reason the list above
+ * uses 301 over 308: older clients argue with the newer codes.
+ *
+ * Next matches these case-insensitively, so /VIDEOGAMES is covered and does
+ * not need its own rule. That same insensitivity is why a vanity path must
+ * never be a case variant of its own destination: /GTA -> /gta redirected to
+ * itself forever, which is why that one isn't here.
+ */
+const vanityRedirects = [
+  // WHOAkémon. /whoakemon stays the canonical URL and the one the page
+  // declares, so this is a shortcut to it rather than a second address
+  // for it, and it keeps working whether or not the homepage takeover
+  // in lib/homepageTakeover.ts is switched on.
+  { source: "/videogames", destination: "/whoakemon", statusCode: 302 },
+  // The two ways a spoken URL gets typed wrong. Cheap, and the
+  // alternative is a 404 on a link somebody read off a flyer.
+  { source: "/video-games", destination: "/whoakemon", statusCode: 302 },
+  { source: "/videogame", destination: "/whoakemon", statusCode: 302 },
+];
+
 const nextConfig: NextConfig = {
   async redirects() {
-    return legacyRedirects;
+    // Legacy first: those patterns are tuned around real crawled URLs and
+    // a vanity path should never be able to shadow one.
+    return [...legacyRedirects, ...vanityRedirects];
   },
 
   async headers() {
