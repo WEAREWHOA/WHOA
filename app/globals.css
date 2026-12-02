@@ -15,6 +15,9 @@
    have styles that go with it: delete gta.css and this line. */
 @import "./gta.css";
 
+/* /whoadega3d, the scan viewer. Same reasoning as gta.css. */
+@import "./scan.css";
+
 :root {
   --background: #0a0806;
   --surface: #14100c;
