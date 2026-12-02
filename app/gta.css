@@ -1,0 +1,528 @@
+/* ─────────────────────────────────────────────────────────────────
+   /gta — WHOADEGA: OCEAN BEACH.
+
+   Its own file rather than another thousand lines on the end of
+   globals.css, which is past five thousand already. A hidden page
+   that may be deleted whole is a hidden page whose styles should be
+   deletable whole: remove the @import at the top of globals.css and
+   this file and nothing else knows it existed.
+
+   Everything here is prefixed .gta-. No percentage values in any
+   shadow or offset: a percentage where a <length> belongs is invalid
+   and the browser drops the whole declaration silently.
+   ───────────────────────────────────────────────────────────────── */
+
+.gta {
+  --ink: #0d0d0e;
+  --paper: #f4efe4;
+  --cash: #71c247;
+  --star: #ffd34d;
+  --pink: #e8268f;
+  --cyan: #22c3d6;
+  --orange: #ff7a1a;
+  --lime: #a8d93a;
+  --violet: #8b5cf6;
+  --sand: #e0b54a;
+  --gutter: clamp(5px, 0.9vw, 11px);
+
+  position: relative;
+  background: var(--ink);
+  color: var(--paper);
+  overflow-x: hidden;
+}
+
+/* ───── The cover ───── */
+
+.gta-cover {
+  display: grid;
+  gap: var(--gutter);
+  padding: var(--gutter);
+  background: var(--ink);
+  /* The asymmetry is the whole likeness. A tidy three by three reads
+     as a card deck; this reads as that poster. */
+  grid-template-areas:
+    "a a b"
+    "a a c"
+    "d e f"
+    "g g f";
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-auto-rows: minmax(84px, 15vw);
+}
+
+@media (max-width: 600px) {
+  .gta-cover {
+    grid-template-areas:
+      "a a"
+      "b c"
+      "d e"
+      "f g";
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: minmax(104px, 26vw);
+  }
+}
+
+.gta-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  padding: clamp(0.6rem, 1.4vw, 1.1rem);
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--paper);
+  isolation: isolate;
+  transition: transform 160ms ease-out, filter 160ms ease-out;
+}
+
+/* The words have to survive whatever is in the photograph behind
+   them, and a hard shadow alone does not do it over a shelf of
+   sunglasses: dark lettering vanished into every one of these panels
+   the moment real pictures went in. A scrim up from the bottom edge
+   gives the type its own ground, which is also what the poster this
+   copies actually does. */
+.gta-panel-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(
+    to top,
+    rgba(13, 13, 14, 0.9) 0%,
+    rgba(13, 13, 14, 0.55) 26%,
+    rgba(13, 13, 14, 0) 58%
+  );
+}
+
+.gta-panel:hover,
+.gta-panel:focus-visible {
+  transform: scale(1.015);
+  filter: saturate(1.15) brightness(1.05);
+  outline: none;
+}
+
+/* Flat field, then a soft light from one corner, then halftone. Three
+   cheap layers that together read as printed artwork rather than as a
+   coloured div. */
+.gta-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 58%),
+    radial-gradient(circle at 88% 96%, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0) 62%),
+    linear-gradient(145deg, var(--tone) 0%, var(--tone-deep) 100%);
+}
+
+.gta-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.22;
+  background-image: radial-gradient(rgba(13, 13, 14, 0.85) 1px, transparent 1.4px);
+  background-size: 5px 5px;
+  mix-blend-mode: multiply;
+}
+
+.gta-panel[data-tone="pink"]   { --tone: #ff52ab; --tone-deep: #a1055d; }
+.gta-panel[data-tone="cyan"]   { --tone: #5ee0ef; --tone-deep: #0a7c8c; }
+.gta-panel[data-tone="orange"] { --tone: #ffa04a; --tone-deep: #c04e05; }
+.gta-panel[data-tone="lime"]   { --tone: #ccee68; --tone-deep: #6f9412; }
+.gta-panel[data-tone="violet"] { --tone: #b49bff; --tone-deep: #4c2ea8; }
+.gta-panel[data-tone="sand"]   { --tone: #f0cf7c; --tone-deep: #9a6d10; }
+
+.gta-panel-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 3.4vw, 2.6rem);
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  /* The poster's hard shadow, as lengths. */
+  text-shadow: 2px 3px 0 rgba(13, 13, 14, 0.75);
+}
+
+.gta-panel-kicker {
+  font-size: clamp(0.5rem, 1.1vw, 0.7rem);
+  font-weight: 800;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--star);
+  text-shadow: 1px 2px 0 rgba(13, 13, 14, 0.8);
+}
+
+/* The wordmark sits across the middle of the cover, as it does there. */
+.gta-wordmark {
+  position: relative;
+  padding: clamp(1.4rem, 4vw, 3rem) 1rem clamp(1rem, 3vw, 2rem);
+  text-align: center;
+  background: var(--ink);
+}
+
+.gta-wordmark h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 11vw, 7rem);
+  line-height: 0.84;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--paper);
+  text-shadow: 3px 5px 0 rgba(0, 0, 0, 0.55);
+}
+
+.gta-wordmark h1 span {
+  color: var(--star);
+  -webkit-text-stroke: 2px var(--ink);
+}
+
+.gta-wordmark p {
+  margin-top: 0.7rem;
+  font-size: clamp(0.6rem, 1.6vw, 0.78rem);
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(244, 239, 228, 0.62);
+}
+
+/* ───── The HUD ───── */
+
+.gta-hud {
+  display: grid;
+  gap: clamp(0.8rem, 2vw, 1.4rem);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  padding: clamp(1rem, 3vw, 2rem) var(--gutter) 0;
+}
+
+/* Four cells, not three: the radar, the brief, the stars and the cash.
+   Hud renders the last two as siblings, so a three column grid wrapped
+   the cash onto its own row under the radar. */
+@media (min-width: 720px) {
+  .gta-hud {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+}
+
+.gta-cash {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--cash);
+  text-align: right;
+  text-shadow: 2px 3px 0 rgba(0, 0, 0, 0.6);
+}
+
+.gta-cash small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(244, 239, 228, 0.5);
+  text-shadow: none;
+}
+
+.gta-stars {
+  display: flex;
+  gap: 0.28rem;
+}
+
+.gta-star {
+  width: clamp(18px, 3.4vw, 26px);
+  height: clamp(18px, 3.4vw, 26px);
+  color: rgba(244, 239, 228, 0.16);
+  transition: color 180ms ease-out, transform 180ms ease-out;
+}
+
+.gta-star[data-lit="yes"] {
+  color: var(--star);
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 6px rgba(255, 211, 77, 0.55));
+}
+
+.gta-wanted-label {
+  margin-top: 0.45rem;
+  min-height: 1.2em;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(244, 239, 228, 0.6);
+}
+
+.gta-brief {
+  font-family: var(--font-mono);
+  font-size: clamp(0.68rem, 1.5vw, 0.8rem);
+  line-height: 1.7;
+  color: rgba(244, 239, 228, 0.74);
+}
+
+.gta-brief b {
+  color: var(--star);
+  font-weight: 700;
+}
+
+/* ───── The radar ───── */
+
+.gta-radar {
+  width: clamp(116px, 22vw, 168px);
+  aspect-ratio: 1;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #11212b;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.gta-radar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gta-radar-caption {
+  margin-top: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(244, 239, 228, 0.55);
+}
+
+/* ───── The store ───── */
+
+.gta-store {
+  padding: clamp(1.4rem, 4vw, 3rem) var(--gutter) clamp(3rem, 7vw, 5rem);
+}
+
+.gta-store-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 3px solid rgba(244, 239, 228, 0.16);
+}
+
+.gta-store-head h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 5vw, 2.6rem);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.gta-store-head p {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(244, 239, 228, 0.55);
+}
+
+.gta-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+
+.gta-tab {
+  padding: 0.45rem 0.95rem;
+  border: 2px solid rgba(244, 239, 228, 0.22);
+  background: transparent;
+  color: rgba(244, 239, 228, 0.72);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 140ms, color 140ms, border-color 140ms;
+}
+
+.gta-tab:hover {
+  border-color: var(--star);
+  color: var(--paper);
+}
+
+.gta-tab[aria-selected="true"] {
+  background: var(--star);
+  border-color: var(--star);
+  color: var(--ink);
+}
+
+.gta-rack {
+  display: grid;
+  gap: var(--gutter);
+  margin-top: 1.4rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+}
+
+.gta-item {
+  display: flex;
+  flex-direction: column;
+  background: #15161a;
+  border: 2px solid rgba(244, 239, 228, 0.12);
+}
+
+.gta-item-shot {
+  position: relative;
+  aspect-ratio: 1;
+  background: #0b0c0f;
+  overflow: hidden;
+}
+
+.gta-item-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gta-item-none {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: rgba(244, 239, 228, 0.14);
+}
+
+.gta-item-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 0.8rem 0.85rem;
+}
+
+.gta-item-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.gta-item-blurb {
+  flex: 1;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: rgba(244, 239, 228, 0.58);
+}
+
+.gta-item-price {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--cash);
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.55);
+}
+
+.gta-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.gta-size {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid rgba(244, 239, 228, 0.25);
+  background: transparent;
+  color: rgba(244, 239, 228, 0.7);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.gta-size[aria-pressed="true"] {
+  background: rgba(244, 239, 228, 0.9);
+  border-color: rgba(244, 239, 228, 0.9);
+  color: var(--ink);
+}
+
+.gta-buy {
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  background: var(--cash);
+  color: #06230a;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: filter 140ms;
+}
+
+.gta-buy:hover { filter: brightness(1.12); }
+.gta-buy[data-done="yes"] { background: var(--star); color: var(--ink); }
+
+.gta-full {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(244, 239, 228, 0.45);
+}
+
+.gta-shut {
+  padding: 1rem;
+  border: 2px solid rgba(232, 38, 143, 0.45);
+  background: rgba(232, 38, 143, 0.08);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: #ff8cc6;
+}
+
+.gta-foot {
+  padding: 0 var(--gutter) clamp(2.5rem, 6vw, 4rem);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1.9;
+  letter-spacing: 0.1em;
+  color: rgba(244, 239, 228, 0.4);
+}
+
+.gta-foot a { color: rgba(244, 239, 228, 0.72); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gta-panel,
+  .gta-star {
+    transition: none;
+  }
+  .gta-panel:hover,
+  .gta-panel:focus-visible {
+    transform: none;
+  }
+}
+
+/* A panel's photograph, when it has one. Graded hard rather than
+   dropped in flat: contrast up, saturation up, a warm lift in the
+   shadows, which is the treatment that makes a snapshot sit next to
+   poster lettering without looking like a snapshot. The colour field
+   underneath stays as the backing, so a photo with transparency or a
+   slow load never shows black. */
+.gta-panel-shot {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Crushed and pushed, then blended for its luminance only, so the
+     colour underneath becomes the photograph's colour. That is the
+     duotone this kind of poster is built on, and it is what stops
+     eleven phone snapshots of one small shop reading as eleven phone
+     snapshots. */
+  filter: contrast(1.45) saturate(0.55) brightness(1.06);
+  mix-blend-mode: luminosity;
+  opacity: 1;
+}
+
+
+/* With a photo present the halftone sits on top of it instead of on
+   the flat field, so the dots fall across the image the way a printed
+   poster's would. */
+.gta-panel:has(.gta-panel-shot)::after {
+  opacity: 0.16;
+}
