@@ -44,18 +44,29 @@ export interface Scan {
 }
 
 /**
- * A small generated splat, so the page and the renderer are provably
- * working before the real scan exists. Replace the whole object with
- * the real one and drop `placeholder`.
+ * A built model of the shop rather than a capture of it.
+ *
+ * Modelled from the shop photos: the room is 4 m wide, 10 m deep and
+ * 2.9 m to the ceiling, with the mural and the neon on the back wall,
+ * the counter and the drinks cooler down the right, the display run
+ * and the print wall down the left. It is accurate to the layout and
+ * the palette; it is not photoreal and is not pretending to be.
+ *
+ * A real capture replaces this object wholesale: upload a slow
+ * walk-through to Luma or Polycam, drop the export in public/scan/ and
+ * point `url` at it, with `kind: "splat"` for a .ply and `"mesh"` for
+ * a .glb. Nothing else on the page has to change.
+ *
+ * glTF is Y-up, so the shop's depth runs along −z: the door is at
+ * z ≈ 0 and the mural wall at z ≈ −10.
  */
 export const SCAN: Scan | null = {
-  kind: "splat",
-  url: "/scan/demo.ply",
-  label: "Test object",
-  megabytes: 1,
-  camera: { position: [1.5, 0.75, 1.5], lookAt: [0, 0.25, -0.3] },
+  kind: "mesh",
+  url: "/scan/whoadega.glb",
+  label: "WHOADEGA, modelled",
+  megabytes: 2,
+  camera: { position: [0, 1.58, -0.6], lookAt: [0, 1.3, -5.6] },
   up: [0, 1, 0],
-  placeholder: true,
 };
 
 /** What to tell somebody who arrives before there is anything to show. */

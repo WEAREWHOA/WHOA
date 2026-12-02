@@ -98,6 +98,11 @@ export default function ScanViewer({ scan }: { scan: Scan }) {
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.setSize(el.clientWidth, el.clientHeight);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
+        // Khronos PBR Neutral, which is what the model was authored
+        // against: it rolls highlights off without the desaturation
+        // ACES puts on a wall of saturated paint.
+        renderer.toneMapping = THREE.NeutralToneMapping;
+        renderer.toneMappingExposure = 1.0;
         el.appendChild(renderer.domElement);
 
         const sceneGraph = new THREE.Scene();
@@ -110,20 +115,45 @@ export default function ScanViewer({ scan }: { scan: Scan }) {
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.target.set(...scan.camera.lookAt);
         controls.enableDamping = true;
+        controls.minDistance = 0.4;
+        controls.maxDistance = 40;
         controls.update();
 
-        // A scan carries its own light baked into the texture, so this
-        // is only enough to stop it reading flat.
-        sceneGraph.add(new THREE.HemisphereLight(0xffffff, 0x404050, 2.1));
-        const key = new THREE.DirectionalLight(0xffffff, 1.1);
+        // A capture carries its own light baked into the texture and a
+        // built model carries none, so the rig is deliberately mild:
+        // enough shaping for the second without flattening the first.
+        sceneGraph.add(new THREE.HemisphereLight(0xffffff, 0x404050, 0.7));
+        const key = new THREE.DirectionalLight(0xffffff, 1.25);
         key.position.set(3, 6, 2);
         sceneGraph.add(key);
+        const fill = new THREE.DirectionalLight(0xdce6ff, 0.45);
+        fill.position.set(-4, 3, -6);
+        sceneGraph.add(fill);
 
         const gltf = await new GLTFLoader().loadAsync(scan.url, (e) => {
           if (e.total && !cancelled) setPct(Math.round((e.loaded / e.total) * 100));
         });
         if (cancelled) return;
         sceneGraph.add(gltf.scene);
+
+        // Without an environment a rough-0.1 floor has nothing to
+        // reflect, so the gloss that makes an epoxy floor an epoxy
+        // floor simply does not appear. The probe is taken from the
+        // model itself rather than from a generic studio box, because
+        // a generic box is uniformly bright and turns a near-black
+        // floor into flat grey; a probe of the room reflects the room,
+        // which is what the floor is actually doing. PMREMGenerator
+        // always renders from the origin, so the scene is shifted so
+        // that the probe point sits there and shifted straight back.
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const probe = new THREE.Vector3(...scan.camera.lookAt);
+        gltf.scene.position.sub(probe);
+        gltf.scene.updateMatrixWorld(true);
+        const envRT = pmrem.fromScene(sceneGraph, 0.06);
+        gltf.scene.position.add(probe);
+        gltf.scene.updateMatrixWorld(true);
+        sceneGraph.environment = envRT.texture;
+        sceneGraph.environmentIntensity = 1.0;
 
         const resize = () => {
           if (!el.clientWidth || !el.clientHeight) return;
@@ -146,6 +176,9 @@ export default function ScanViewer({ scan }: { scan: Scan }) {
           cancelAnimationFrame(raf);
           window.removeEventListener("resize", resize);
           controls.dispose();
+          sceneGraph.environment = null;
+          envRT.dispose();
+          pmrem.dispose();
           renderer.dispose();
           renderer.domElement.remove();
         };
