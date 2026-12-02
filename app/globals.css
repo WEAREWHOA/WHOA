@@ -10,6 +10,11 @@
    of this file, the overrides further down are simply later. */
 @import "leaflet/dist/leaflet.css";
 
+/* /gta, the hidden one. Its own file because this one is past five
+   thousand lines and a hidden page that may be deleted whole should
+   have styles that go with it: delete gta.css and this line. */
+@import "./gta.css";
+
 :root {
   --background: #0a0806;
   --surface: #14100c;
