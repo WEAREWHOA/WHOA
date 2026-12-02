@@ -3673,12 +3673,35 @@ body {
    Branded WHOA throughout rather than wearing anybody else's name.
    The shape is the homage; the name on it is ours. */
 
+/* While a console is on the page, the site's chrome is not.
+ *
+ * Town writes data-whoa-console on the body; these three are the
+ * navbar, the footer and the mobile dock, all direct children of it.
+ * SiteChrome already declines to render them on every route the game
+ * is served from, and this is the belt to that pair of braces: the
+ * chrome carries z-index 40 and the console did not carry one at all,
+ * so the single time that route check is wrong the dock lands on top
+ * of the buttons and the game cannot be played. Reported on a phone,
+ * not reproducible on a desktop, which is reason enough not to leave
+ * it resting on a check that has to be right everywhere.
+ */
+body[data-whoa-console="on"] > header,
+body[data-whoa-console="on"] > footer,
+body[data-whoa-console="on"] > nav {
+  display: none !important;
+}
+
 .whoa-gb {
   /* Full bleed on a phone. Every pixel of side margin is a pixel the
      screen does not get, and on a handheld the screen is the point. */
   --pad: 0px;
   position: fixed;
   inset: 0;
+  /* Above the chrome's 40, so even if something does render beside
+     the console it goes behind it rather than over the controls.
+     Below the boot screen's 70 and its backdrop's 50, which are
+     meant to be in front while the homepage glitches apart. */
+  z-index: 45;
   display: grid;
   place-items: center;
   padding: var(--pad);
@@ -3728,8 +3751,23 @@ body {
      phone turning it into a ruler. */
   --h: min(var(--avail-h), calc(var(--avail-w) * 1.95), 900px);
   /* Then width: take all of it, unless that would make the console
-     squatter than 1.5, which stops a tablet turning it into a brick. */
-  --w: min(var(--avail-w), calc(var(--h) / 1.5));
+     squatter than the parts can fit into.
+     
+     This divisor is a measurement, not a taste. Everything inside is
+     sized from --gb, which is --w * 1.62, so a console whose width is
+     set by its height is one whose contents scale against a budget
+     they have to fit inside. At 1.5 they did not: on a 1280x720-ish
+     desktop window the body was 772px tall and its parts came to 818,
+     and the 46px that did not fit were the bottom of the START and
+     SELECT row, clipped off by the edge of the screen. It looked like
+     the buttons were misaligned, and they were, by being half gone.
+     
+     The parts come to about 1.59 times the width, so 1.68 fits them
+     with a little slack for a font that measures differently. It only
+     bites where height is the binding constraint, which is a wide
+     short window; on a phone the width is the constraint and this
+     min() picks the other branch, so nothing about a phone changes. */
+  --w: min(var(--avail-w), calc(var(--h) / 1.68));
 
   /* Two mins and no division, because CSS cannot divide one length by
      another to get a ratio, and this needs no ratio to be computed. */
@@ -3974,15 +4012,33 @@ body {
    that angle. The layout does not know this, so without clearance of
    its own the bottom of each pill was being cut off by the edge of
    the screen on shorter phones. Measured at 6px over on an iPhone 13
-   before this. */
+   before this.
+
+   Two things were still wrong on a desktop.
+
+   The pills were sized by their text, and SELECT is a longer word
+   than START. Rotate two pills of different widths by the same angle
+   about their own centres and they stop reading as a pair: the wider
+   one dips further at its left end and rises further at its right,
+   so the eye sees a staircase rather than the matched pair the
+   hardware has. A min-width makes them one size, which is what they
+   are on the device this is pretending to be.
+
+   And the clearance below was still short. Equal pills means both are
+   now as wide as the wider one was, so both overhang as much as
+   SELECT did, and SELECT was already landing exactly on the bottom
+   edge of an 800px window. */
 .whoa-gb-startsel {
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: calc(var(--gb) * 0.05);
-  padding-top: calc(var(--gb) * 0.012);
-  padding-bottom: calc(var(--gb) * 0.028);
+  padding-top: calc(var(--gb) * 0.018);
+  padding-bottom: calc(var(--gb) * 0.05);
 }
 .whoa-gb-startsel button {
+  min-width: calc(var(--gb) * 0.155);
+  text-align: center;
   padding: calc(var(--gb) * 0.009) calc(var(--gb) * 0.026);
   border: 0;
   border-radius: 999px;
