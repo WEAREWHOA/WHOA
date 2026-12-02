@@ -28,7 +28,10 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
     pathname?.startsWith("/box") ||
     // /whoakemon is a handheld that fills the screen and does not
     // scroll. A navbar above a console is a picture of a console.
-    pathname?.startsWith("/whoakemon");
+    pathname?.startsWith("/whoakemon") ||
+    // /gtagame is a canvas that fills the screen and does not scroll.
+    // A navbar over a game is a navbar over a game.
+    pathname?.startsWith("/gtagame");
 
   if (isImmersive) {
     return <main className="flex flex-1 flex-col">{children}</main>;
