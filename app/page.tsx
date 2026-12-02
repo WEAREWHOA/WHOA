@@ -1,7 +1,10 @@
-import type { Metadata } from "next";
-import PsychedelicBackground from "@/components/home/PsychedelicBackground";
-import SolarSystem from "@/components/home/SolarSystem";
-import RocketTrail from "@/components/home/RocketTrail";
+import type { Metadata, Viewport } from "next";
+
+import HomepageHero from "@/components/home/HomepageHero";
+import WhoakemonTakeover from "@/components/home/WhoakemonTakeover";
+import Town from "@/components/whoakemon/Town";
+import { loadPanels } from "@/components/whoakemon/panelData";
+import { HOMEPAGE_IS_WHOAKEMON } from "@/lib/homepageTakeover";
 
 export const metadata: Metadata = {
   // Self-canonical, so the ?cfa=gpl / ?si=true tracking variants
@@ -14,28 +17,45 @@ export const metadata: Metadata = {
 };
 
 /**
- * Nothing on this page reads the catalogue any more, so it could be
- * static. Kept on a revalidate anyway: the rocket below links at a
- * planet that is not open yet, and when it opens this page should pick
- * that up without waiting for an unrelated deploy.
+ * Zoom is only taken away while the game is here.
+ *
+ * Blocking it is normally an accessibility mistake and the ordinary
+ * homepage keeps it. For the day the console is the homepage it is the
+ * same call /whoakemon makes: the shell is already sized to the
+ * viewport so there is nothing to zoom towards, and pinching a game
+ * screen moves the device rather than the game. Every destination in
+ * it is a real link in the START menu.
+ */
+export const viewport: Viewport = HOMEPAGE_IS_WHOAKEMON
+  ? {
+      width: "device-width",
+      initialScale: 1,
+      maximumScale: 1,
+      userScalable: false,
+      themeColor: "#0a0a0c",
+    }
+  : { width: "device-width", initialScale: 1 };
+
+/**
+ * Nothing on the ordinary homepage reads the catalogue, so it could be
+ * static. Kept on a revalidate anyway: the rocket links at a planet
+ * that is not open yet, and when it opens this page should pick that
+ * up without waiting for an unrelated deploy. The same window suits
+ * the game's shop counter, which is the other thing served from here
+ * while the takeover is on, so there is one number rather than two.
  */
 export const revalidate = 300;
 
-export default function Home() {
-  return (
-    <>
-      {/* min-h-screen on its own put a whole screen between arriving and
-          seeing anything to buy. Still full height on a desktop, where
-          the solar system is the point; on a phone it gives the rail
-          below it room to peek, which is what says keep scrolling. */}
-      <section className="relative flex min-h-[78vh] flex-col items-center justify-center overflow-hidden px-6 py-16 text-center sm:min-h-screen">
-        <PsychedelicBackground />
-        <SolarSystem />
-      </section>
+export default async function Home() {
+  // One day only. lib/homepageTakeover.ts is the switch and says so.
+  if (HOMEPAGE_IS_WHOAKEMON) {
+    const panels = await loadPanels();
+    return (
+      <WhoakemonTakeover backdrop={<HomepageHero motion="still" />}>
+        <Town panels={panels} />
+      </WhoakemonTakeover>
+    );
+  }
 
-      {/* Follow the smoke. The trail draws itself as the page moves, so
-          there is always a little more of it below where you are. */}
-      <RocketTrail />
-    </>
-  );
+  return <HomepageHero />;
 }

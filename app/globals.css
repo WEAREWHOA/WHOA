@@ -4721,3 +4721,268 @@ a.whoa-gs-add {
   background-color: var(--pk-path);
   background-image: radial-gradient(circle at 36% 62%, var(--pk-path-2) 0 10%, transparent 11%);
 }
+
+/* ─────────────────────────────────────────────────────────────────
+   ONE-DAY HOMEPAGE TAKEOVER: the site glitching into WHOA Town.
+
+   Temporary, and paired with lib/homepageTakeover.ts. Setting that
+   flag to false stops any of this being rendered; the rules can then
+   be deleted whenever somebody is tidying, and nothing else reads
+   them.
+
+   Written for the compositor, because the first version was not and
+   it showed: backdrop-filter on two bands over a full-screen animated
+   scene, plus an animated filter on the homepage itself, measured 31
+   fps on a desktop and 11 fps with the CPU throttled to something
+   like a mid-range phone. A stuttering glitch reads as a broken site
+   rather than a deliberate one, which is the opposite of the point.
+
+   So: nothing here animates anything but transform and opacity, the
+   homepage underneath is frozen rather than left running, and the
+   colour tearing is done with blend modes on small bands instead of
+   filtering the whole backdrop.
+
+   No percentage values in any shadow or offset below. A percentage
+   where a <length> belongs is invalid and the browser drops the whole
+   declaration silently, which is how fourteen shadows went missing
+   from this file once already.
+   ───────────────────────────────────────────────────────────────── */
+
+/* The real homepage, playing the part of the thing being torn up.
+   Fixed and clipped so the page cannot scroll while it is on screen,
+   and inert so nothing behind the boot screen can be clicked. */
+.whoa-boot-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  pointer-events: none;
+  /* Static, so it is rasterised once rather than every keyframe. */
+  filter: saturate(1.25) contrast(1.08);
+  animation: whoa-boot-jitter 0.75s steps(1, end) infinite;
+  will-change: transform;
+}
+
+/* The homepage holds still while it is being wrecked. Its own orbits
+   and drifting background are a second full-screen animation stacked
+   under this one, and freezing them costs nothing visually: a glitch
+   that tears a held frame apart looks more deliberate than one
+   fighting a scene that is still moving. */
+.whoa-boot-stage * {
+  animation-play-state: paused !important;
+}
+
+/* Lifted off a beat after the boot screen, so the game is not
+   revealed in the same paint that destroys the homepage. */
+.whoa-boot-stage[data-fading="yes"] {
+  animation: none;
+  opacity: 0;
+  transition: opacity 0.35s linear;
+}
+
+.whoa-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+  cursor: pointer;
+  /* Not opaque: the homepage has to be visible through it, being
+     wrecked. Just enough to sit the HUD on. */
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(10, 10, 12, 0.35) 0%, rgba(10, 10, 12, 0.88) 78%);
+}
+
+/* The tears. Blend modes on a band, not a filter over the backdrop:
+   screen and exclusion are a compositing step on a few vertical
+   hundred pixels, where backdrop-filter snapshots and reprocesses
+   everything behind the element on every frame. */
+.whoa-boot-tear {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 9vh;
+  background-image: linear-gradient(
+    to bottom,
+    rgba(255, 122, 0, 0) 0%,
+    rgba(255, 150, 40, 0.55) 18%,
+    rgba(255, 220, 160, 0.75) 50%,
+    rgba(255, 122, 0, 0.5) 82%,
+    rgba(255, 122, 0, 0) 100%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: whoa-boot-tear-a 1.7s steps(1, end) infinite;
+}
+
+.whoa-boot-tear--b {
+  height: 5vh;
+  background-image: linear-gradient(
+    to bottom,
+    rgba(120, 220, 255, 0) 0%,
+    rgba(120, 220, 255, 0.8) 45%,
+    rgba(200, 120, 255, 0.6) 70%,
+    rgba(120, 220, 255, 0) 100%
+  );
+  mix-blend-mode: exclusion;
+  animation: whoa-boot-tear-b 1.1s steps(1, end) infinite;
+}
+
+/* Scanlines, plus one bright line sweeping down them. The lines
+   themselves do not move, so they cost one raster. */
+.whoa-boot-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.32) 0px,
+      rgba(0, 0, 0, 0.32) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+.whoa-boot-scan::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14vh;
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(201, 255, 176, 0.09) 50%,
+    transparent 100%
+  );
+  will-change: transform;
+  animation: whoa-boot-sweep 2.4s linear infinite;
+}
+
+.whoa-boot-hud {
+  position: relative;
+  z-index: 1;
+  width: min(78vw, 420px);
+  text-align: center;
+  /* The game's own screen green, so the bar reads as the console
+     booting rather than as a browser progress bar. */
+  color: #c9ffb0;
+  text-shadow: 0 0 8px rgba(155, 220, 90, 0.5);
+}
+
+.whoa-boot-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 8vw, 3rem);
+  letter-spacing: 0.14em;
+  will-change: transform;
+  animation: whoa-boot-shift 0.5s steps(1, end) infinite;
+}
+
+.whoa-boot-bar {
+  margin-top: 0.9rem;
+  height: 20px;
+  border: 2px solid #c9ffb0;
+  background: #0d1208;
+  padding: 2px;
+}
+
+.whoa-boot-fill {
+  display: block;
+  height: 100%;
+  background: #9bdc5a;
+  /* Stepped rather than smooth: a bar that slides is a web page, a bar
+     that clunks is a handheld. */
+  transition: width 0.12s steps(4, end);
+}
+
+.whoa-boot-pct,
+.whoa-boot-skip {
+  margin-top: 0.6rem;
+  font-family: var(--font-mono);
+  letter-spacing: 0.18em;
+}
+
+.whoa-boot-pct {
+  font-size: 0.75rem;
+}
+
+.whoa-boot-skip {
+  margin-top: 0.35rem;
+  font-size: 0.625rem;
+  opacity: 0.6;
+  text-transform: uppercase;
+}
+
+/* Transform only. An animated filter or a moving `top` would repaint
+   or re-lay-out the whole frame; these are handed to the compositor. */
+@keyframes whoa-boot-jitter {
+  0%   { transform: translate3d(0, 0, 0) skewX(0deg); }
+  12%  { transform: translate3d(-5px, 2px, 0) skewX(-0.6deg); }
+  24%  { transform: translate3d(4px, -3px, 0) skewX(0.5deg); }
+  36%  { transform: translate3d(0, 0, 0); }
+  58%  { transform: translate3d(7px, 1px, 0) skewX(1deg); }
+  66%  { transform: translate3d(-3px, -2px, 0); }
+  78%  { transform: translate3d(0, 0, 0); }
+  90%  { transform: translate3d(-6px, 3px, 0) skewX(-0.9deg); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes whoa-boot-tear-a {
+  0%   { transform: translate3d(0, 12vh, 0); opacity: 0; }
+  10%  { transform: translate3d(0, 18vh, 0); opacity: 1; }
+  28%  { transform: translate3d(0, 46vh, 0); opacity: 1; }
+  30%  { transform: translate3d(0, 46vh, 0); opacity: 0; }
+  60%  { transform: translate3d(0, 70vh, 0); opacity: 0; }
+  64%  { transform: translate3d(0, 70vh, 0); opacity: 1; }
+  80%  { transform: translate3d(0, 31vh, 0); opacity: 1; }
+  82%  { transform: translate3d(0, 31vh, 0); opacity: 0; }
+  100% { transform: translate3d(0, 12vh, 0); opacity: 0; }
+}
+
+@keyframes whoa-boot-tear-b {
+  0%   { transform: translate3d(0, 80vh, 0); opacity: 0; }
+  14%  { transform: translate3d(0, 62vh, 0); opacity: 1; }
+  26%  { transform: translate3d(0, 24vh, 0); opacity: 1; }
+  28%  { transform: translate3d(0, 24vh, 0); opacity: 0; }
+  70%  { transform: translate3d(0, 55vh, 0); opacity: 0; }
+  74%  { transform: translate3d(0, 55vh, 0); opacity: 1; }
+  88%  { transform: translate3d(0, 9vh, 0); opacity: 1; }
+  90%  { transform: translate3d(0, 9vh, 0); opacity: 0; }
+  100% { transform: translate3d(0, 80vh, 0); opacity: 0; }
+}
+
+@keyframes whoa-boot-sweep {
+  from { transform: translate3d(0, -14vh, 0); }
+  to   { transform: translate3d(0, 100vh, 0); }
+}
+
+@keyframes whoa-boot-shift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  30% { transform: translate3d(-3px, 0, 0); }
+  32% { transform: translate3d(3px, 0, 0); }
+  34% { transform: translate3d(0, 0, 0); }
+  72% { transform: translate3d(2px, -1px, 0); }
+  74% { transform: translate3d(0, 0, 0); }
+}
+
+/* Somebody who has asked for less motion still gets the loading bar
+   and the scanlines; what goes is everything that lurches. The bar is
+   information, the jitter is decoration. */
+@media (prefers-reduced-motion: reduce) {
+  .whoa-boot-stage,
+  .whoa-boot-tear,
+  .whoa-boot-title,
+  .whoa-boot-scan::after {
+    animation: none;
+  }
+  .whoa-boot-tear {
+    opacity: 0;
+  }
+}
