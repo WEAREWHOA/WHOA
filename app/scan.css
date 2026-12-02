@@ -1,0 +1,110 @@
+/* ─────────────────────────────────────────────────────────────────
+   /whoadega3d — the scan viewer.
+   ───────────────────────────────────────────────────────────────── */
+
+.scan {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: #0d0d0e;
+  color: #f4efe4;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+.scan-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.scan-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.scan-veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 2rem 1.5rem;
+  background: #0d0d0e;
+  text-align: center;
+}
+
+.scan-veil-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 6vw, 2.6rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.scan-bar {
+  width: min(78vw, 360px);
+  height: 10px;
+  border: 1px solid rgba(244, 239, 228, 0.6);
+  padding: 2px;
+}
+
+.scan-bar span {
+  display: block;
+  height: 100%;
+  background: #71c247;
+  transition: width 0.2s linear;
+}
+
+.scan-veil-note {
+  max-width: 34rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.7;
+  letter-spacing: 0.1em;
+  color: rgba(244, 239, 228, 0.6);
+}
+
+.scan-help {
+  position: absolute;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 0.4rem 0.85rem;
+  background: rgba(10, 10, 12, 0.7);
+  border: 1px solid rgba(244, 239, 228, 0.14);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.scan-empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  min-height: 70vh;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.scan-empty h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 7vw, 3rem);
+  text-transform: uppercase;
+}
+
+.scan-empty p {
+  max-width: 34rem;
+  font-size: 0.875rem;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+.scan-empty a {
+  color: var(--flame-2);
+  font-weight: 600;
+}
