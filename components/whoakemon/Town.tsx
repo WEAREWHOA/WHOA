@@ -391,6 +391,31 @@ export default function Town({ panels }: { panels: GamePanels }) {
     move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
   };
 
+  /**
+   * The console says it is the whole screen, rather than trusting a
+   * route list in a different component to agree.
+   *
+   * SiteChrome decides whether to draw the navbar, footer and mobile
+   * dock from usePathname(), and on every route this game is served
+   * from that check says "immersive, draw nothing". It is still the
+   * wrong thing to depend on: the chrome is a sibling of this element
+   * with a z-index above it, so the one time that check is wrong, for
+   * any reason, the dock lands on top of the controls and the game
+   * cannot be played. That is exactly what was reported on a phone,
+   * and it is not reproducible locally, which is the other reason not
+   * to leave it resting on a check that has to be right everywhere.
+   *
+   * So the fact is written on the body and the CSS hides the chrome
+   * from it. Removed on unmount, so leaving the game by any route
+   * puts the site back.
+   */
+  useEffect(() => {
+    document.body.dataset.whoaConsole = "on";
+    return () => {
+      delete document.body.dataset.whoaConsole;
+    };
+  }, []);
+
   return (
     <div
       ref={shell}

@@ -92,7 +92,7 @@ export default function WhoakemonTakeover({
           <span className="whoa-boot-scan" aria-hidden />
 
           <div className="whoa-boot-hud">
-            <p className="whoa-boot-title">WHOA TOWN</p>
+            <p className="whoa-boot-title">WHOAKÉMON</p>
             <div className="whoa-boot-bar">
               <span className="whoa-boot-fill" style={{ width: `${pct}%` }} />
             </div>
