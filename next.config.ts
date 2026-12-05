@@ -140,6 +140,15 @@ const vanityRedirects = [
   // alternative is a 404 on a link somebody read off a flyer.
   { source: "/video-games", destination: "/whoakemon", statusCode: 302 },
   { source: "/videogame", destination: "/whoakemon", statusCode: 302 },
+
+  // The rail was built at /rack and is now the front page. Anything
+  // already pointing at the old path should land on it rather than
+  // 404, and there must be exactly one URL for it or the homepage
+  // competes with a copy of itself in search.
+  //
+  // 301 here, unlike the vanity paths above: this is not a decision
+  // being kept open, it is one address replacing another.
+  { source: "/rack", destination: "/", statusCode: 301 },
 ];
 
 const nextConfig: NextConfig = {

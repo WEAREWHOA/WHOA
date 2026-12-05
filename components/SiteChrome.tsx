@@ -35,10 +35,10 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
     // A scan viewer fills the screen and is dragged around with the
     // same gestures that would otherwise scroll the page.
     pathname?.startsWith("/whoadega3d") ||
-    // /rack is a room with a rail in it, sized to the viewport and
-    // carrying its own way out along the top. A navbar above a wall
-    // is a navbar above a picture of a wall.
-    pathname?.startsWith("/rack");
+    // WHOA Town was the front page and is kept running at its own
+    // URL. It carries a directory of the whole site in its own
+    // footer, so a navbar above it would be the same links twice.
+    pathname?.startsWith("/whoa-town");
 
   if (isImmersive) {
     return <main className="flex flex-1 flex-col">{children}</main>;
