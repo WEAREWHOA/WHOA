@@ -1,0 +1,657 @@
+/* ─────────────────────────────────────────────────────────────────
+   "/" — WHOA TOWN.
+
+   The homepage, in the format /gta established: a cover of linked
+   panels, a map, a status readout, a counter you can buy from.
+
+   Its own file for the same reason gta.css is: globals.css is past
+   five thousand lines, and a page that may be reskinned again in a
+   year is a page whose styles should be liftable in one piece.
+
+   Everything here is prefixed .wt-. The overworld colours are the
+   --pk-* variables from globals.css, shared with the game at
+   /whoakemon so that the front page and the game agree about what
+   WHOA Town looks like.
+
+   No percentage values in any shadow or offset: a percentage where a
+   <length> belongs is invalid and the browser drops the whole
+   declaration silently.
+   ───────────────────────────────────────────────────────────────── */
+
+.wt {
+  --wt-ink: #1c2a14;
+  --wt-paper: #f7f3e4;
+  --wt-box: #fffdf5;
+  --wt-line: #3c5230;
+  --wt-shadow: #9fb08c;
+  --wt-gold: #e8b93a;
+  --wt-gutter: clamp(5px, 0.9vw, 11px);
+
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 0, rgba(255, 255, 255, 0.5) 0, rgba(255, 255, 255, 0) 420px),
+    var(--pk-grass, #a4dc78);
+  color: var(--wt-ink);
+  overflow-x: hidden;
+}
+
+/* ───── Wordmark ───── */
+
+.wt-wordmark {
+  padding: clamp(1.4rem, 4vw, 2.8rem) var(--wt-gutter) clamp(0.8rem, 2vw, 1.3rem);
+  text-align: center;
+}
+
+.wt-wordmark h1 {
+  margin: 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(2.3rem, 9vw, 5.2rem);
+  line-height: 0.94;
+  letter-spacing: -0.02em;
+  color: var(--wt-box);
+  /* Offsets rather than -webkit-text-stroke, which thins letterforms
+     from the inside; these keep them at full weight, which is what
+     the chunky outlined type being copied does.
+     Every offset is short and every one is the SAME dark as the
+     outline. A longer offset, or a translucent one, does not read as
+     depth at 0 blur: text-shadow with no blur is a hard copy of the
+     glyph, so it reads as the word printed twice. */
+  text-shadow:
+    2px 2px 0 var(--wt-line),
+    -2px 2px 0 var(--wt-line),
+    2px -2px 0 var(--wt-line),
+    -2px -2px 0 var(--wt-line),
+    0 3px 0 var(--wt-line),
+    0 5px 0 var(--wt-line);
+}
+
+.wt-wordmark h1 span {
+  color: var(--wt-gold);
+  text-transform: none;
+}
+
+.wt-wordmark p {
+  margin: 0.7rem 0 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: clamp(0.68rem, 1.9vw, 0.86rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(28, 42, 20, 0.72);
+}
+
+/* ───── The cover ───── */
+
+.wt-cover {
+  display: grid;
+  gap: var(--wt-gutter);
+  padding: var(--wt-gutter);
+  /* The asymmetry is the whole likeness, same as /gta. A tidy four by
+     two reads as a card deck; this reads as a poster. The two double
+     cells are the two things we most want somebody to do. */
+  grid-template-areas:
+    "a a b c"
+    "a a d d"
+    "e f g h";
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: minmax(82px, 12vw);
+}
+
+@media (max-width: 700px) {
+  .wt-cover {
+    grid-template-areas:
+      "a a"
+      "b c"
+      "d d"
+      "e f"
+      "g h";
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: minmax(100px, 25vw);
+  }
+}
+
+.wt-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(0.5rem, 1.1vw, 0.85rem);
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--wt-ink);
+  isolation: isolate;
+  border-radius: 10px;
+  /* The keyline is what makes these read as route signs rather than
+     as the /gta panels in different colours: a hard dark edge with a
+     pale inner line inside it, the way a painted sign is bordered. */
+  box-shadow:
+    inset 0 0 0 3px var(--wt-line),
+    inset 0 0 0 6px rgba(255, 253, 245, 0.78),
+    0 3px 0 rgba(28, 42, 20, 0.28);
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.wt-panel:hover,
+.wt-panel:focus-visible {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 3px var(--wt-line),
+    inset 0 0 0 6px rgba(255, 253, 245, 0.95),
+    0 6px 0 rgba(28, 42, 20, 0.3);
+  outline: none;
+}
+
+/* Flat field, a light from one corner, then a soft dot screen. The
+   same three cheap layers /gta uses, warmer and much lighter: this
+   poster is a sunny overworld, not a night-time crime cover. */
+.wt-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.5) 0, rgba(255, 255, 255, 0) 62%),
+    radial-gradient(circle at 86% 94%, rgba(28, 42, 20, 0.3) 0, rgba(28, 42, 20, 0) 64%),
+    linear-gradient(150deg, var(--tone) 0, var(--tone-deep) 100%);
+}
+
+.wt-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.14;
+  background-image: radial-gradient(rgba(28, 42, 20, 0.8) 1px, transparent 1.4px);
+  background-size: 5px 5px;
+  mix-blend-mode: multiply;
+}
+
+.wt-panel[data-tone="grass"] { --tone: #b8e68c; --tone-deep: #4f9c46; }
+.wt-panel[data-tone="water"] { --tone: #7fc8ea; --tone-deep: #2d6f9e; }
+.wt-panel[data-tone="roof"]  { --tone: #7fd6c6; --tone-deep: #26796c; }
+.wt-panel[data-tone="lab"]   { --tone: #8fc0ea; --tone-deep: #2d5f96; }
+.wt-panel[data-tone="wall"]  { --tone: #eac492; --tone-deep: #9c6c38; }
+.wt-panel[data-tone="sign"]  { --tone: #efc27e; --tone-deep: #a06a24; }
+.wt-panel[data-tone="berry"] { --tone: #e9a0bc; --tone-deep: #9c3c68; }
+
+/* The photographs are pushed warm and bright, which is the other
+   half of reading as a different game: /gta grades its shots down to
+   a hard duotone with mix-blend-mode: luminosity, and these keep
+   their own colour and sit in daylight. */
+.wt-panel-shot {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.12) brightness(1.06) contrast(0.98);
+}
+
+/* A plate under the type, not a scrim over the whole panel. A sign
+   has a painted board with the words on it, and it is also the only
+   thing that reliably keeps dark lettering readable over a shelf of
+   sunglasses. */
+.wt-panel-plate {
+  position: relative;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0.3rem 0.55rem;
+  border-radius: 6px;
+  background: rgba(255, 253, 245, 0.93);
+  box-shadow: 0 0 0 2px var(--wt-line);
+}
+
+/* Over a photograph the plate alone is not enough at the bottom
+   edge, where a bright sky in the shot meets the panel border. */
+.wt-panel-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(
+    to top,
+    rgba(28, 42, 20, 0.5) 0,
+    rgba(28, 42, 20, 0.14) 34%,
+    rgba(28, 42, 20, 0) 62%
+  );
+}
+
+.wt-panel-title {
+  display: block;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(0.78rem, 1.7vw, 1.12rem);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: var(--wt-ink);
+}
+
+.wt-panel-kicker {
+  display: block;
+  margin-top: 0.12rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: clamp(0.56rem, 1.08vw, 0.7rem);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(28, 42, 20, 0.66);
+}
+
+/* ───── The HUD row ───── */
+
+.wt-hud {
+  display: grid;
+  gap: var(--wt-gutter);
+  padding: var(--wt-gutter);
+  grid-template-columns: 1fr;
+  align-items: stretch;
+}
+
+@media (min-width: 760px) {
+  .wt-hud {
+    grid-template-columns: auto 1fr auto;
+  }
+}
+
+/* The dialogue box. White fill, a heavy dark border and a pale inner
+   line: the box every one of these games puts text in. */
+.wt-brief {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: clamp(0.85rem, 2vw, 1.3rem) clamp(1rem, 2.4vw, 1.6rem);
+  border-radius: 10px;
+  background: var(--wt-box);
+  box-shadow:
+    inset 0 0 0 3px var(--wt-line),
+    inset 0 0 0 6px rgba(159, 176, 140, 0.4),
+    0 3px 0 rgba(28, 42, 20, 0.24);
+}
+
+.wt-brief p {
+  margin: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: clamp(0.76rem, 1.6vw, 0.92rem);
+  line-height: 1.55;
+  color: var(--wt-ink);
+}
+
+.wt-brief b {
+  color: var(--pk-tree-dark, #2a7340);
+  letter-spacing: 0.12em;
+}
+
+/* ───── Map ───── */
+
+.wt-map-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.wt-map {
+  width: clamp(130px, 30vw, 184px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 3px var(--wt-line),
+    inset 0 0 0 6px rgba(255, 253, 245, 0.8),
+    0 3px 0 rgba(28, 42, 20, 0.24);
+}
+
+.wt-map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wt-map-caption {
+  margin: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(28, 42, 20, 0.66);
+}
+
+/* ───── Trainer card ───── */
+
+.wt-trainer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: clamp(0.8rem, 1.8vw, 1.15rem);
+  border-radius: 10px;
+  background: var(--wt-box);
+  box-shadow:
+    inset 0 0 0 3px var(--wt-line),
+    inset 0 0 0 6px rgba(159, 176, 140, 0.4),
+    0 3px 0 rgba(28, 42, 20, 0.24);
+}
+
+.wt-money {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.wt-money-label {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  color: rgba(28, 42, 20, 0.6);
+}
+
+.wt-money-value {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(1.4rem, 3.4vw, 2rem);
+  line-height: 1;
+  color: var(--wt-ink);
+}
+
+.wt-money small {
+  flex-basis: 100%;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(28, 42, 20, 0.52);
+}
+
+.wt-badges {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.wt-badge {
+  width: clamp(26px, 5.4vw, 34px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: rgba(28, 42, 20, 0.17);
+  transition: color 140ms ease-out, transform 140ms ease-out;
+}
+
+.wt-badge svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.wt-badge[data-lit="yes"] {
+  color: var(--wt-gold);
+  transform: translateY(-1px);
+}
+
+.wt-badge-label {
+  margin: 0;
+  min-height: 1.2em;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  color: rgba(28, 42, 20, 0.66);
+}
+
+/* ───── The mart ───── */
+
+.wt-store {
+  padding: clamp(1.2rem, 3vw, 2.2rem) var(--wt-gutter) clamp(1.6rem, 3vw, 2.4rem);
+}
+
+.wt-store-head {
+  margin-bottom: clamp(0.8rem, 2vw, 1.2rem);
+  padding: clamp(0.7rem, 1.8vw, 1.1rem) clamp(0.9rem, 2.2vw, 1.4rem);
+  border-radius: 10px;
+  background: var(--wt-box);
+  box-shadow:
+    inset 0 0 0 3px var(--wt-line),
+    inset 0 0 0 6px rgba(159, 176, 140, 0.4),
+    0 3px 0 rgba(28, 42, 20, 0.24);
+}
+
+.wt-store-head h2 {
+  margin: 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(1.3rem, 3.6vw, 2rem);
+  line-height: 1;
+  color: var(--wt-ink);
+}
+
+.wt-store-head p {
+  margin: 0.3rem 0 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: clamp(0.7rem, 1.6vw, 0.84rem);
+  color: rgba(28, 42, 20, 0.66);
+}
+
+.wt-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: clamp(0.7rem, 1.8vw, 1.05rem);
+}
+
+.wt-tab {
+  padding: 0.38rem 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 253, 245, 0.72);
+  box-shadow: inset 0 0 0 2px var(--wt-line);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wt-ink);
+  cursor: pointer;
+  transition: background 140ms ease-out;
+}
+
+.wt-tab:hover {
+  background: var(--wt-box);
+}
+
+.wt-tab[aria-selected="true"] {
+  background: var(--wt-line);
+  color: var(--wt-box);
+}
+
+.wt-rack {
+  display: grid;
+  gap: var(--wt-gutter);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+@media (min-width: 640px) {
+  .wt-rack {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+}
+
+.wt-item {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--wt-box);
+  box-shadow:
+    inset 0 0 0 3px var(--wt-line),
+    0 3px 0 rgba(28, 42, 20, 0.24);
+}
+
+.wt-item-shot {
+  aspect-ratio: 1;
+  background: rgba(159, 176, 140, 0.26);
+  border-bottom: 3px solid var(--wt-line);
+}
+
+.wt-item-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wt-item-none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 2rem;
+  color: rgba(28, 42, 20, 0.3);
+}
+
+.wt-item-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.7rem 0.75rem 0.8rem;
+}
+
+.wt-item-name {
+  margin: 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 0.92rem;
+  line-height: 1.15;
+  color: var(--wt-ink);
+}
+
+.wt-item-blurb {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: rgba(28, 42, 20, 0.66);
+}
+
+.wt-item-price {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.86rem;
+  color: var(--pk-tree-dark, #2a7340);
+}
+
+.wt-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.wt-size {
+  padding: 0.22rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(159, 176, 140, 0.26);
+  box-shadow: inset 0 0 0 1.5px rgba(60, 82, 48, 0.5);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6rem;
+  color: var(--wt-ink);
+  cursor: pointer;
+}
+
+.wt-size[aria-pressed="true"] {
+  background: var(--wt-line);
+  color: var(--wt-box);
+}
+
+.wt-buy {
+  margin-top: auto;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--pk-tree-dark, #2a7340);
+  box-shadow: 0 3px 0 rgba(28, 42, 20, 0.35);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wt-box);
+  cursor: pointer;
+  transition: filter 140ms ease-out;
+}
+
+.wt-buy:hover { filter: brightness(1.14); }
+.wt-buy[data-done="yes"] { background: var(--wt-gold); color: var(--wt-ink); }
+
+.wt-full {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(28, 42, 20, 0.6);
+}
+
+.wt-shut {
+  padding: 1.2rem;
+  border-radius: 10px;
+  background: var(--wt-box);
+  box-shadow: inset 0 0 0 3px var(--wt-line);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: var(--wt-ink);
+}
+
+/* ───── Footer ───── */
+
+.wt-foot {
+  padding: clamp(1.4rem, 3vw, 2.4rem) clamp(1rem, 4vw, 3rem) clamp(2.4rem, 5vw, 3.4rem);
+  background: var(--wt-line);
+  color: rgba(247, 243, 228, 0.82);
+}
+
+.wt-directory {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin-bottom: 1.2rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid rgba(247, 243, 228, 0.22);
+}
+
+.wt-directory a {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wt-paper);
+  text-decoration: none;
+}
+
+.wt-directory a:hover {
+  text-decoration: underline;
+}
+
+.wt-foot p {
+  max-width: 62ch;
+  margin: 0 0 0.8rem;
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
+
+.wt-foot a {
+  color: var(--wt-paper);
+}
+
+.wt-foot-fine {
+  font-size: 0.74rem;
+  color: rgba(247, 243, 228, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-panel,
+  .wt-badge,
+  .wt-buy,
+  .wt-tab {
+    transition: none;
+  }
+  .wt-panel:hover,
+  .wt-panel:focus-visible {
+    transform: none;
+  }
+  .wt-badge[data-lit="yes"] {
+    transform: none;
+  }
+}

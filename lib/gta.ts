@@ -52,19 +52,19 @@ export interface GtaPanel {
  */
 export const GTA_PANELS: GtaPanel[] = [
   { href: "/shop", title: "The Score", kicker: "Everything we sell", area: "a", tone: "pink",
-    image: "/gta/score.webp", focus: "50% 55%" },
+    image: "/storefront/score.webp", focus: "50% 55%" },
   { href: "/whoadega", title: "The Shop", kicker: "4847 Newport Ave", area: "b", tone: "cyan",
-    image: "/gta/shop.webp", focus: "55% 40%" },
+    image: "/storefront/shop.webp", focus: "55% 40%" },
   { href: "/events", title: "The Nights", kicker: "Where to find us", area: "c", tone: "orange",
-    image: "/gta/nights.webp", focus: "45% 45%" },
+    image: "/storefront/nights.webp", focus: "45% 45%" },
   { href: "/join", title: "The Crew", kicker: "Get on the payroll", area: "d", tone: "lime",
-    image: "/gta/crew.webp", focus: "55% 45%" },
+    image: "/storefront/crew.webp", focus: "55% 45%" },
   { href: "/whoa-card", title: "The Card", kicker: "Store credit, metal", area: "e", tone: "violet",
-    image: "/gta/card.webp", focus: "60% 45%" },
+    image: "/storefront/card.webp", focus: "60% 45%" },
   { href: "/whoa-map", title: "The Map", kicker: "Every pin, every city", area: "f", tone: "sand",
-    image: "/gta/map.webp", focus: "60% 35%" },
+    image: "/storefront/map.webp", focus: "60% 35%" },
   { href: "/whoakemon", title: "The Other One", kicker: "A different console", area: "g", tone: "pink",
-    image: "/gta/other.webp", focus: "45% 50%" },
+    image: "/storefront/other.webp", focus: "45% 50%" },
 ];
 
 /** The five stars, and what each one is worth having done. */

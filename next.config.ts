@@ -130,10 +130,11 @@ const legacyRedirects = [
  * itself forever, which is why that one isn't here.
  */
 const vanityRedirects = [
-  // WHOAkémon. /whoakemon stays the canonical URL and the one the page
+  // WHOAkémon. /whoakemon is the canonical URL and the one the page
   // declares, so this is a shortcut to it rather than a second address
-  // for it, and it keeps working whether or not the homepage takeover
-  // in lib/homepageTakeover.ts is switched on.
+  // for it. The homepage is themed after the same game and links to it
+  // from the cover, but the game itself only ever runs at /whoakemon,
+  // so this needs no maintenance when the front page is reskinned.
   { source: "/videogames", destination: "/whoakemon", statusCode: 302 },
   // The two ways a spoken URL gets typed wrong. Cheap, and the
   // alternative is a 404 on a link somebody read off a flyer.
