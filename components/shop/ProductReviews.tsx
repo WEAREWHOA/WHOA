@@ -90,7 +90,7 @@ export default function ProductReviews({
               <div className="flex flex-wrap items-center gap-3">
                 <Stars value={review.rating} size="sm" />
                 {review.verifiedPurchase && (
-                  <span className="text-flame-2 text-[0.65rem] font-semibold tracking-[0.12em] uppercase">
+                  <span className="text-flame-ink text-[0.65rem] font-semibold tracking-[0.12em] uppercase">
                     Verified purchase
                   </span>
                 )}
@@ -108,7 +108,7 @@ export default function ProductReviews({
 
               {review.reply && (
                 <div className="border-flame-2/40 mt-4 border-l-2 pl-4">
-                  <p className="text-[0.65rem] font-semibold tracking-[0.12em] uppercase text-flame-2">
+                  <p className="text-[0.65rem] font-semibold tracking-[0.12em] uppercase text-flame-ink">
                     WHOA replied
                   </p>
                   <p className="mt-1 max-w-2xl text-sm leading-relaxed whitespace-pre-line text-muted">

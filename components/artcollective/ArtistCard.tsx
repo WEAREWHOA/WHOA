@@ -68,7 +68,13 @@ export default function ArtistCard({ artist, delay = 0 }: { artist: Artist; dela
       </div>
 
       <div className="relative z-10 bg-black/70 p-5 text-left backdrop-blur-sm">
-        <span className="text-flame-2 text-[0.65rem] font-semibold tracking-wide uppercase">
+        {/* flame-3, not flame-ink, and it has to stay that way.
+            flame-ink is the flame mixed down to read on cream, which
+            is right everywhere else on the site and wrong here: this
+            kicker sits on the card's own darkened photograph, where
+            the dark version drops to 3.9:1 and the bright one is
+            what it was designed for. */}
+        <span className="text-flame-3 text-[0.65rem] font-semibold tracking-wide uppercase">
           {artist.medium}
         </span>
         <h3 className="font-display mt-1 text-2xl text-white">{artist.name}</h3>

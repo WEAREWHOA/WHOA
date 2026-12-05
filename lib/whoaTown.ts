@@ -61,11 +61,11 @@ export interface TownPanel {
  * something and play the game that used to be sitting on this URL.
  */
 export const TOWN_PANELS: TownPanel[] = [
-  { href: "/shop", title: "WHOA MART", kicker: "Everything in stock", area: "a", tone: "flame",
+  { href: "/shop", title: "WHOA SHOP", kicker: "Everything in stock", area: "a", tone: "flame",
     image: "/storefront/score.webp", focus: "50% 55%" },
   { href: "/whoadega", title: "WHOADEGA", kicker: "4847 Newport Ave", area: "b", tone: "water",
     image: "/storefront/shop.webp", focus: "55% 40%" },
-  { href: "/events", title: "THE NIGHTS", kicker: "Where to find us", area: "c", tone: "psychic",
+  { href: "/events", title: "THE EVENTS", kicker: "Where to find us", area: "c", tone: "psychic",
     image: "/storefront/nights.webp", focus: "45% 45%" },
   { href: "/whoakemon", title: "PLAY WHOAkémon", kicker: "Walk around WHOA Town", area: "d", tone: "grass",
     image: "/storefront/other.webp", focus: "45% 50%" },

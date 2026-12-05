@@ -81,7 +81,7 @@ export default function ArtTab({
   // Shown alongside the success notice, not instead of it: the text saved,
   // the image didn't, and saying only "saved" would be a lie.
   const photoWarning = photoError ? (
-    <div className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-4 rounded-xl border px-5 py-4 text-sm">
+    <div className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-xl border px-5 py-4 text-sm">
       Your details saved, but the image couldn&apos;t be uploaded. Try again
       with a smaller JPG or PNG — if it keeps failing, tell us at
       info@wearewhoa.com and we&apos;ll sort it out.
@@ -153,13 +153,13 @@ export default function ArtTab({
         </p>
 
         {saved && (
-          <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-3">
+          <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-ink">
             Profile saved.
           </p>
         )}
         {saved && photoWarning}
         {errorMessage && (
-          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
             {errorMessage}
           </p>
         )}

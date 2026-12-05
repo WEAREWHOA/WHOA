@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import PsychedelicBackground from "@/components/home/PsychedelicBackground";
 
 export const metadata: Metadata = {
   // Self-canonical, so the ?cfa=gpl / ?si=true tracking variants
@@ -15,10 +14,9 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <section className="relative flex flex-1 flex-col items-center overflow-hidden px-6 py-20">
-      <PsychedelicBackground />
 
       <div className="relative z-10 max-w-2xl text-center">
-        <span className="text-xs font-semibold tracking-[0.3em] text-white/70 uppercase">
+        <span className="text-xs font-semibold tracking-[0.3em] text-ink/70 uppercase">
           A common reaction
         </span>
         <h1 className="text-psychedelic font-display mt-3 text-5xl tracking-wide sm:text-6xl">
@@ -79,13 +77,13 @@ export default function AboutPage() {
           </Link>
           <Link
             href="/about/history"
-            className="rounded-full border border-white/20 px-6 py-3 text-sm font-semibold tracking-wide text-white/80 uppercase transition-colors hover:border-flame-2/60 hover:text-white"
+            className="rounded-full border border-ink/20 px-6 py-3 text-sm font-semibold tracking-wide text-ink/80 uppercase transition-colors hover:border-flame-2/60 hover:text-ink"
           >
             Our history
           </Link>
           <Link
             href="/contact"
-            className="rounded-full border border-white/20 px-6 py-3 text-sm font-semibold tracking-wide text-white/80 uppercase transition-colors hover:border-flame-2/60 hover:text-white"
+            className="rounded-full border border-ink/20 px-6 py-3 text-sm font-semibold tracking-wide text-ink/80 uppercase transition-colors hover:border-flame-2/60 hover:text-ink"
           >
             Get in touch
           </Link>

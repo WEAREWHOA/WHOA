@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import PsychedelicBackground from "@/components/home/PsychedelicBackground";
 import { HISTORY, HISTORY_DESCRIPTION } from "@/lib/history";
 import { SITE_URL } from "@/lib/siteUrl";
 
@@ -76,25 +75,24 @@ function buildJsonLd(): string {
 export default function HistoryPage() {
   return (
     <div className="relative flex-1 overflow-hidden">
-      <PsychedelicBackground />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: buildJsonLd() }} />
 
       <section className="relative z-10 mx-auto w-full max-w-5xl px-4 py-16 sm:px-6">
-        <nav aria-label="Breadcrumb" className="text-xs text-white/60">
+        <nav aria-label="Breadcrumb" className="text-xs text-ink/75">
           <ol className="flex flex-wrap gap-1.5">
             <li>
-              <Link href="/" className="hover:text-white">
+              <Link href="/" className="hover:text-ink">
                 Home
               </Link>
             </li>
             <li aria-hidden="true">/</li>
             <li>
-              <Link href="/about" className="hover:text-white">
+              <Link href="/about" className="hover:text-ink">
                 About
               </Link>
             </li>
             <li aria-hidden="true">/</li>
-            <li aria-current="page" className="text-white">
+            <li aria-current="page" className="text-ink">
               History
             </li>
           </ol>
@@ -113,9 +111,9 @@ export default function HistoryPage() {
               WASANI's name carry the markup they always did: a crawler
               answering "when was WHOA founded" reads this paragraph, not
               the timeline below it. */}
-          <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base">
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-ink/80 sm:text-base">
             WHOA started with a rhythm and a thread, under the Southern California sun. In{" "}
-            <strong className="text-white">2015</strong>,{" "}
+            <strong className="text-ink">2015</strong>,{" "}
             <Link href="/music-collective/wasani" className="text-flame font-semibold hover:underline">
               WASANI
             </Link>{" "}
@@ -132,14 +130,14 @@ export default function HistoryPage() {
             scroll; scrolls sideways on a phone instead of wrapping. */}
         <nav
           aria-label="Jump to year"
-          className="sticky top-0 z-20 -mx-4 mt-12 overflow-x-auto border-y border-white/10 bg-background/80 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-full sm:border"
+          className="sticky top-0 z-20 -mx-4 mt-12 overflow-x-auto border-y border-ink/10 bg-background/80 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-full sm:border"
         >
           <ol className="flex w-max gap-2 sm:mx-auto">
             {HISTORY.map((entry) => (
               <li key={entry.year}>
                 <a
                   href={`#y${entry.year}`}
-                  className="font-display block rounded-full border border-white/15 px-3 py-1 text-lg tracking-wide text-white/80 transition-colors hover:border-flame-2 hover:text-white"
+                  className="font-display block rounded-full border border-ink/15 px-3 py-1 text-lg tracking-wide text-ink/80 transition-colors hover:border-flame-2 hover:text-ink"
                 >
                   {entry.year}
                 </a>
@@ -175,7 +173,7 @@ export default function HistoryPage() {
 
                 <div className="card-surface rounded-2xl p-5 shadow-lg shadow-black/40 sm:p-6">
                   {entry.place && (
-                    <span className="float-right ml-3 flex items-center gap-1 pt-2 text-xs font-semibold tracking-wide text-white/60 uppercase">
+                    <span className="float-right ml-3 flex items-center gap-1 pt-2 text-xs font-semibold tracking-wide text-ink/75 uppercase">
                       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
                         <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
                       </svg>
@@ -194,7 +192,7 @@ export default function HistoryPage() {
                   <ul className="mt-3 space-y-2">
                     {entry.milestones.map((m) => (
                       <li key={m} className="flex gap-2 text-sm leading-relaxed text-muted">
-                        <span aria-hidden="true" className="text-flame-2 mt-0.5">
+                        <span aria-hidden="true" className="text-flame-ink mt-0.5">
                           ✦
                         </span>
                         <span>{m}</span>
@@ -232,13 +230,13 @@ export default function HistoryPage() {
             </Link>
             <Link
               href="/stores"
-              className="rounded-full border border-white/20 px-6 py-3 text-sm font-semibold tracking-wide text-white/80 uppercase transition-colors hover:border-flame-2/60 hover:text-white"
+              className="rounded-full border border-ink/20 px-6 py-3 text-sm font-semibold tracking-wide text-ink/80 uppercase transition-colors hover:border-flame-2/60 hover:text-ink"
             >
               Visit the shop
             </Link>
             <Link
               href="/about/story"
-              className="rounded-full border border-white/20 px-6 py-3 text-sm font-semibold tracking-wide text-white/80 uppercase transition-colors hover:border-flame-2/60 hover:text-white"
+              className="rounded-full border border-ink/20 px-6 py-3 text-sm font-semibold tracking-wide text-ink/80 uppercase transition-colors hover:border-flame-2/60 hover:text-ink"
             >
               Our story
             </Link>

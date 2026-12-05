@@ -56,7 +56,7 @@ export default function PortalNotices({ params }: { params?: PortalSearchParams 
   return (
     <div className="mt-6 flex flex-col gap-2">
       {artRequestSent && (
-        <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 rounded-lg border px-4 py-2 text-sm">
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink rounded-lg border px-4 py-2 text-sm">
           Request sent — we&apos;ll review it and let you know. Nothing changes in the shop until we do.
         </p>
       )}
@@ -66,27 +66,27 @@ export default function PortalNotices({ params }: { params?: PortalSearchParams 
         </p>
       )}
       {artRequestReviewed && (
-        <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 rounded-lg border px-4 py-2 text-sm">
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink rounded-lg border px-4 py-2 text-sm">
           Request handled.
         </p>
       )}
       {artRequestMessage && (
-        <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 rounded-lg border px-4 py-3 text-sm">
+        <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink rounded-lg border px-4 py-3 text-sm">
           {artRequestMessage}
         </p>
       )}
       {mediaUploaded > 0 && (
-        <p className="rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-3">
+        <p className="rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-ink">
           {mediaUploaded === 1 ? "Image uploaded." : `${mediaUploaded} images uploaded.`}
         </p>
       )}
       {mediaDeleted && (
-        <p className="rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-3">
+        <p className="rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-ink">
           Image deleted.
         </p>
       )}
       {mediaMessage && (
-        <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+        <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
           {mediaMessage}
         </p>
       )}

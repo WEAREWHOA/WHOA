@@ -23,7 +23,7 @@ function ShiftTable({ heading, shifts }: { heading: string; shifts: AreaShift[] 
     <div className="mt-4 overflow-x-auto">
       <table className="w-full min-w-[480px] text-left text-sm">
         <thead>
-          <tr className="text-flame-2 text-xs font-semibold tracking-wide uppercase">
+          <tr className="text-flame-ink text-xs font-semibold tracking-wide uppercase">
             <th className="pb-2 pr-4">{heading}</th>
             <th className="pb-2 pr-4">Friday</th>
             <th className="pb-2 pr-4">Saturday</th>
@@ -91,7 +91,7 @@ export default function EventDetails() {
                 <p className="mt-1 text-xs text-muted">{a.date}</p>
                 <p className="mt-2 text-sm text-foreground/90">{a.body}</p>
                 {a.href && (
-                  <p className="text-flame-2 mt-3 text-xs font-semibold tracking-wide uppercase">
+                  <p className="text-flame-ink mt-3 text-xs font-semibold tracking-wide uppercase">
                     Read the full guide →
                   </p>
                 )}
@@ -158,7 +158,7 @@ export default function EventDetails() {
             >
               <summary className="flex cursor-pointer list-none items-start justify-between gap-3">
                 <div>
-                  <span className="text-flame-2 text-[0.65rem] font-semibold tracking-wide uppercase">
+                  <span className="text-flame-ink text-[0.65rem] font-semibold tracking-wide uppercase">
                     {doc.category}
                   </span>
                   <h3 className="font-display text-lg">{doc.title}</h3>
@@ -193,7 +193,7 @@ export default function EventDetails() {
               key={a.id}
               className="card-surface rounded-2xl border border-border p-5"
             >
-              <span className="text-flame-2 text-xs font-semibold tracking-[0.2em] uppercase">
+              <span className="text-flame-ink text-xs font-semibold tracking-[0.2em] uppercase">
                 {a.day === "TBD" ? "Day TBD" : a.day}
               </span>
               <h3 className="font-display mt-2 text-lg uppercase">{a.title}</h3>
@@ -245,7 +245,7 @@ export default function EventDetails() {
               key={`${c.role}-${c.name ?? c.contact}`}
               className="card-surface rounded-2xl border border-border p-5"
             >
-              <p className="text-flame-2 text-xs font-semibold tracking-wide uppercase">
+              <p className="text-flame-ink text-xs font-semibold tracking-wide uppercase">
                 {c.role}
               </p>
               {c.name && <p className="font-display mt-1 text-lg">{c.name}</p>}

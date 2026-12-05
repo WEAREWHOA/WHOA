@@ -285,14 +285,14 @@ export default function SpinWheel({
       )}
 
       {error && (
-        <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-6 rounded-lg border px-4 py-3 text-sm">
+        <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-6 rounded-lg border px-4 py-3 text-sm">
           {error}
         </p>
       )}
 
       {done && result && (
         <div className="card-surface mt-8 w-full max-w-md rounded-2xl border border-border p-6 text-center">
-          <span className="text-flame-3 text-xs font-semibold tracking-[0.2em] uppercase">
+          <span className="text-flame-ink text-xs font-semibold tracking-[0.2em] uppercase">
             {result.alreadySpun ? "You already spun" : "You won"}
           </span>
           <p className="font-display mt-2 text-3xl">{result.reward}</p>
@@ -323,7 +323,7 @@ export default function SpinWheel({
               forwarded is a prize given away as many times as the
               picture is shared. */}
           <div className="border-flame-2/40 bg-flame-2/10 mt-6 rounded-xl border px-4 py-4 text-left">
-            <p className="text-flame-3 text-xs font-semibold tracking-wide uppercase">
+            <p className="text-flame-ink text-xs font-semibold tracking-wide uppercase">
               Must be claimed in person
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted">

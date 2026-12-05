@@ -70,7 +70,7 @@ export default function PosPinGate({ children }: { children: ReactNode }) {
           ))}
         </div>
 
-        {error && <p className="mt-3 text-xs text-flame-3">Wrong PIN — try again.</p>}
+        {error && <p className="mt-3 text-xs text-flame-ink">Wrong PIN — try again.</p>}
 
         <div className="mt-8 grid grid-cols-3 gap-3">
           {KEYS.map((key) => (

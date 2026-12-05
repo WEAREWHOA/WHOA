@@ -123,7 +123,7 @@ export default function QuizGame() {
       <p className="text-xs font-semibold tracking-wide text-muted uppercase">
         Question {step + 1} of {QUIZ_QUESTIONS.length}
       </p>
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
         <div
           className="bg-flame h-full rounded-full transition-all"
           style={{ width: `${((step + 1) / QUIZ_QUESTIONS.length) * 100}%` }}

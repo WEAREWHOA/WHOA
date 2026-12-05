@@ -226,7 +226,7 @@ export default function EventModal({
                 press it. Shown only while RSVPs are still open: after
                 the night, "RSVP ahead" is an offer nobody can take. */}
             {hasDrinkPerk(event) && isTicketingOpen(event) && (
-              <p className="border-flame-2/50 bg-flame-2/10 text-flame-3 mt-4 flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed">
+              <p className="border-flame-2/50 bg-flame-2/10 text-flame-ink mt-4 flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed">
                 <span aria-hidden>🍹</span>
                 <span>
                   {isIn ? (

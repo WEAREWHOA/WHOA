@@ -104,7 +104,10 @@ export default function MusicianCard({ musician, delay = 0 }: { musician: Musici
       </div>
 
       <div className="relative z-10 bg-black/70 p-5 text-left backdrop-blur-sm">
-        <span className="text-flame-2 text-[0.65rem] font-semibold tracking-wide uppercase">
+        {/* flame-3 rather than flame-ink: this one sits on the card's
+            own darkened photograph, not on paper. Same exception as
+            ArtistCard, for the same reason. */}
+        <span className="text-flame-3 text-[0.65rem] font-semibold tracking-wide uppercase">
           {musician.subgenre}
         </span>
         <h3 className="font-display mt-1 text-2xl text-white">{musician.name}</h3>

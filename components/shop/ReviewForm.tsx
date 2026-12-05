@@ -111,7 +111,7 @@ export default function ReviewForm({
               aria-label={`${n} star${n === 1 ? "" : "s"}`}
               aria-pressed={rating === n}
               className={`text-2xl leading-none transition-colors ${
-                n <= (hovered || rating) ? "text-flame-2" : "text-border-strong"
+                n <= (hovered || rating) ? "text-flame-ink" : "text-border-strong"
               }`}
             >
               ★
@@ -182,7 +182,7 @@ export default function ReviewForm({
       />
 
       {error && (
-        <p className="text-sm text-flame-3" role="alert">
+        <p className="text-sm text-flame-ink" role="alert">
           {error}
         </p>
       )}

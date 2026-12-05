@@ -25,14 +25,20 @@
    <length> belongs is invalid and the browser drops the declaration.
    ───────────────────────────────────────────────────────────────── */
 
+/* The wall was a cool grey-blue, which was right when it was its own
+   page and wrong the moment it became a band inside a warm cream and
+   green site: it read as a window cut into the shop rather than as
+   part of it. Same four ingredients, warmed to the town's paper, and
+   the ink and the accent taken from the overworld so the card under
+   a garment matches every other card on the site. */
 .rk {
-  --rk-wall-top: #eef1f3;
-  --rk-wall-bottom: #dfe4e8;
-  --rk-ink: #16181a;
-  --rk-muted: #6b7278;
-  --rk-line: #c7cdd2;
-  --rk-accent: #1f7a3d;
-  --rk-rail: #b9bfc4;
+  --rk-wall-top: var(--box, #fffdf5);
+  --rk-wall-bottom: #ece6d2;
+  --rk-ink: var(--ink, #1c2a14);
+  --rk-muted: var(--muted, #536841);
+  --rk-line: #cfc8b2;
+  --rk-accent: var(--pk-tree-dark, #2a7340);
+  --rk-rail: #bdb8a6;
 
   position: relative;
   display: flex;
@@ -45,6 +51,61 @@
   background: var(--rk-wall-top);
   color: var(--rk-ink);
   overflow-x: hidden;
+}
+
+/* ───── Embedded on /shop ─────
+
+   The rail is the featured strip at the top of the shop rather than
+   a page of its own, so the room stops claiming the screen: no
+   100dvh, no top bar and no footer (the shop has the site's own),
+   and a bounded height so the product grid starts above the fold
+   instead of a scroll below it.
+
+   Same markup and the same component either way. Only the frame
+   around the room changes, which is why this is a modifier rather
+   than a second copy of the rail. */
+
+.rk[data-embedded="yes"] {
+  min-height: 0;
+  border-bottom: 1px solid var(--rk-line);
+}
+
+.rk[data-embedded="yes"] .rk-room {
+  padding-bottom: clamp(1rem, 3vw, 2rem);
+}
+
+/* Short enough that the product grid under it starts on the first
+   screen. The garments hang from the top of this box, so its height
+   is headroom for the longest coat on the rail and nothing more. */
+.rk[data-embedded="yes"] .rk-rail-wrap {
+  height: clamp(240px, 32vh, 340px);
+}
+
+/* The band's own heading, above the rail and inside the room's
+   light so it reads as part of the display rather than as a label
+   stuck on top of it. */
+.rk-band-head {
+  position: relative;
+  z-index: 60;
+  padding: clamp(1.2rem, 3vw, 2rem) clamp(1rem, 4vw, 2.4rem) 0;
+  text-align: center;
+}
+
+.rk-band-head h2 {
+  margin: 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(1.3rem, 3.4vw, 2rem);
+  letter-spacing: 0.01em;
+  color: var(--rk-ink);
+}
+
+.rk-band-head p {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: clamp(0.6rem, 1.5vw, 0.7rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rk-muted);
 }
 
 /* ───── Top bar ───── */

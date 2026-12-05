@@ -29,7 +29,7 @@ function VendorProductRow({ product }: { product: VendorProduct }) {
         </p>
       </div>
       <span
-        className={`shrink-0 text-xs font-semibold ${soldOut ? "text-flame-3" : "text-muted"}`}
+        className={`shrink-0 text-xs font-semibold ${soldOut ? "text-flame-ink" : "text-muted"}`}
       >
         {soldOut ? "Sold out" : `${product.totalStock} in stock`}
       </span>

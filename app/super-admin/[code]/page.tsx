@@ -221,7 +221,7 @@ export default async function SuperAdminAccountPage(props: PageProps<"/super-adm
             className="accent-flame-1 mt-1 h-4 w-4"
           />
           <span>
-            <span className="text-flame-3 block text-sm font-semibold">Super Admin</span>
+            <span className="text-flame-ink block text-sm font-semibold">Super Admin</span>
             <span className="block text-xs text-muted">
               Full access to this page for every account, including granting/revoking Super
               Admin itself. Grant carefully.

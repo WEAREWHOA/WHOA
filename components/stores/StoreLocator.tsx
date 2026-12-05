@@ -53,7 +53,7 @@ export default function StoreLocator({ locations }: { locations: StoreLocation[]
                   aria-pressed={l.slug === active.slug}
                   className={`rounded-full border px-4 py-2 text-xs font-semibold tracking-wide uppercase transition-colors ${
                     l.slug === active.slug
-                      ? "border-flame-2 bg-flame-2/15 text-flame-3"
+                      ? "border-flame-2 bg-flame-2/15 text-flame-ink"
                       : "border-border-strong text-muted hover:border-flame-2/50 hover:text-foreground"
                   }`}
                 >
@@ -116,7 +116,7 @@ export default function StoreLocator({ locations }: { locations: StoreLocation[]
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <span className="text-flame-2 flex items-center gap-1.5 text-[0.65rem] font-semibold tracking-[0.15em]">
+                <span className="text-flame-ink flex items-center gap-1.5 text-[0.65rem] font-semibold tracking-[0.15em]">
                   <StoreKindIcon kind={location.kind} className="h-4 w-4 shrink-0" />
                   {STORE_KIND_LABELS[location.kind]}
                 </span>

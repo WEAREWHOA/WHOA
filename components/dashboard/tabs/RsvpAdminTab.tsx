@@ -38,7 +38,7 @@ function GuestRow({ guest, eventId }: { guest: DoorGuest; eventId: string }) {
         <p className={`text-sm font-semibold ${inside ? "text-muted line-through" : ""}`}>
           {guest.name}
           {guest.quantity > 1 && (
-            <span className="text-flame-3 ml-2 text-xs font-semibold">×{guest.quantity}</span>
+            <span className="text-flame-ink ml-2 text-xs font-semibold">×{guest.quantity}</span>
           )}
         </p>
         <p className="truncate text-xs text-muted">
@@ -55,7 +55,7 @@ function GuestRow({ guest, eventId }: { guest: DoorGuest; eventId: string }) {
               person standing at the door, so there has to be one. */}
           <button
             type="submit"
-            className="rounded-full border border-border-strong px-4 py-1.5 text-xs font-semibold text-muted uppercase transition-colors hover:text-flame-3"
+            className="rounded-full border border-border-strong px-4 py-1.5 text-xs font-semibold text-muted uppercase transition-colors hover:text-flame-ink"
           >
             Undo
           </button>

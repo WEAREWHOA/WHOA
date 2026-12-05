@@ -110,7 +110,7 @@ export default function ContactForm() {
                 onClick={() => setTopic(t)}
                 className={`rounded-full border px-4 py-2 text-xs font-semibold tracking-wide uppercase transition-colors ${
                   active
-                    ? "border-flame-2 bg-flame-2/15 text-flame-3"
+                    ? "border-flame-2 bg-flame-2/15 text-flame-ink"
                     : "border-border-strong text-muted hover:border-flame-2/50 hover:text-foreground"
                 }`}
               >
@@ -145,7 +145,7 @@ export default function ContactForm() {
       </div>
 
       {error && (
-        <p className="relative mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+        <p className="relative mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
           {error}
         </p>
       )}

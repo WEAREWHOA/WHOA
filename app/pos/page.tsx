@@ -23,7 +23,7 @@ export default async function PosPage() {
     <section className="flex h-dvh flex-col">
       <PosPinGate>
         {error ? (
-          <p className="m-6 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+          <p className="m-6 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
             {error}
           </p>
         ) : (

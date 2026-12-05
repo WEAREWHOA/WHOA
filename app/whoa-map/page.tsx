@@ -175,9 +175,9 @@ export default async function WhoaMapPage(props: PageProps<"/whoa-map">) {
                 <span
                   className={`font-display w-7 shrink-0 text-center text-lg ${
                     i === 0
-                      ? "text-flame-3"
+                      ? "text-flame-ink"
                       : i === 1
-                        ? "text-flame-2"
+                        ? "text-flame-ink"
                         : i === 2
                           ? "text-flame-1"
                           : "text-muted"
@@ -206,14 +206,14 @@ export default async function WhoaMapPage(props: PageProps<"/whoa-map">) {
           // Says where it went, not just that it went. The first
           // person to use this submitted successfully and then looked
           // at an empty map, which reads exactly like a failure.
-          <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 mt-5 rounded-lg border px-4 py-3 text-sm leading-relaxed">
+          <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink mt-5 rounded-lg border px-4 py-3 text-sm leading-relaxed">
             <strong className="font-semibold">Got it.</strong> It is waiting to be looked at, so it
             is not on the map yet. Everything sent in is reviewed before it goes up, which is why
             the map is not instant.
           </p>
         )}
         {error && (
-          <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-5 rounded-lg border px-4 py-3 text-sm">
+          <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-5 rounded-lg border px-4 py-3 text-sm">
             {/* A known code gets its sentence; anything else came from
                 the validator and is already a sentence meant for the
                 person who typed it. */}

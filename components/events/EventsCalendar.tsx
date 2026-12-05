@@ -150,7 +150,7 @@ export default function EventsCalendar({
                         cellImage
                           ? "font-semibold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
                           : isToday
-                            ? "font-bold text-flame-2"
+                            ? "font-bold text-flame-ink"
                             : "text-muted"
                       }`}
                     >

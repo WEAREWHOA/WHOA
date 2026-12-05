@@ -52,12 +52,12 @@ export default function WhoaMapTab({
       </p>
 
       {error && (
-        <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-4 rounded-lg border px-4 py-3 text-sm">
+        <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-lg border px-4 py-3 text-sm">
           {ERRORS[error] ?? ERRORS.server}
         </p>
       )}
       {notice && (
-        <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 mt-4 rounded-lg border px-4 py-2 text-sm">
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink mt-4 rounded-lg border px-4 py-2 text-sm">
           {notice}
         </p>
       )}
@@ -111,7 +111,7 @@ export default function WhoaMapTab({
                     <input type="hidden" name="id" value={pin.id} />
                     <button
                       type="submit"
-                      className="border-border-strong hover:text-flame-3 rounded-full border px-4 py-2 text-xs font-semibold tracking-wide uppercase transition-colors"
+                      className="border-border-strong hover:text-flame-ink rounded-full border px-4 py-2 text-xs font-semibold tracking-wide uppercase transition-colors"
                     >
                       Reject
                     </button>
@@ -152,7 +152,7 @@ export default function WhoaMapTab({
                   <input type="hidden" name="id" value={pin.id} />
                   <button
                     type="submit"
-                    className="border-border-strong hover:text-flame-3 rounded-full border px-4 py-2 text-xs font-semibold tracking-wide uppercase transition-colors"
+                    className="border-border-strong hover:text-flame-ink rounded-full border px-4 py-2 text-xs font-semibold tracking-wide uppercase transition-colors"
                   >
                     Take it down
                   </button>

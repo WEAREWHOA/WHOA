@@ -187,7 +187,7 @@ export default function SnakeGame() {
           Best <span className="text-foreground font-semibold">{best}</span>
         </span>
         <span>
-          Unlock at <span className="text-flame-2 font-semibold">{SCORE_THRESHOLD}</span>
+          Unlock at <span className="text-flame-ink font-semibold">{SCORE_THRESHOLD}</span>
         </span>
       </div>
 
@@ -231,7 +231,7 @@ export default function SnakeGame() {
       <div className="mt-8 w-full max-w-sm rounded-2xl border border-border-strong p-5 text-center">
         {unlocked ? (
           <>
-            <p className="text-flame-2 text-xs font-semibold tracking-wide uppercase">
+            <p className="text-flame-ink text-xs font-semibold tracking-wide uppercase">
               Free sticker unlocked
             </p>
             <PrizeClaim game="snake" rewards={["FREE STICKER"]} />

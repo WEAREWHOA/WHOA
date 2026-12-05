@@ -114,7 +114,7 @@ export default function SubmitForm() {
         <span className="text-xs text-muted">
           Under {MAX_MB}MB. JPG, PNG, WebP, GIF or straight off an iPhone.
         </span>
-        {tooBig && <span className="text-flame-3 text-xs font-semibold">{tooBig}</span>}
+        {tooBig && <span className="text-flame-ink text-xs font-semibold">{tooBig}</span>}
       </label>
 
       <HumanCheck />

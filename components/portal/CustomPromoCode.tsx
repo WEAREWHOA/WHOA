@@ -56,7 +56,7 @@ export default function CustomPromoCode({
       </p>
 
       {added && custom && (
-        <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-3">
+        <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-ink">
           {custom.slug} is live. Customers can type it at checkout right now.
         </p>
       )}
@@ -66,7 +66,7 @@ export default function CustomPromoCode({
         </p>
       )}
       {error && (
-        <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+        <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
           {ERROR_TEXT[error as PromoCodeError] ?? ERROR_TEXT.server}
         </p>
       )}

@@ -471,7 +471,7 @@ function CheckoutFields({
 
   if (!APPLICATION_ID || !LOCATION_ID) {
     return (
-      <p className="mt-8 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+      <p className="mt-8 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
         Checkout isn&apos;t configured yet — Square credentials are missing.
       </p>
     );
@@ -530,7 +530,7 @@ function CheckoutFields({
             </p>
           </>
         ) : applied || ambassadorCode ? (
-          <div className="text-flame-3 mt-2 flex justify-between text-sm">
+          <div className="text-flame-ink mt-2 flex justify-between text-sm">
             <span>{appliedLabel}</span>
             <span>-{formatCents(discountCents)}</span>
           </div>
@@ -575,10 +575,10 @@ function CheckoutFields({
             </button>
           </form>
           {promoError && (
-            <p className="text-flame-3 mt-2 text-xs">That promo code isn&apos;t valid.</p>
+            <p className="text-flame-ink mt-2 text-xs">That promo code isn&apos;t valid.</p>
           )}
           {promoApplied && !promoError && (
-            <p className="text-flame-3 mt-2 text-xs">Code applied.</p>
+            <p className="text-flame-ink mt-2 text-xs">Code applied.</p>
           )}
           {/* Said next to the box rather than only after somebody has
               typed into it. Codes have never stacked here, but a
@@ -612,7 +612,7 @@ function CheckoutFields({
         </div>
 
         {quote && showShippingNudge && (
-          <p className="mt-1 text-xs text-flame-3">
+          <p className="mt-1 text-xs text-flame-ink">
             Spend {formatCents(shippingNudge.addCents)} more for{" "}
             {shippingNudge.newRateCents === 0 ? "free shipping" : `${formatCents(shippingNudge.newRateCents)} shipping`}.
           </p>
@@ -872,7 +872,7 @@ function CheckoutFields({
         <div>
           <span className="text-sm font-medium">Card</span>
           {scriptFailed ? (
-            <div className="mt-2 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+            <div className="mt-2 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
               Payment couldn&apos;t load — this can happen with an ad blocker or a flaky
               connection. Try disabling any ad/tracker blockers and{" "}
               <button
@@ -890,7 +890,7 @@ function CheckoutFields({
         </div>
 
         {error && (
-          <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+          <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
             {error}
           </p>
         )}

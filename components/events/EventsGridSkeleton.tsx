@@ -57,7 +57,7 @@ export default function EventsGridSkeleton({ count }: { count: number }) {
       </div>
 
       <div className="relative z-10 mt-8 flex w-full justify-center px-2">
-        <div className="h-[544px] w-full max-w-4xl animate-pulse rounded-2xl border border-white/10 bg-white/5 sm:h-[650px]" />
+        <div className="h-[544px] w-full max-w-4xl animate-pulse rounded-2xl border border-ink/10 bg-ink/5 sm:h-[650px]" />
       </div>
 
       <h2 className="font-display relative z-10 mt-14 text-2xl tracking-wide text-foreground">
@@ -68,7 +68,7 @@ export default function EventsGridSkeleton({ count }: { count: number }) {
         {Array.from({ length: cards }, (_, i) => (
           <div
             key={i}
-            className="aspect-[165/311] w-full shrink-0 animate-pulse rounded-2xl border border-white/15 bg-white/5 sm:aspect-[384/574] sm:max-w-sm"
+            className="aspect-[165/311] w-full shrink-0 animate-pulse rounded-2xl border border-ink/15 bg-ink/5 sm:aspect-[384/574] sm:max-w-sm"
           />
         ))}
       </div>

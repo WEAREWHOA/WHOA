@@ -191,8 +191,8 @@ export default function AudienceView({
             <p
               className={`mt-2 rounded-lg border px-3 py-2 text-xs ${
                 syncNote.ok
-                  ? "border-flame-2/40 bg-flame-2/10 text-flame-3"
-                  : "border-flame-1/40 bg-flame-1/10 text-flame-3"
+                  ? "border-flame-2/40 bg-flame-2/10 text-flame-ink"
+                  : "border-flame-1/40 bg-flame-1/10 text-flame-ink"
               }`}
             >
               {syncNote.message}
@@ -213,7 +213,7 @@ export default function AudienceView({
                 aria-pressed={name === tag}
                 className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${
                   name === tag
-                    ? "border-flame-2 bg-flame-2/15 text-flame-3"
+                    ? "border-flame-2 bg-flame-2/15 text-flame-ink"
                     : "border-border-strong text-muted hover:border-flame-2/50 hover:text-foreground"
                 }`}
                 title={`${mailable} of ${count} can be mailed${

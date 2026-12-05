@@ -20,13 +20,13 @@ function verdictStyle(status: ScanResult["status"]): { box: string; heading: str
     return { box: "border-tier-icon bg-tier-icon/15 text-tier-icon", heading: "LET THEM IN" };
   }
   if (status === "already-used") {
-    return { box: "border-flame-1 bg-flame-1/15 text-flame-3", heading: "REFUSED — ALREADY USED" };
+    return { box: "border-flame-1 bg-flame-1/15 text-flame-ink", heading: "REFUSED — ALREADY USED" };
   }
   if (status === "wrong-event") {
-    return { box: "border-flame-1 bg-flame-1/15 text-flame-3", heading: "REFUSED — WRONG EVENT" };
+    return { box: "border-flame-1 bg-flame-1/15 text-flame-ink", heading: "REFUSED — WRONG EVENT" };
   }
   if (status === "not-found") {
-    return { box: "border-flame-1 bg-flame-1/15 text-flame-3", heading: "REFUSED — NOT A TICKET" };
+    return { box: "border-flame-1 bg-flame-1/15 text-flame-ink", heading: "REFUSED — NOT A TICKET" };
   }
   if (status === "unauthorized") {
     return { box: "border-border-strong bg-surface-raised text-muted", heading: "YOU CAN'T SCAN" };
@@ -194,7 +194,7 @@ export default function TicketScanner({
       </div>
 
       {cameraError && (
-        <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-4 rounded-lg border px-4 py-3 text-sm">
+        <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-lg border px-4 py-3 text-sm">
           {cameraError}
         </p>
       )}

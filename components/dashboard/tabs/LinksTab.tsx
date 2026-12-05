@@ -312,7 +312,7 @@ export default function LinksTab({
                     className={FIELD}
                   />
                 </label>
-                {customWarning && <p className="text-xs text-flame-3 sm:col-span-2">⚠ {customWarning}</p>}
+                {customWarning && <p className="text-xs text-flame-ink sm:col-span-2">⚠ {customWarning}</p>}
               </div>
             )}
           </div>
@@ -409,7 +409,7 @@ export default function LinksTab({
               </div>
 
               {message && (
-                <p className={`mt-2 text-sm ${message.ok ? "text-flame" : "text-flame-3"}`}>{message.text}</p>
+                <p className={`mt-2 text-sm ${message.ok ? "text-flame" : "text-flame-ink"}`}>{message.text}</p>
               )}
 
               <ul className="mt-4 flex flex-col gap-4">
@@ -420,7 +420,7 @@ export default function LinksTab({
                     <li key={d.key}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-sm font-semibold">{d.name}</p>
-                        <span className="bg-flame-2/15 text-flame-3 rounded-full px-2.5 py-0.5 text-[0.6rem] font-semibold tracking-wide uppercase">
+                        <span className="bg-flame-2/15 text-flame-ink rounded-full px-2.5 py-0.5 text-[0.6rem] font-semibold tracking-wide uppercase">
                           Counts as {channel.label}
                         </span>
                       </div>
@@ -504,7 +504,7 @@ export default function LinksTab({
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="font-display text-lg">{link.label || `${link.source} / ${link.medium}`}</p>
-                            <span className="bg-flame-2/15 text-flame-3 rounded-full px-2.5 py-0.5 text-[0.6rem] font-semibold tracking-wide uppercase">
+                            <span className="bg-flame-2/15 text-flame-ink rounded-full px-2.5 py-0.5 text-[0.6rem] font-semibold tracking-wide uppercase">
                               {channel.label}
                             </span>
                             <span className="rounded-full border border-border-strong px-2.5 py-0.5 text-[0.6rem] font-semibold tracking-wide text-muted uppercase">
@@ -526,7 +526,7 @@ export default function LinksTab({
                           <input type="hidden" name="id" value={link.id} />
                           <button
                             type="submit"
-                            className="rounded-full border border-border-strong px-4 py-1.5 text-xs font-semibold text-muted uppercase transition-colors hover:text-flame-3"
+                            className="rounded-full border border-border-strong px-4 py-1.5 text-xs font-semibold text-muted uppercase transition-colors hover:text-flame-ink"
                           >
                             Delete
                           </button>

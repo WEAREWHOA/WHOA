@@ -152,7 +152,7 @@ export default function PinPicker() {
 
       <div
         ref={holder}
-        className="whoa-map-dark h-64 w-full overflow-hidden rounded-xl border border-border"
+        className="whoa-map-tint h-64 w-full overflow-hidden rounded-xl border border-border"
         role="application"
         aria-label="Tap the map to drop a pin where you saw it"
       />
@@ -175,7 +175,7 @@ export default function PinPicker() {
             <button
               type="button"
               onClick={clear}
-              className="text-xs text-muted underline underline-offset-2 hover:text-flame-2"
+              className="text-xs text-muted underline underline-offset-2 hover:text-flame-ink"
             >
               Clear
             </button>
@@ -185,7 +185,7 @@ export default function PinPicker() {
         )}
       </div>
 
-      {locateError && <span className="text-flame-3 text-xs">{locateError}</span>}
+      {locateError && <span className="text-flame-ink text-xs">{locateError}</span>}
 
       {/* Empty when nothing is pinned, so the server sees no coordinates
           and falls back to geocoding the city, exactly as before. */}

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import PsychedelicBackground from "@/components/home/PsychedelicBackground";
 import SpinWheel from "@/components/spin/SpinWheel";
 import { getSessionAmbassadorCode } from "@/lib/auth";
 import { getSpin } from "@/lib/spinWheel";
@@ -32,16 +31,15 @@ export default async function SpinPage() {
 
   return (
     <section className="relative flex flex-1 flex-col items-center overflow-hidden px-6 py-16 sm:py-20">
-      <PsychedelicBackground />
 
       <div className="relative z-10 max-w-xl text-center">
-        <span className="text-xs font-semibold tracking-[0.3em] text-white/70 uppercase">
+        <span className="text-xs font-semibold tracking-[0.3em] text-ink/70 uppercase">
           One spin, one time
         </span>
         <h1 className="text-psychedelic font-display mt-3 text-5xl tracking-wide sm:text-6xl">
           Spin the wheel
         </h1>
-        <p className="mt-4 text-sm leading-relaxed tracking-wide text-white/70 uppercase">
+        <p className="mt-4 text-sm leading-relaxed tracking-wide text-ink/70 uppercase">
           Claim it in person with a WHOA team member present. Everybody wins something.
         </p>
       </div>

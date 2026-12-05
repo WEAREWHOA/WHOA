@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import PsychedelicBackground from "@/components/home/PsychedelicBackground";
 import ProductCard from "@/components/shop/ProductCard";
 import { listProducts } from "@/lib/catalog";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -110,21 +109,20 @@ export default async function OneOfAKindHeadwearPage() {
 
   return (
     <section className="relative flex flex-1 flex-col items-center overflow-hidden px-6 py-20">
-      <PsychedelicBackground />
 
       {headwear.length > 0 && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: buildJsonLd(headwear) }} />
       )}
 
       <div className="relative z-10 max-w-2xl text-center">
-        <span className="text-xs font-semibold tracking-[0.3em] text-white/70 uppercase">
+        <span className="text-xs font-semibold tracking-[0.3em] text-ink/70 uppercase">
           Hand finished, never repeated
         </span>
         <h1 className="text-psychedelic font-display mt-3 text-4xl tracking-wide uppercase sm:text-6xl">
           One of a Kind
           <span className="block">Headwear</span>
         </h1>
-        <p className="mt-4 text-sm leading-relaxed text-white/70">
+        <p className="mt-4 text-sm leading-relaxed text-ink/70">
           Every hat is bleached and painted by hand at the WHOADEGA on Newport Ave, so no two come
           out the same. There is one of each. When it sells, it is gone.
         </p>
@@ -162,7 +160,7 @@ export default async function OneOfAKindHeadwearPage() {
         </Link>
         <Link
           href="/stores"
-          className="rounded-full border border-white/20 px-6 py-3 text-sm font-semibold tracking-wide text-white/80 uppercase transition-colors hover:border-flame-2/60 hover:text-white"
+          className="rounded-full border border-ink/20 px-6 py-3 text-sm font-semibold tracking-wide text-ink/80 uppercase transition-colors hover:border-flame-2/60 hover:text-ink"
         >
           Visit the shop
         </Link>

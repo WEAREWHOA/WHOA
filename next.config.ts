@@ -141,14 +141,29 @@ const vanityRedirects = [
   { source: "/video-games", destination: "/whoakemon", statusCode: 302 },
   { source: "/videogame", destination: "/whoakemon", statusCode: 302 },
 
-  // The rail was built at /rack and is now the front page. Anything
-  // already pointing at the old path should land on it rather than
-  // 404, and there must be exactly one URL for it or the homepage
-  // competes with a copy of itself in search.
+  // The rail was built at /rack, spent a while as the front page, and
+  // is now the featured strip at the top of the shop. Both of its old
+  // addresses point at where it actually lives, so there is exactly
+  // one URL for it rather than a copy competing with itself in search.
   //
   // 301 here, unlike the vanity paths above: this is not a decision
   // being kept open, it is one address replacing another.
-  { source: "/rack", destination: "/", statusCode: 301 },
+  { source: "/rack", destination: "/shop", statusCode: 301 },
+
+  // WHOA Town is the front page again, so its own URL is a second
+  // address for "/" rather than a page of its own. Redirected rather
+  // than left as a duplicate: it was noindexed while it was hidden,
+  // and a noindexed copy of the homepage is the one thing that could
+  // take the real one out of search.
+  { source: "/whoa-town", destination: "/", statusCode: 301 },
+
+  // The solar system was the front page two reskins ago, and it was
+  // kept running as an archive. It is gone now rather than archived,
+  // because it WAS the space theme: a starfield, a sun and an orbit
+  // of planets, on a site that no longer has any of those anywhere
+  // else. Keeping one page in the old skin is not an archive, it is
+  // a page that looks broken.
+  { source: "/solar-system", destination: "/", statusCode: 301 },
 ];
 
 const nextConfig: NextConfig = {

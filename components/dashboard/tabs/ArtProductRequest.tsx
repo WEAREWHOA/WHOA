@@ -32,7 +32,7 @@ export default function ArtProductRequest({
   if (product.pendingAction) {
     return (
       <div className="border-flame-2/40 bg-flame-2/10 mt-3 rounded-xl border px-4 py-3">
-        <p className="text-flame-3 text-sm font-semibold">
+        <p className="text-flame-ink text-sm font-semibold">
           {product.pendingAction === "removal"
             ? "Removal requested — waiting on us"
             : "Changes requested — waiting on us"}
@@ -81,7 +81,7 @@ export default function ArtProductRequest({
         <button
           type="button"
           onClick={() => setOpen(open === "removal" ? null : "removal")}
-          className="rounded-full border border-border-strong px-4 py-1.5 text-xs font-semibold tracking-wide text-muted uppercase transition-colors hover:text-flame-3"
+          className="rounded-full border border-border-strong px-4 py-1.5 text-xs font-semibold tracking-wide text-muted uppercase transition-colors hover:text-flame-ink"
         >
           Request removal
         </button>
@@ -178,7 +178,7 @@ export default function ArtProductRequest({
 
           <button
             type="submit"
-            className="mt-4 rounded-full border border-border-strong px-6 py-2.5 text-sm font-semibold text-muted uppercase transition-colors hover:text-flame-3"
+            className="mt-4 rounded-full border border-border-strong px-6 py-2.5 text-sm font-semibold text-muted uppercase transition-colors hover:text-flame-ink"
           >
             Request removal
           </button>

@@ -11,12 +11,19 @@ import { MUSIC_CLOSED_BLURB, MUSIC_CLOSED_CTA, MUSIC_CLOSED_LABEL } from "@/lib/
  * padlock and nothing else.
  */
 export default function OpenCallNotice({
-  tone = "light",
+  tone = "page",
   showLabel = true,
   className = "",
 }: {
-  /** "light" sits on the dark art-directed pages; "surface" on a card. */
-  tone?: "light" | "surface";
+  /**
+   * "page" sits straight on the field; "surface" sits on a card.
+   *
+   * It was called "light" when the site was near-black and this was
+   * the light thing on it. The name outlived the palette by about a
+   * day: on the overworld the field is the light thing and the text
+   * on it is ink, so a tone called "light" now meant white on cream.
+   */
+  tone?: "page" | "surface";
   /**
    * Off where the heading above already says it. A page titled
    * "Applications are closed" with "APPLICATIONS CLOSED" under it is a
@@ -25,9 +32,9 @@ export default function OpenCallNotice({
   showLabel?: boolean;
   className?: string;
 }) {
-  const muted = tone === "light" ? "text-white/60" : "text-muted";
-  const strong = tone === "light" ? "text-white" : "text-foreground";
-  const border = tone === "light" ? "border-white/15" : "border-border";
+  const muted = tone === "page" ? "text-ink/70" : "text-muted";
+  const strong = tone === "page" ? "text-ink" : "text-foreground";
+  const border = tone === "page" ? "border-ink/20" : "border-border";
 
   return (
     <div className={`rounded-2xl border ${border} p-6 text-center ${className}`}>

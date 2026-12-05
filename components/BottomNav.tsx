@@ -91,7 +91,7 @@ function DockTab({ tab }: { tab: Tab }) {
     <Link
       href={tab.href}
       aria-current={tab.active ? "page" : undefined}
-      className={`${shared} transition-colors ${tab.active ? "text-flame-2" : "text-muted hover:text-foreground"}`}
+      className={`${shared} transition-colors ${tab.active ? "text-flame-ink" : "text-muted hover:text-foreground"}`}
     >
       {tab.icon}
       {tab.label}
@@ -139,7 +139,7 @@ export default function BottomNav() {
           </Link>
           <span
             className={`mt-1 text-[0.65rem] font-semibold tracking-wide uppercase ${
-              shopActive ? "text-flame-2" : "text-muted"
+              shopActive ? "text-flame-ink" : "text-muted"
             }`}
           >
             Shop

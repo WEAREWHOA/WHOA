@@ -16,7 +16,7 @@ export default function SsbdTab() {
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {SUBMISSIONS.map((item) => (
           <div key={item.id} className="card-surface rounded-2xl border border-border p-5">
-            <span className="text-flame-2 text-xs font-semibold tracking-wide uppercase">
+            <span className="text-flame-ink text-xs font-semibold tracking-wide uppercase">
               {item.category}
             </span>
             <h3 className="font-display mt-1 text-lg">{item.name}</h3>

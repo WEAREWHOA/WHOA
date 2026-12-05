@@ -123,7 +123,7 @@ function RequestCard({ product }: { product: ArtProduct & { artistName: string }
           </p>
           <p
             className={`mt-1 text-xs font-semibold tracking-wide uppercase ${
-              isRemoval ? "text-flame-3" : "text-muted"
+              isRemoval ? "text-flame-ink" : "text-muted"
             }`}
           >
             {isRemoval ? "Wants it taken down" : "Wants changes"}

@@ -79,7 +79,7 @@ export default function PosTabBar({
           type="button"
           onClick={() => onChange(tab.id)}
           className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[0.65rem] font-medium transition-colors ${
-            active === tab.id ? "text-flame-2" : "text-muted hover:text-foreground"
+            active === tab.id ? "text-flame-ink" : "text-muted hover:text-foreground"
           }`}
         >
           <TabIcon id={tab.id} />

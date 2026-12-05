@@ -15,7 +15,7 @@ import { portalPath } from "@/lib/portalNav";
 
 function statusOf(post: BlogPost): { label: string; tone: string } {
   if (!post.publishedAt) return { label: "Draft", tone: "text-muted" };
-  if (!isPublished(post)) return { label: "Scheduled", tone: "text-flame-3" };
+  if (!isPublished(post)) return { label: "Scheduled", tone: "text-flame-ink" };
   return { label: "Published", tone: "text-flame" };
 }
 
@@ -143,10 +143,10 @@ export default function BlogTab({
   return (
     <div className="flex flex-col gap-6">
       {error && (
-        <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">{error}</p>
+        <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">{error}</p>
       )}
       {notice && (
-        <p className="rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-3 text-sm text-flame-3">{notice}</p>
+        <p className="rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-3 text-sm text-flame-ink">{notice}</p>
       )}
 
       {editing ? (
@@ -217,7 +217,7 @@ export default function BlogTab({
                     )}
                     <form action={deletePostAction}>
                       <input type="hidden" name="id" value={post.id} />
-                      <button type="submit" className="text-flame-3 rounded-full border border-flame-1/40 px-4 py-2 text-xs font-semibold tracking-wide uppercase hover:bg-flame-1/10">
+                      <button type="submit" className="text-flame-ink rounded-full border border-flame-1/40 px-4 py-2 text-xs font-semibold tracking-wide uppercase hover:bg-flame-1/10">
                         Delete
                       </button>
                     </form>

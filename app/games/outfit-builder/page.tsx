@@ -46,7 +46,7 @@ export default async function OutfitBuilderPage() {
 
       <div className="mt-10 w-full text-left">
         {error ? (
-          <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+          <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
             {error}
           </p>
         ) : products.length === 0 ? (

@@ -159,7 +159,7 @@ export default function EventsAdminTab({ data }: { data: EventsAdminOverview }) 
             {totals.topArtists.map(({ artist, count }) => (
               <span
                 key={artist}
-                className="bg-flame-2/10 text-flame-3 rounded-full px-3 py-1 text-xs font-medium"
+                className="bg-flame-2/10 text-flame-ink rounded-full px-3 py-1 text-xs font-medium"
               >
                 {artist} · {count}
               </span>

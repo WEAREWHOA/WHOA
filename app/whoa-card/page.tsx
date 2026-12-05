@@ -161,7 +161,7 @@ export default async function WhoaCardPage(props: PageProps<"/whoa-card">) {
       {/* ───── What they have, if anything ───── */}
       {card && (
         <div className="border-flame-2/40 bg-flame-2/10 mt-8 rounded-2xl border p-6">
-          <p className="text-flame-3 text-xs font-semibold tracking-[0.18em] uppercase">
+          <p className="text-flame-ink text-xs font-semibold tracking-[0.18em] uppercase">
             Your balance
           </p>
           <p className="font-display mt-1 text-4xl">{formatCents(card.balanceCents)}</p>
@@ -191,12 +191,12 @@ export default async function WhoaCardPage(props: PageProps<"/whoa-card">) {
         </p>
 
         {(becameMember || added > 0) && (
-          <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 mt-5 rounded-lg border px-4 py-3 text-sm">
+          <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink mt-5 rounded-lg border px-4 py-3 text-sm">
             <strong className="font-semibold">{redeemedMessage}</strong>
           </p>
         )}
         {error && (
-          <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-5 rounded-lg border px-4 py-3 text-sm">
+          <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-5 rounded-lg border px-4 py-3 text-sm">
             {ERRORS[error] ?? ERRORS.server}
           </p>
         )}
@@ -248,7 +248,7 @@ export default async function WhoaCardPage(props: PageProps<"/whoa-card">) {
           {MEMBER_PERKS.map((perk) => (
             <li key={perk.title} className="rounded-xl border border-border p-4">
               <p className="flex items-start gap-2 font-semibold">
-                <span aria-hidden className="text-flame-2">★</span>
+                <span aria-hidden className="text-flame-ink">★</span>
                 {perk.title}
               </p>
               {perk.detail && <p className="mt-1 text-sm text-muted">{perk.detail}</p>}
@@ -278,7 +278,7 @@ export default async function WhoaCardPage(props: PageProps<"/whoa-card">) {
             ],
           ].map(([title, body], i) => (
             <li key={title} className="flex gap-4">
-              <span className="border-flame-2/50 text-flame-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold">
+              <span className="border-flame-2/50 text-flame-ink flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold">
                 {i + 1}
               </span>
               <div>

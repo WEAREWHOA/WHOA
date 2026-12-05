@@ -112,7 +112,7 @@ export default function WorldMap({ pins }: { pins: MapPin[] }) {
   return (
     <div
       ref={holder}
-      className="whoa-map-dark h-[420px] w-full overflow-hidden rounded-2xl border border-border sm:h-[560px]"
+      className="whoa-map-tint h-[420px] w-full overflow-hidden rounded-2xl border border-border sm:h-[560px]"
       // Leaflet measures its container, and a container with no height
       // yet renders a map one pixel tall. The class above gives it one
       // before Leaflet ever looks.

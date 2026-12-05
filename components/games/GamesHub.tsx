@@ -1,20 +1,18 @@
 import Link from "next/link";
-import PsychedelicBackground from "@/components/home/PsychedelicBackground";
 import { GAME_TILES } from "@/lib/games";
 
 export default function GamesHub() {
   return (
     <section className="relative flex flex-1 flex-col items-center overflow-hidden px-6 py-20">
-      <PsychedelicBackground />
 
       <div className="relative z-10 text-center">
-        <span className="text-xs font-semibold tracking-[0.3em] text-white/70 uppercase">
+        <span className="text-xs font-semibold tracking-[0.3em] text-ink/70 uppercase">
           The WHOA Oasis
         </span>
         <h1 className="text-psychedelic font-display mt-3 text-5xl tracking-wide sm:text-6xl">
           WHOA Games
         </h1>
-        <p className="mt-3 max-w-md text-sm text-white/60">
+        <p className="mt-3 max-w-md text-sm text-ink/75">
           Play, get weird, win something. New games drop as they&apos;re built.
         </p>
       </div>
@@ -37,7 +35,7 @@ export default function GamesHub() {
               <p className="mt-2 flex-1 text-sm text-muted">{game.tagline}</p>
               <span
                 className={`mt-4 text-xs font-semibold tracking-wide uppercase ${
-                  game.status === "live" ? "text-flame-2" : "text-muted"
+                  game.status === "live" ? "text-flame-ink" : "text-muted"
                 }`}
               >
                 {game.status === "live" ? (game.ctaLabel ?? "Play now →") : "Coming soon"}

@@ -512,7 +512,7 @@ export default function IncomingGame() {
           Score <span className="text-foreground font-semibold">{score}</span>
         </span>
         <span>
-          Best <span className="text-flame-3 font-semibold">{best}</span>
+          Best <span className="text-flame-ink font-semibold">{best}</span>
         </span>
         {status === "playing" && (
           <span>

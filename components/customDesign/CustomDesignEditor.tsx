@@ -482,7 +482,7 @@ export default function CustomDesignEditor() {
         </button>
       </div>
 
-      {submitError && !showSubmitForm && <p className="mt-3 text-xs text-flame-3">{submitError}</p>}
+      {submitError && !showSubmitForm && <p className="mt-3 text-xs text-flame-ink">{submitError}</p>}
 
       {showSubmitForm && (
         <div className="mt-8 w-full max-w-md rounded-2xl border border-border-strong bg-surface p-6 text-left">
@@ -517,7 +517,7 @@ export default function CustomDesignEditor() {
               className="rounded-lg border border-border-strong bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted focus:border-flame-2 focus:outline-none"
             />
 
-            {submitError && <p className="text-xs text-flame-3">{submitError}</p>}
+            {submitError && <p className="text-xs text-flame-ink">{submitError}</p>}
 
             <HumanCheck onChange={setHuman} />
 

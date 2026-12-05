@@ -58,7 +58,7 @@ export default function WalletTab({
               Read it out at the register to spend.
             </p>
             {wallet.status === "frozen" && (
-              <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-4 rounded-lg border px-4 py-2 text-sm">
+              <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-lg border px-4 py-2 text-sm">
                 This wallet is on hold, so nothing can be added or spent.{" "}
                 <Link href="/contact" className="underline">
                   Get in touch
@@ -88,7 +88,7 @@ export default function WalletTab({
       {/* ───── The membership ───── */}
       {member ? (
         <div className="border-flame-2/40 bg-flame-2/10 mt-8 rounded-2xl border p-6">
-          <p className="text-flame-3 text-xs font-semibold tracking-[0.18em] uppercase">
+          <p className="text-flame-ink text-xs font-semibold tracking-[0.18em] uppercase">
             WHOA Card holder
           </p>
           <p className="mt-1 text-sm text-muted">
@@ -102,7 +102,7 @@ export default function WalletTab({
           <ul className="mt-4 flex flex-col gap-3">
             {MEMBER_PERKS.map((perk) => (
               <li key={perk.title} className="flex gap-3">
-                <span aria-hidden className="text-flame-2">
+                <span aria-hidden className="text-flame-ink">
                   ★
                 </span>
                 <span>
@@ -152,7 +152,7 @@ export default function WalletTab({
             <li key={m.id} className="flex items-start gap-3 p-3">
               <span
                 className={`font-display w-20 shrink-0 text-right text-lg ${
-                  m.deltaCents < 0 ? "text-flame-3" : "text-flame-2"
+                  m.deltaCents < 0 ? "text-flame-ink" : "text-flame-ink"
                 }`}
               >
                 {m.deltaCents > 0 ? "+" : "−"}
