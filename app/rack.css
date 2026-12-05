@@ -180,6 +180,13 @@
   position: absolute;
   top: 0;
   height: 100%;
+  /* max-content is load-bearing, not tidying. An absolutely
+     positioned box shrink-to-fits against the space left between its
+     offset and the container's far edge, so the garment at left:89%
+     had 11% of the rail to size itself in and rendered two thirds
+     the width of the others. max-content takes the available-width
+     constraint out of the calculation. */
+  width: max-content;
   transform: translateX(-50%);
   transition: left 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -203,9 +210,11 @@
     opacity 320ms ease-out;
 }
 
-/* The hook. Drawn rather than photographed, because a photographed
-   hook belongs to whatever hanger that garment was shot on and the
-   rail is a different one. */
+/* The drawn hook is gone: every garment on the rail is now
+   photographed on its own hanger, so drawing a second one put two
+   hooks above each shirt. Kept as a rule rather than deleted,
+   because a garment supplied without a hanger would need it back.
+   Unused while nothing renders .rk-hook. */
 .rk-hook {
   display: block;
   width: 17px;
@@ -220,7 +229,10 @@
 
 .rk-garment {
   display: block;
-  width: clamp(72px, 11vw, 132px);
+  /* Sized against how many are hanging, so a short rail is not four
+     small garments with holes between them and a long one does not
+     overlap into a smear. --count comes from the component. */
+  width: clamp(72px, calc(60vw / var(--count, 8)), 190px);
   height: auto;
   /* On the silhouette, not on a box: with a cut-out PNG this is the
      garment's own shadow on the wall, and with a white-background
@@ -326,6 +338,11 @@
   margin: 0;
   font-size: 0.8rem;
   line-height: 1.5;
+  color: var(--rk-muted);
+}
+
+.rk-card-noprice {
+  font-size: 0.72rem;
   color: var(--rk-muted);
 }
 
@@ -455,7 +472,7 @@
     height: clamp(250px, 44vh, 400px);
   }
   .rk-garment {
-    width: clamp(54px, 15vw, 90px);
+    width: clamp(54px, calc(74vw / var(--count, 8)), 120px);
   }
   .rk-hanger[data-open="yes"] .rk-garment {
     width: clamp(165px, 42vw, 240px);
