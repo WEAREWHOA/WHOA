@@ -1,0 +1,476 @@
+/* ─────────────────────────────────────────────────────────────────
+   /rack — the rail.
+
+   Its own file, like gta.css and whoatown.css: globals.css is past
+   four thousand lines and a page that is one idea should have styles
+   that lift out in one piece.
+
+   Everything is prefixed .rk-.
+
+   The illusion is built from four things and only one of them is
+   clever:
+
+     the wall    a very soft vertical gradient, no texture. Texture
+                 reads as wallpaper and kills it instantly.
+     the rail    a thin bar with ONE specular highlight line along
+                 the top third. Chrome is a gradient with a hard
+                 bright line in it; without the line it is a grey bar.
+     the shadow  drop-shadow on the image rather than box-shadow on
+                 the box, so it follows the garment's actual cut-out
+                 silhouette instead of drawing a rectangle.
+     the hang    a degree or two of lean and a few pixels of drop,
+                 varied per garment in the component.
+
+   No percentage values in any shadow or offset: a percentage where a
+   <length> belongs is invalid and the browser drops the declaration.
+   ───────────────────────────────────────────────────────────────── */
+
+.rk {
+  --rk-wall-top: #eef1f3;
+  --rk-wall-bottom: #dfe4e8;
+  --rk-ink: #16181a;
+  --rk-muted: #6b7278;
+  --rk-line: #c7cdd2;
+  --rk-accent: #1f7a3d;
+  --rk-rail: #b9bfc4;
+
+  position: relative;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: var(--rk-wall-top);
+  color: var(--rk-ink);
+  overflow-x: hidden;
+}
+
+/* ───── Top bar ───── */
+
+.rk-top {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem clamp(1rem, 4vw, 2.4rem);
+}
+
+.rk-top a,
+.rk-top span {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--rk-muted);
+  text-decoration: none;
+}
+
+.rk-top a:hover {
+  color: var(--rk-ink);
+}
+
+.rk-mark {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  color: var(--rk-ink);
+}
+
+/* ───── The room ───── */
+
+.rk-room {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 clamp(0.5rem, 2vw, 2rem) clamp(2rem, 6vw, 4rem);
+}
+
+/* The wall. One soft gradient and a pool of light where the rail is.
+   Deliberately almost white: product photographs that came off a
+   white sweep still sit on it without a visible square around them,
+   which is most of the catalogue. With cut-out PNGs this can go
+   several shades cooler and darker and look far better. */
+.rk-wall {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(60% 42% at 50% 34%, rgba(255, 255, 255, 0.92) 0, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(to bottom, var(--rk-wall-top) 0, var(--rk-wall-bottom) 100%);
+}
+
+/* Only clickable while something is out, so the wall is never
+   swallowing clicks on a page where nothing is open. */
+.rk-wall[data-live="yes"] {
+  cursor: zoom-out;
+}
+
+.rk-rail-wrap {
+  position: relative;
+  z-index: 10;
+  width: min(1100px, 100%);
+  /* Tall enough for the longest thing on the rail plus the lift. */
+  height: clamp(300px, 52vh, 560px);
+}
+
+/* The rail itself. The bright line along the top third is the part
+   that makes it chrome; a flat grey bar with rounded ends reads as a
+   dowel. */
+.rk-rail {
+  position: absolute;
+  top: 8px;
+  left: 2%;
+  width: 96%;
+  height: 7px;
+  border-radius: 4px;
+  background:
+    linear-gradient(
+      to bottom,
+      #8d9499 0,
+      #cfd5d9 24%,
+      #ffffff 34%,
+      #aeb5ba 56%,
+      #7d8488 100%
+    );
+  box-shadow: 0 7px 11px rgba(22, 24, 26, 0.16);
+}
+
+/* The brackets the rail sits in, so it is attached to something. */
+.rk-rail::before,
+.rk-rail::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 7px;
+  height: 17px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #9aa1a6 0, #e2e7ea 45%, #8f969b 100%);
+}
+
+.rk-rail::before { left: -7px; }
+.rk-rail::after { right: -7px; }
+
+.rk-hangers {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ───── A garment ───── */
+
+/* Horizontal position lives on the li and is what animates when a
+   garment is taken down: left goes from its place on the rail to 50%
+   and the browser interpolates it.
+
+   Animating `left` rather than a transform is deliberate here, and it
+   is the one place on the page that is not composited. A transform
+   percentage resolves against the ELEMENT's own width, not the rail's,
+   so translating a 110px garment to the centre of a 1100px rail cannot
+   be expressed that way without measuring the rail in JS and writing a
+   pixel value back on every resize. These are twelve absolutely
+   positioned siblings that do not affect each other's layout, the move
+   is a single 520ms gesture rather than a loop, and the alternative is
+   a ResizeObserver feeding inline styles. */
+.rk-hanger {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  transform: translateX(-50%);
+  transition: left 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rk-hanger[data-open="yes"] {
+  left: 50% !important;
+}
+
+.rk-grab {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  /* The lean and the drop are set per garment in the component. */
+  transform: translateY(var(--drop, 0)) rotate(var(--lean, 0deg));
+  transform-origin: 50% 6px;
+  transition:
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 320ms ease-out,
+    opacity 320ms ease-out;
+}
+
+/* The hook. Drawn rather than photographed, because a photographed
+   hook belongs to whatever hanger that garment was shot on and the
+   rail is a different one. */
+.rk-hook {
+  display: block;
+  width: 17px;
+  height: 20px;
+  margin: 0 auto -5px;
+  border: 2.5px solid #9aa1a6;
+  border-top-color: #cfd5d9;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  transform: rotate(-16deg);
+}
+
+.rk-garment {
+  display: block;
+  width: clamp(72px, 11vw, 132px);
+  height: auto;
+  /* On the silhouette, not on a box: with a cut-out PNG this is the
+     garment's own shadow on the wall, and with a white-background
+     photo it is a soft edge rather than a hard rectangle. */
+  filter: drop-shadow(10px 16px 12px rgba(22, 24, 26, 0.22));
+  transition: width 520ms cubic-bezier(0.22, 1, 0.36, 1), filter 320ms ease-out;
+}
+
+.rk-grab:hover,
+.rk-grab:focus-visible {
+  transform: translateY(calc(var(--drop, 0px) + 6px)) rotate(var(--lean, 0deg));
+  outline: none;
+}
+
+.rk-grab:focus-visible .rk-garment {
+  filter: drop-shadow(10px 16px 12px rgba(22, 24, 26, 0.22))
+          drop-shadow(0 0 0 3px var(--rk-accent));
+}
+
+/* Pulled out: off the hook, down into the room, and straight. The
+   horizontal half of the move is the li's `left` above; this is the
+   drop and the un-lean. */
+.rk-hanger[data-open="yes"] .rk-grab {
+  transform: translateY(6vh) rotate(0deg);
+  cursor: zoom-out;
+}
+
+.rk-hanger[data-open="yes"] .rk-garment {
+  width: clamp(190px, 36vh, 330px);
+  filter: drop-shadow(18px 30px 26px rgba(22, 24, 26, 0.26));
+}
+
+/* The drawn hook goes with the rail, not with the garment.
+   It exists so a garment reads as hanging ON the bar; once one is
+   taken down and three times the size it is a tiny wire loop
+   floating above a jumper, and it floats by an unpredictable amount
+   because every photograph carries its own transparent headroom
+   above the shoulders. Photographs of garments are shot on a real
+   hanger anyway, so the picture supplies its own. */
+.rk-hanger[data-open="yes"] .rk-hook {
+  opacity: 0;
+}
+
+.rk-hook {
+  transition: opacity 220ms ease-out;
+}
+
+/* Everything still on the rail while one is out. Blur is the one
+   expensive property here, so it is on at most a dozen small images
+   and never animated on a loop. */
+.rk-hanger[data-dimmed="yes"] .rk-grab {
+  filter: blur(3px) saturate(0.72);
+  opacity: 0.44;
+}
+
+/* ───── The card under it ───── */
+
+.rk-card {
+  position: relative;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 7.5rem;
+  padding: 0 1rem;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 260ms ease-out 120ms, transform 260ms ease-out 120ms;
+  pointer-events: none;
+}
+
+.rk-card[data-show="yes"] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.rk-card-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(1rem, 2.4vw, 1.35rem);
+  letter-spacing: 0.01em;
+}
+
+.rk-card-gone {
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: #d9dee2;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rk-muted);
+}
+
+.rk-card-blurb {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--rk-muted);
+}
+
+.rk-card-price {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.95rem;
+  color: var(--rk-ink);
+}
+
+.rk-card-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.rk-face {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--rk-line);
+  border-radius: 999px;
+}
+
+.rk-face button {
+  padding: 0.38rem 0.85rem;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  color: var(--rk-muted);
+  cursor: pointer;
+}
+
+.rk-face button[aria-pressed="true"] {
+  background: var(--rk-ink);
+  color: #fff;
+}
+
+.rk-see,
+.rk-take {
+  padding: 0.42rem 1rem;
+  border: 1px solid var(--rk-line);
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rk-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rk-take {
+  border-color: var(--rk-accent);
+  background: var(--rk-accent);
+  color: #fff;
+}
+
+.rk-take[data-done="yes"] {
+  filter: brightness(1.1);
+}
+
+.rk-hint {
+  position: relative;
+  z-index: 20;
+  margin: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rk-muted);
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+
+.rk-hint[data-show="yes"] {
+  opacity: 1;
+}
+
+.rk-shut {
+  padding: 3rem 1.5rem;
+  text-align: center;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.85rem;
+  color: var(--rk-muted);
+}
+
+.rk-shut a {
+  color: var(--rk-accent);
+}
+
+/* ───── The ticker ───── */
+
+.rk-ticker {
+  position: relative;
+  z-index: 60;
+  overflow: hidden;
+  padding: 0.5rem 0;
+  background: var(--rk-accent);
+  color: #eaf5ec;
+  white-space: nowrap;
+}
+
+.rk-ticker-run {
+  display: inline-block;
+  padding-left: 100%;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  animation: rk-ticker 26s linear infinite;
+  will-change: transform;
+}
+
+@keyframes rk-ticker {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-100%); }
+}
+
+@media (max-width: 640px) {
+  .rk-rail-wrap {
+    height: clamp(250px, 44vh, 400px);
+  }
+  .rk-garment {
+    width: clamp(54px, 15vw, 90px);
+  }
+  .rk-hanger[data-open="yes"] .rk-garment {
+    width: clamp(165px, 42vw, 240px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rk-grab,
+  .rk-garment,
+  .rk-card,
+  .rk-hint {
+    transition: none;
+  }
+  .rk-ticker-run {
+    animation: none;
+    padding-left: 0;
+  }
+}
