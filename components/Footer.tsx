@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import FooterSignup from "@/components/newsletter/FooterSignup";
+import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
 
 export default function Footer() {
   return (
@@ -30,9 +31,12 @@ export default function Footer() {
           <Link href="/whoa-map" className="transition-colors hover:text-foreground">
             WHOA Map
           </Link>
-          <Link href="/whoa-card" className="transition-colors hover:text-foreground">
-            WHOA Card
-          </Link>
+          {/* Not until it is on sale. See lib/whoaCardLaunch.ts. */}
+          {WHOA_CARD_IS_LIVE && (
+            <Link href="/whoa-card" className="transition-colors hover:text-foreground">
+              WHOA Card
+            </Link>
+          )}
           <Link href="/whoakemon" className="transition-colors hover:text-foreground">
             WHOAkémon
           </Link>

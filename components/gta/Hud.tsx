@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { WANTED_LEVELS } from "@/lib/gta";
+import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
 import { formatCents } from "@/lib/money";
 
 /**
@@ -54,10 +55,16 @@ export default function Hud({
         <p className="gta-wanted-label">{stars > 0 ? WANTED_LEVELS[stars - 1] : "No charges. Yet."}</p>
       </div>
 
-      <p className="gta-cash">
-        {formatCents(balanceCents)}
-        <small>{signedIn ? "WHOA card balance" : "Not signed in"}</small>
-      </p>
+      {/* The cash corner is the real WHOA card balance, so it goes
+          with the card until the card is on sale. A hard-coded
+          number here would be the one dishonest thing on the page.
+          See lib/whoaCardLaunch.ts. */}
+      {WHOA_CARD_IS_LIVE && (
+        <p className="gta-cash">
+          {formatCents(balanceCents)}
+          <small>{signedIn ? "WHOA card balance" : "Not signed in"}</small>
+        </p>
+      )}
     </>
   );
 }

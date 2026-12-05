@@ -1,3 +1,5 @@
+import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
+
 /**
  * WHOA TOWN AND WHAT IS INSIDE THE BUILDINGS.
  *
@@ -363,8 +365,14 @@ export const SCENES: Record<string, Scene> = {
     PLAIN_ROOM,
     {
       name: "The professor",
-      says: "Ah, there you are. Shall I show you the card?",
-      does: { kind: "panel", panel: "card" },
+      // The card is not on sale until 2027, so until then the
+      // professor pitches the roster instead. Nothing is rewired:
+      // the card panel is still built and still reachable the day
+      // the flag flips. See lib/whoaCardLaunch.ts.
+      says: WHOA_CARD_IS_LIVE
+        ? "Ah, there you are. Shall I show you the card?"
+        : "Ah, there you are. Looking to get on the roster?",
+      does: { kind: "panel", panel: WHOA_CARD_IS_LIVE ? "card" : "crew" },
     },
     { x: 10, y: 14 },
   ),

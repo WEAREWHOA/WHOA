@@ -3,6 +3,7 @@ import { getSessionAmbassadorCode } from "./auth";
 import { getByCode } from "./store";
 import type { PortalTabId } from "./portalNav";
 import type { Ambassador } from "./types";
+import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
 
 /**
  * Who is looking at the portal, and what they're allowed to open.
@@ -39,10 +40,15 @@ export async function requirePortal(): Promise<PortalAccess> {
     can: {
       customer: true,
       events: true,
-      // Everybody has a wallet, so it is always there. It is the
-      // membership inside it that not everybody has, and the tab says
-      // so rather than hiding.
-      wallet: true,
+      // Everybody has a wallet, so when the card is on sale the tab is
+      // always there: it is the membership inside it that not everybody
+      // has, and the tab says so rather than hiding.
+      //
+      // One flag rather than a hidden nav entry, because this map is
+      // read by BOTH the tab bar and requirePortalTab. Hiding the link
+      // alone would leave /portal/wallet open to anyone who had
+      // bookmarked it. See lib/whoaCardLaunch.ts.
+      wallet: WHOA_CARD_IS_LIVE,
       settings: true,
       ambassador: p.ambassador,
       vendor: showVendor,

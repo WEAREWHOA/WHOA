@@ -51,7 +51,8 @@ export type SignupSource =
   | "apply"
   | "vendor"
   | "review"
-  | "experience";
+  | "experience"
+  | "card-waitlist";
 
 export const SIGNUP_SOURCE_LABELS: Record<SignupSource, string> = {
   events: "Events page",
@@ -66,6 +67,7 @@ export const SIGNUP_SOURCE_LABELS: Record<SignupSource, string> = {
   vendor: "Vendor application",
   review: "Product review",
   experience: "In-store experience",
+  "card-waitlist": "WHOA card waiting list",
 };
 
 /**
@@ -85,6 +87,7 @@ export const TAG = {
   reviewers: "Reviewers",
   ambassadors: "Ambassadors",
   vendors: "Vendors",
+  cardWaitlist: "WHOA Card Waitlist",
   experiences: "Experiences",
 } as const;
 

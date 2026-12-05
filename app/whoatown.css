@@ -119,13 +119,17 @@
   text-decoration: none;
   color: var(--wt-ink);
   isolation: isolate;
-  border-radius: 10px;
-  /* The keyline is what makes these read as route signs rather than
-     as the /gta panels in different colours: a hard dark edge with a
-     pale inner line inside it, the way a painted sign is bordered. */
+  border-radius: 12px;
+  /* The frame is the colour, not the border.
+     Dark keylines on all eight made the cover read as one green
+     object with pictures cut into it. Filing each entry behind its
+     own colour is what a creature index does, and it is also the
+     only thing that tells eight photographs of the same shop apart
+     at a glance. Pale inner line between the colour and the picture,
+     so the frame reads as a frame rather than as a glow. */
   box-shadow:
-    inset 0 0 0 3px var(--wt-line),
-    inset 0 0 0 6px rgba(255, 253, 245, 0.78),
+    inset 0 0 0 4px var(--tone-edge),
+    inset 0 0 0 7px rgba(255, 253, 245, 0.92),
     0 3px 0 rgba(28, 42, 20, 0.28);
   transition: transform 160ms ease-out, box-shadow 160ms ease-out;
 }
@@ -134,10 +138,27 @@
 .wt-panel:focus-visible {
   transform: translateY(-2px);
   box-shadow:
-    inset 0 0 0 3px var(--wt-line),
-    inset 0 0 0 6px rgba(255, 253, 245, 0.95),
+    inset 0 0 0 4px var(--tone-edge),
+    inset 0 0 0 7px rgba(255, 253, 245, 1),
+    0 0 0 3px var(--tone),
     0 6px 0 rgba(28, 42, 20, 0.3);
   outline: none;
+}
+
+/* The entry number, filed in the corner the way an index files one. */
+.wt-panel-no {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  padding: 0.18rem 0.5rem 0.24rem;
+  border-bottom-left-radius: 9px;
+  background: var(--tone-edge);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: clamp(0.5rem, 1vw, 0.62rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(255, 253, 245, 0.96);
 }
 
 /* Flat field, a light from one corner, then a soft dot screen. The
@@ -165,13 +186,21 @@
   mix-blend-mode: multiply;
 }
 
-.wt-panel[data-tone="grass"] { --tone: #b8e68c; --tone-deep: #4f9c46; }
-.wt-panel[data-tone="water"] { --tone: #7fc8ea; --tone-deep: #2d6f9e; }
-.wt-panel[data-tone="roof"]  { --tone: #7fd6c6; --tone-deep: #26796c; }
-.wt-panel[data-tone="lab"]   { --tone: #8fc0ea; --tone-deep: #2d5f96; }
-.wt-panel[data-tone="wall"]  { --tone: #eac492; --tone-deep: #9c6c38; }
-.wt-panel[data-tone="sign"]  { --tone: #efc27e; --tone-deep: #a06a24; }
-.wt-panel[data-tone="berry"] { --tone: #e9a0bc; --tone-deep: #9c3c68; }
+/* Eight types, eight colours, no repeats.
+   --tone      the light field and the hover ring
+   --tone-deep the bottom of the field gradient
+   --tone-edge the frame, the number pill and the plate's spine.
+   --tone-edge is the one that has to carry white text at 10px, so
+   every one of them is dark enough to do that and they are picked
+   for separation from each other rather than for prettiness. */
+.wt-panel[data-tone="grass"]    { --tone: #8ede6a; --tone-deep: #3f9c36; --tone-edge: #2b6b26; }
+.wt-panel[data-tone="water"]    { --tone: #6cc0ef; --tone-deep: #2272b4; --tone-edge: #18507f; }
+.wt-panel[data-tone="flame"]    { --tone: #ffa960; --tone-deep: #e05a12; --tone-edge: #9c3a06; }
+.wt-panel[data-tone="electric"] { --tone: #ffdc5c; --tone-deep: #e0a808; --tone-edge: #8f6a04; }
+.wt-panel[data-tone="psychic"]  { --tone: #ff8fc0; --tone-deep: #e0407f; --tone-edge: #99204f; }
+.wt-panel[data-tone="ice"]      { --tone: #8ce4e8; --tone-deep: #27a4ae; --tone-edge: #166a72; }
+.wt-panel[data-tone="ground"]   { --tone: #f0c983; --tone-deep: #bf8a30; --tone-edge: #7d5612; }
+.wt-panel[data-tone="shadow"]   { --tone: #b49bf0; --tone-deep: #6b45c4; --tone-edge: #412878; }
 
 /* The photographs are pushed warm and bright, which is the other
    half of reading as a different game: /gta grades its shots down to
@@ -195,10 +224,13 @@
   position: relative;
   align-self: flex-start;
   max-width: 100%;
-  padding: 0.3rem 0.55rem;
-  border-radius: 6px;
-  background: rgba(255, 253, 245, 0.93);
-  box-shadow: 0 0 0 2px var(--wt-line);
+  padding: 0.3rem 0.6rem 0.32rem 0.55rem;
+  border-radius: 4px 7px 7px 4px;
+  /* A spine in the entry's own colour down the left edge, so the
+     colour reaches the type instead of stopping at the frame. */
+  border-left: 5px solid var(--tone-edge);
+  background: rgba(255, 253, 245, 0.95);
+  box-shadow: 0 0 0 2px var(--tone-edge);
 }
 
 /* Over a photograph the plate alone is not enough at the bottom
@@ -231,7 +263,9 @@
   font-size: clamp(0.56rem, 1.08vw, 0.7rem);
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: rgba(28, 42, 20, 0.66);
+  /* The entry's colour again, darkened to --tone-edge so it clears
+     contrast on the near-white plate. */
+  color: var(--tone-edge);
 }
 
 /* ───── The HUD row ───── */
@@ -327,6 +361,14 @@
     inset 0 0 0 3px var(--wt-line),
     inset 0 0 0 6px rgba(159, 176, 140, 0.4),
     0 3px 0 rgba(28, 42, 20, 0.24);
+}
+
+.wt-trainer-head {
+  margin: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  color: rgba(28, 42, 20, 0.6);
 }
 
 .wt-money {

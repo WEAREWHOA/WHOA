@@ -4,6 +4,7 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getSessionAmbassadorCode } from "@/lib/auth";
 import { ensureWallet, redeemClaim } from "@/lib/wallet";
+import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
 
 /**
  * Turning a code from the till into credit.
@@ -13,6 +14,13 @@ import { ensureWallet, redeemClaim } from "@/lib/wallet";
  * field somebody can change.
  */
 export async function redeemClaimAction(formData: FormData) {
+  // Before the session is read, before the form is read, before a
+  // wallet can be created. The page stops rendering the form while
+  // the card is not live, but a server action is a public endpoint
+  // whether or not anything on the site posts to it, and this one
+  // creates a wallet and moves money.
+  if (!WHOA_CARD_IS_LIVE) redirect("/whoa-card");
+
   const accountCode = await getSessionAmbassadorCode();
   if (!accountCode) redirect("/login?from=/whoa-card");
 

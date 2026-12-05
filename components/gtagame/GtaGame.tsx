@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import StoreFront from "@/components/gta/StoreFront";
 import { formatCents } from "@/lib/money";
 import { WANTED_LEVELS } from "@/lib/gta";
+import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
 import type { GameCatalogue } from "@/components/whoakemon/shopData";
 import { paintCity } from "./draw";
 import {
@@ -425,10 +426,13 @@ export default function GtaGame({
             </svg>
           ))}
         </div>
-        <p className="gtag-cash">
-          {formatCents(balanceCents)}
-          <small>{signedIn ? "WHOA card" : "not signed in"}</small>
-        </p>
+        {/* Goes with the card. See lib/whoaCardLaunch.ts. */}
+        {WHOA_CARD_IS_LIVE && (
+          <p className="gtag-cash">
+            {formatCents(balanceCents)}
+            <small>{signedIn ? "WHOA card" : "not signed in"}</small>
+          </p>
+        )}
       </div>
 
       <p className="gtag-hint">{hint}</p>

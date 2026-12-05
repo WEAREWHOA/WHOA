@@ -19,6 +19,8 @@
  * than somebody else's artwork reposted.
  */
 
+import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
+
 export interface GtaPanel {
   /** Where it actually goes. Every one of these is a real page. */
   href: string;
@@ -59,8 +61,14 @@ export const GTA_PANELS: GtaPanel[] = [
     image: "/storefront/nights.webp", focus: "45% 45%" },
   { href: "/join", title: "The Crew", kicker: "Get on the payroll", area: "d", tone: "lime",
     image: "/storefront/crew.webp", focus: "55% 45%" },
-  { href: "/whoa-card", title: "The Card", kicker: "Store credit, metal", area: "e", tone: "violet",
-    image: "/storefront/card.webp", focus: "60% 45%" },
+  // The card is not on sale until 2027, and an empty cell leaves a
+  // hole in a grid whose areas are named in CSS, so the slot swaps
+  // rather than empties. See lib/whoaCardLaunch.ts.
+  WHOA_CARD_IS_LIVE
+    ? { href: "/whoa-card", title: "The Card", kicker: "Store credit, metal", area: "e",
+        tone: "violet" as const, image: "/storefront/card.webp", focus: "60% 45%" }
+    : { href: "/gtagame", title: "The Getaway", kicker: "Drive it yourself", area: "e",
+        tone: "violet" as const, image: "/storefront/card.webp", focus: "60% 45%" },
   { href: "/whoa-map", title: "The Map", kicker: "Every pin, every city", area: "f", tone: "sand",
     image: "/storefront/map.webp", focus: "60% 35%" },
   { href: "/whoakemon", title: "The Other One", kicker: "A different console", area: "g", tone: "pink",

@@ -1,3 +1,5 @@
+import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
+
 /**
  * The map, laid out on the same grid the reference uses.
  *
@@ -106,15 +108,22 @@ export const STOPS: Stop[] = [
     row: 10,
     kind: "level",
   },
-  {
-    href: "/whoa-card",
-    page: "WHOA Card",
-    world: "Card House",
-    blurb: "Ten dollars for the card, and the perks.",
-    col: 14,
-    row: 5,
-    kind: "house",
-  },
+  // The card is built but not on sale until 2027, so its house is off
+  // the map until then. Conditional rather than deleted, so the one
+  // boolean puts it back. See lib/whoaCardLaunch.ts.
+  ...(WHOA_CARD_IS_LIVE
+    ? [
+        {
+          href: "/whoa-card",
+          page: "WHOA Card",
+          world: "Card House",
+          blurb: "Ten dollars for the card, and the perks.",
+          col: 14,
+          row: 5,
+          kind: "house" as const,
+        },
+      ]
+    : []),
   {
     href: "/portal",
     page: "Portal",

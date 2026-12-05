@@ -8,6 +8,7 @@ import StoreFront from "@/components/gta/StoreFront";
 import { loadCatalogue } from "@/components/whoakemon/shopData";
 import { getSessionAmbassadorCode } from "@/lib/auth";
 import { GTA_BRIEF } from "@/lib/gta";
+import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
 import { walletForAccount } from "@/lib/wallet";
 
 export const metadata: Metadata = {
@@ -31,7 +32,9 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function GtaPage() {
-  const code = await getSessionAmbassadorCode();
+  // Nothing renders the balance while the card is off, so nothing
+  // reads it. See lib/whoaCardLaunch.ts.
+  const code = WHOA_CARD_IS_LIVE ? await getSessionAmbassadorCode() : null;
 
   const [catalogue, wallet] = await Promise.all([
     loadCatalogue(),

@@ -18,6 +18,9 @@
 /* /whoadega3d, the scan viewer. Same reasoning as gta.css. */
 @import "./scan.css";
 
+/* /rack, the rail. Same reasoning again. */
+@import "./rack.css";
+
 /* "/", WHOA Town. Same reasoning again: a front page that gets
    reskinned is a front page whose skin should lift out in one
    piece. The --pk-* overworld palette it uses is further down this
