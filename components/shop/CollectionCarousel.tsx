@@ -74,14 +74,14 @@ export default function CollectionCarousel({ products }: { products: Product[] }
   return (
     // Its own band with a rule above it, so it reads as the end of the
     // shop rather than as more shop. The site footer follows below.
-    <section className="relative z-10 mt-20 w-full border-t border-white/10 py-14">
+    <section className="relative z-10 mt-20 w-full border-t border-ink/10 py-14">
       <div className="mx-auto mb-4 flex w-full max-w-6xl items-baseline justify-between px-6">
-        <h2 className="font-display text-2xl tracking-wide text-white sm:text-3xl">
+        <h2 className="font-display text-2xl tracking-wide text-ink sm:text-3xl">
           Shop the collections
         </h2>
         <Link
           href="/shop"
-          className="text-xs font-semibold tracking-wide text-white/70 uppercase hover:text-white"
+          className="text-xs font-semibold tracking-wide text-ink/70 uppercase hover:text-ink"
         >
           See all →
         </Link>
@@ -124,7 +124,7 @@ export default function CollectionCarousel({ products }: { products: Product[] }
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-black/20">
-                        <span className="font-display text-sm text-white/70">WHOA</span>
+                        <span className="font-display text-sm text-ink/70">WHOA</span>
                       </div>
                     )}
                   </div>

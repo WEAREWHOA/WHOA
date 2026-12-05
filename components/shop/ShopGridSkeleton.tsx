@@ -37,7 +37,7 @@ export default function ShopGridSkeleton({ count }: { count: number }) {
         {Array.from({ length: cards }, (_, i) => (
           <div
             key={i}
-            className="aspect-[165/335] w-full shrink-0 animate-pulse rounded-2xl border border-white/15 bg-white/5 sm:aspect-[320/525] sm:w-80"
+            className="aspect-[165/335] w-full shrink-0 animate-pulse rounded-2xl border border-ink/15 bg-ink/5 sm:aspect-[320/525] sm:w-80"
           />
         ))}
       </div>

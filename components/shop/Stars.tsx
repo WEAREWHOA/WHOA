@@ -24,7 +24,7 @@ export default function Stars({
   const box = size === "sm" ? "h-3.5 w-3.5" : size === "lg" ? "h-6 w-6" : "h-4 w-4";
 
   const row = (lit: boolean) => (
-    <span className={`flex w-max gap-0.5 ${lit ? "text-flame-2" : "text-border-strong"}`}>
+    <span className={`flex w-max gap-0.5 ${lit ? "text-flame-ink" : "text-border-strong"}`}>
       {[0, 1, 2, 3, 4].map((i) => (
         <svg key={i} viewBox="0 0 20 20" fill="currentColor" className={box} aria-hidden="true">
           <path d="M10 1.6l2.47 5.33 5.53.66-4.08 3.9 1.08 5.5L10 14.2l-5 2.79 1.08-5.5L2 7.59l5.53-.66L10 1.6Z" />

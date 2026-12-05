@@ -144,7 +144,7 @@ function ContactRow({ contact, categories }: { contact: RolodexContact; categori
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-display text-lg">{contact.name}</p>
-            <span className="bg-flame-2/15 text-flame-3 rounded-full px-2.5 py-0.5 text-[0.6rem] font-semibold tracking-wide uppercase">
+            <span className="bg-flame-2/15 text-flame-ink rounded-full px-2.5 py-0.5 text-[0.6rem] font-semibold tracking-wide uppercase">
               {contact.category}
             </span>
             <span className="rounded-full border border-border-strong px-2.5 py-0.5 text-[0.6rem] font-semibold tracking-wide text-muted uppercase">
@@ -204,7 +204,7 @@ function ContactRow({ contact, categories }: { contact: RolodexContact; categori
             <input type="hidden" name="id" value={contact.id} />
             <button
               type="submit"
-              className="rounded-full border border-border-strong px-4 py-1.5 text-xs font-semibold text-muted uppercase transition-colors hover:text-flame-3"
+              className="rounded-full border border-border-strong px-4 py-1.5 text-xs font-semibold text-muted uppercase transition-colors hover:text-flame-ink"
             >
               Delete
             </button>

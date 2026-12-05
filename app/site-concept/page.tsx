@@ -2,7 +2,6 @@ import Link from "next/link";
 import ComingSoonBadge from "@/components/LockedBadge";
 import { isLockedRoute } from "@/lib/lockedRoutes";
 import type { Metadata } from "next";
-import PsychedelicBackground from "@/components/home/PsychedelicBackground";
 
 export const metadata: Metadata = {
   // Self-canonical, so the ?cfa=gpl / ?si=true tracking variants
@@ -37,7 +36,7 @@ const JOURNEYS: Journey[] = [
   {
     who: "Customer",
     entry: "Finds us — socials, the shop itself, or walking past the WHOADEGA",
-    accent: "#29e6ff",
+    accent: "#0c6b80",
     steps: [
       { label: "Shop", href: "/shop", note: "live Square catalog" },
       { label: "Product", href: "/shop", note: "pick size & colour" },
@@ -50,7 +49,7 @@ const JOURNEYS: Journey[] = [
   {
     who: "Referred shopper",
     entry: "Clicks an ambassador's link, or types their code at checkout",
-    accent: "#ff2fb0",
+    accent: "#b3156f",
     steps: [
       { label: "Their link", href: "/ambassadors", note: "/r/<code>" },
       { label: "Shop", href: "/shop", note: "30-day cookie set" },
@@ -61,7 +60,7 @@ const JOURNEYS: Journey[] = [
   {
     who: "Event goer",
     entry: "Sees a flyer, a repost, or the calendar",
-    accent: "#ff8a29",
+    accent: "#a35205",
     steps: [
       { label: "Events", href: "/events", note: "calendar + flyer archive" },
       { label: "Pick an event", href: "/events" },
@@ -73,7 +72,7 @@ const JOURNEYS: Journey[] = [
   {
     who: "Brand ambassador",
     entry: "Wants to earn from sending people our way",
-    accent: "#ffd23f",
+    accent: "#8a6a05",
     steps: [
       { label: "Apply", href: "/apply", note: "reviewed by staff" },
       { label: "Account + code", note: "e.g. JANEDOE" },
@@ -84,7 +83,7 @@ const JOURNEYS: Journey[] = [
   {
     who: "Artist",
     entry: "Makes things and wants to sell them with us",
-    accent: "#fff229",
+    accent: "#7a6e00",
     steps: [
       { label: "Apply", href: "/art-collective/apply", note: "profile saved as you type it" },
       { label: "We review", note: "approve from the email" },
@@ -97,7 +96,7 @@ const JOURNEYS: Journey[] = [
   {
     who: "Musician",
     entry: "Plays, produces, or DJs and wants to be part of it",
-    accent: "#baff29",
+    accent: "#4f7a06",
     steps: [
       { label: "Apply (closed)", href: "/music-collective/apply" },
       { label: "We review" },
@@ -109,7 +108,7 @@ const JOURNEYS: Journey[] = [
   {
     who: "Vendor",
     entry: "Already stocked in the WHOADEGA",
-    accent: "#7b2ff7",
+    accent: "#5c1fc4",
     steps: [
       { label: "On the roster", href: "/art-collective", note: "curated list" },
       { label: "Account linked", note: "by a Super Admin" },
@@ -120,7 +119,7 @@ const JOURNEYS: Journey[] = [
   {
     who: "Event sales crew",
     entry: "Wants to work events and festivals with us",
-    accent: "#b829ff",
+    accent: "#8512bf",
     steps: [
       { label: "Apply", href: "/sell-for-us" },
       { label: "We review" },
@@ -132,7 +131,7 @@ const JOURNEYS: Journey[] = [
   {
     who: "Staff at the register",
     entry: "Working the shop floor or a pop-up",
-    accent: "#f7f0e6",
+    accent: "#4a4034",
     steps: [
       { label: "Open the register", href: "/pos", note: "PIN gated" },
       { label: "Ring up a sale" },
@@ -143,7 +142,7 @@ const JOURNEYS: Journey[] = [
   {
     who: "Admin",
     entry: "Runs events, reviews submissions, or holds the keys",
-    accent: "#ff2f1a",
+    accent: "#cc1a08",
     steps: [
       { label: "Log in", href: "/login" },
       { label: "Events Admin", note: "guest lists, KPIs, shift approvals" },
@@ -159,16 +158,16 @@ const JOURNEYS: Journey[] = [
 const DOORS = JOURNEYS.map((j) => ({ label: j.who, accent: j.accent }));
 
 const TABS: { label: string; accent: string }[] = [
-  { label: "CUSTOMER", accent: "#29e6ff" },
-  { label: "EVENTS", accent: "#ff8a29" },
-  { label: "BRAND AMBASSADORS", accent: "#ffd23f" },
-  { label: "ART", accent: "#fff229" },
-  { label: "MUSIC", accent: "#baff29" },
-  { label: "ARTIST/VENDOR", accent: "#7b2ff7" },
-  { label: "EVENT SALES", accent: "#b829ff" },
-  { label: "SSBD", accent: "#ff5f9e" },
-  { label: "EVENTS / ART ADMIN", accent: "#ff2f1a" },
-  { label: "SETTINGS", accent: "#a89686" },
+  { label: "CUSTOMER", accent: "#0c6b80" },
+  { label: "EVENTS", accent: "#a35205" },
+  { label: "BRAND AMBASSADORS", accent: "#8a6a05" },
+  { label: "ART", accent: "#7a6e00" },
+  { label: "MUSIC", accent: "#4f7a06" },
+  { label: "ARTIST/VENDOR", accent: "#5c1fc4" },
+  { label: "EVENT SALES", accent: "#8512bf" },
+  { label: "SSBD", accent: "#b3155f" },
+  { label: "EVENTS / ART ADMIN", accent: "#cc1a08" },
+  { label: "SETTINGS", accent: "#5f5347" },
 ];
 
 const VIEW_W = 1100;
@@ -257,16 +256,15 @@ function JourneyCard({ journey }: { journey: Journey }) {
 export default function SiteConceptPage() {
   return (
     <section className="relative flex flex-1 flex-col items-center overflow-hidden px-6 py-20">
-      <PsychedelicBackground />
 
       <div className="relative z-10 max-w-2xl text-center">
-        <span className="text-xs font-semibold tracking-[0.3em] text-white/70 uppercase">
+        <span className="text-xs font-semibold tracking-[0.3em] text-ink/70 uppercase">
           How it&apos;s built
         </span>
         <h1 className="text-psychedelic font-display mt-3 text-5xl tracking-wide sm:text-6xl">
           Site Concept
         </h1>
-        <p className="mt-4 text-sm text-white/70 sm:text-base">
+        <p className="mt-4 text-sm text-ink/70 sm:text-base">
           People arrive at WHOA through a lot of different doors — to buy something, to catch a
           show, to sell their art, to play, to work an event. Every one of those is its own funnel.
           They all lead to the same place: one account, with different things unlocked inside it.
@@ -316,7 +314,7 @@ export default function SiteConceptPage() {
                   y={y + 4}
                   textAnchor="end"
                   className="text-[13px] font-semibold"
-                  style={{ fill: "#f7f0e6" }}
+                  style={{ fill: "#4a4034" }}
                 >
                   {door.label}
                 </text>
@@ -341,13 +339,13 @@ export default function SiteConceptPage() {
             );
           })}
 
-          <circle cx={HUB_X} cy={HUB_Y} r={HUB_R} fill="#0a0116" stroke="#f7f0e6" strokeWidth={2} />
+          <circle cx={HUB_X} cy={HUB_Y} r={HUB_R} fill="#0a0116" stroke="#4a4034" strokeWidth={2} />
           <text
             x={HUB_X}
             y={HUB_Y - 6}
             textAnchor="middle"
             className="font-display text-[20px]"
-            style={{ fill: "#f7f0e6" }}
+            style={{ fill: "#4a4034" }}
           >
             ONE
           </text>
@@ -356,7 +354,7 @@ export default function SiteConceptPage() {
             y={HUB_Y + 16}
             textAnchor="middle"
             className="font-display text-[20px]"
-            style={{ fill: "#f7f0e6" }}
+            style={{ fill: "#4a4034" }}
           >
             ACCOUNT
           </text>
@@ -366,7 +364,7 @@ export default function SiteConceptPage() {
             y={22}
             textAnchor="middle"
             className="text-[11px] font-semibold tracking-[0.2em] uppercase"
-            style={{ fill: "#a89686" }}
+            style={{ fill: "#5f5347" }}
           >
             Who shows up
           </text>
@@ -374,7 +372,7 @@ export default function SiteConceptPage() {
             x={TAB_X + 16}
             y={22}
             className="text-[11px] font-semibold tracking-[0.2em] uppercase"
-            style={{ fill: "#a89686" }}
+            style={{ fill: "#5f5347" }}
           >
             What unlocks
           </text>

@@ -176,7 +176,7 @@ export default function AddToCart({ product }: { product: Product }) {
       )}
 
       {preorder && (
-        <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 rounded-lg border px-4 py-3 text-sm">
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink rounded-lg border px-4 py-3 text-sm">
           <strong className="font-semibold uppercase">{PREORDER_LABEL}</strong> — this one
           is not on the shelf. {PREORDER_LEAD_TIME}
         </p>

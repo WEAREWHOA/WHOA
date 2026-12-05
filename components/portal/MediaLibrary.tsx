@@ -68,7 +68,7 @@ export default function MediaLibrary({
                   <input type="hidden" name="mediaId" value={item.id} />
                   <button
                     type="submit"
-                    className="text-xs font-semibold text-muted uppercase transition-colors hover:text-flame-3"
+                    className="text-xs font-semibold text-muted uppercase transition-colors hover:text-flame-ink"
                   >
                     Delete
                   </button>

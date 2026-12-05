@@ -58,19 +58,19 @@ export default function ProductPipeline({
         <p className="mt-1 text-sm text-muted">{blurb}</p>
 
         {submitted && (
-          <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 mt-4 rounded-lg border px-4 py-2 text-sm">
+          <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink mt-4 rounded-lg border px-4 py-2 text-sm">
             Submitted — we&apos;ll email you once it&apos;s reviewed.
           </p>
         )}
         {submitted && photoError && (
-          <div className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-4 rounded-xl border px-5 py-4 text-sm">
+          <div className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-xl border px-5 py-4 text-sm">
             Your details saved, but an image couldn&apos;t be uploaded. Try
             again with a smaller JPG or PNG — if it keeps failing, tell us at
             info@wearewhoa.com and we&apos;ll sort it out.
           </div>
         )}
         {errorMessage && (
-          <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-4 rounded-lg border px-4 py-3 text-sm">
+          <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-lg border px-4 py-3 text-sm">
             {errorMessage}
           </p>
         )}
@@ -112,7 +112,7 @@ export default function ProductPipeline({
                       product.status === "approved"
                         ? "bg-tier-icon text-background"
                         : product.status === "pending"
-                          ? "bg-flame-2/15 text-flame-3"
+                          ? "bg-flame-2/15 text-flame-ink"
                           : "border border-border-strong text-muted"
                     }`}
                   >

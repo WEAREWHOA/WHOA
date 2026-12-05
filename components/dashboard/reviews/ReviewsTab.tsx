@@ -37,7 +37,7 @@ function ReviewCard({ review, decided }: { review: QueuedReview; decided?: boole
           <div className="flex flex-wrap items-center gap-3">
             <Stars value={review.rating} size="sm" />
             {review.verifiedPurchase ? (
-              <span className="text-flame-2 text-[0.65rem] font-semibold tracking-[0.12em] uppercase">
+              <span className="text-flame-ink text-[0.65rem] font-semibold tracking-[0.12em] uppercase">
                 Verified purchase
               </span>
             ) : (

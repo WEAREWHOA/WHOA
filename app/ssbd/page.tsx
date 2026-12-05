@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import PsychedelicBackground from "@/components/home/PsychedelicBackground";
 import SsbdCrewForm from "@/components/ssbd/SsbdCrewForm";
 import { getSessionAmbassadorCode } from "@/lib/auth";
 import { getEventById } from "@/lib/eventsStore";
@@ -38,19 +37,18 @@ export default async function SsbdCrewPage(props: PageProps<"/ssbd">) {
 
   return (
     <section className="relative flex flex-1 flex-col items-center overflow-hidden px-6 py-16">
-      <PsychedelicBackground />
 
       <div className="relative z-10 w-full max-w-md text-center">
-        <span className="text-xs font-semibold tracking-[0.3em] text-white/70 uppercase">
+        <span className="text-xs font-semibold tracking-[0.3em] text-ink/70 uppercase">
           Crew sign up
         </span>
         <h1 className="text-psychedelic font-display mt-3 text-4xl tracking-wide sm:text-5xl">
           {event?.title ?? "Same Same But Different"}
         </h1>
-        <p className="mt-3 text-sm text-white/70">
+        <p className="mt-3 text-sm text-ink/70">
           {event ? `${event.dateLabel} · ${event.timeLabel}` : "Sept 25 – 27, 2026 · WHOADEGA Art Gallery Experience"}
         </p>
-        <p className="text-sm text-white/70">{event?.venue ?? "Lake Perris, CA"}</p>
+        <p className="text-sm text-ink/70">{event?.venue ?? "Lake Perris, CA"}</p>
       </div>
 
       <div className="relative z-10 mt-10 w-full max-w-md">

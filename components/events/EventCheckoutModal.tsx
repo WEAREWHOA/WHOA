@@ -296,12 +296,12 @@ export default function EventCheckoutModal({
         <div className="overflow-y-auto p-6 sm:p-8">
           {done ? (
             <div className="flex flex-col items-center py-6 text-center">
-              <p className="text-flame-2 text-xs font-semibold tracking-[0.2em] uppercase">
+              <p className="text-flame-ink text-xs font-semibold tracking-[0.2em] uppercase">
                 {isPaid ? "Ticket confirmed" : "RSVP confirmed"}
               </p>
               <h3 className="font-display mt-3 text-3xl">You&apos;re in!</h3>
               {admits > 1 && (
-                <p className="text-flame-3 mt-2 text-sm font-semibold">
+                <p className="text-flame-ink mt-2 text-sm font-semibold">
                   This one code admits {admits}
                 </p>
               )}
@@ -499,7 +499,7 @@ export default function EventCheckoutModal({
                   <div>
                     <span className="text-sm font-medium">Card</span>
                     {scriptFailed ? (
-                      <div className="mt-2 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+                      <div className="mt-2 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
                         Payment couldn&apos;t load — this can happen with an ad blocker or a flaky connection. Try
                         disabling any ad/tracker blockers and{" "}
                         <button
@@ -519,14 +519,14 @@ export default function EventCheckoutModal({
   
                 {!APPLICATION_ID || !LOCATION_ID
                   ? isPaid && (
-                      <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+                      <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
                         Ticket purchases aren&apos;t configured yet — Square credentials are missing.
                       </p>
                     )
                   : null}
   
                 {error && (
-                  <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+                  <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
                     {error}
                   </p>
                 )}

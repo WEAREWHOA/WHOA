@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import PsychedelicBackground from "@/components/home/PsychedelicBackground";
 import { getAllEvents, getEventById } from "@/lib/eventsStore";
 import { getCurrentPriceCents, isTicketingOpen } from "@/lib/events";
 import { formatCents } from "@/lib/money";
@@ -108,19 +107,18 @@ export default async function EventPage(props: PageProps<"/events/[slug]">) {
 
   return (
     <section className="relative flex flex-1 flex-col items-center overflow-hidden px-6 py-20">
-      <PsychedelicBackground />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
       <div className="relative z-10 w-full max-w-3xl">
-        <Link href="/events" className="text-xs font-semibold tracking-[0.2em] text-white/60 uppercase hover:text-white">
+        <Link href="/events" className="text-xs font-semibold tracking-[0.2em] text-ink/75 uppercase hover:text-ink">
           ← All events
         </Link>
 
         <div
-          className="relative mt-5 overflow-hidden rounded-2xl border border-white/15"
+          className="relative mt-5 overflow-hidden rounded-2xl border border-ink/15"
           style={{ background: `linear-gradient(160deg, ${c1} 0%, ${c2} 55%, ${c3} 100%)` }}
         >
           {event.imageUrl && (
@@ -190,7 +188,7 @@ export default async function EventPage(props: PageProps<"/events/[slug]">) {
               is what a search for the night lands on, so the offer has
               to be here and not only in the calendar's modal. */}
           {hasDrinkPerk(event) && !past && (
-            <p className="border-flame-2/50 bg-flame-2/10 text-flame-3 mt-6 flex max-w-md items-start gap-2 rounded-lg border px-4 py-3 text-sm leading-relaxed">
+            <p className="border-flame-2/50 bg-flame-2/10 text-flame-ink mt-6 flex max-w-md items-start gap-2 rounded-lg border px-4 py-3 text-sm leading-relaxed">
               <span aria-hidden>🍹</span>
               <span>{DRINK_PERK_TEASE}</span>
             </p>

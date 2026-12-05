@@ -48,8 +48,8 @@ const SORT_LABELS: Record<SortOption, string> = {
 function chip(active: boolean): string {
   return `shrink-0 rounded-full border px-4 py-2 text-xs font-semibold tracking-wide uppercase transition-colors ${
     active
-      ? "border-flame-2 bg-flame-2/15 text-flame-3"
-      : "border-white/20 text-white/70 hover:border-flame-2/50 hover:text-white"
+      ? "border-flame-2 bg-flame-2/15 text-flame-ink"
+      : "border-ink/20 text-ink/70 hover:border-flame-2/50 hover:text-ink"
   }`;
 }
 
@@ -249,7 +249,7 @@ export default function ShopGrid({ products, artistNames }: { products: Product[
             <svg
               viewBox="0 0 24 24"
               aria-hidden
-              className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-white/70"
+              className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-ink/70"
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
@@ -270,14 +270,14 @@ export default function ShopGrid({ products, artistNames }: { products: Product[
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              className="w-full rounded-full border border-white/30 bg-white/10 py-3.5 pr-11 pl-11 text-base text-white outline-none placeholder:text-white/55 focus:border-flame-2 focus:bg-white/15"
+              className="w-full rounded-full border border-ink/30 bg-ink/10 py-3.5 pr-11 pl-11 text-base text-ink outline-none placeholder:text-ink/72 focus:border-flame-2 focus:bg-ink/15"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => resetPage(setSearch)("")}
                 aria-label="Clear search"
-                className="absolute top-1/2 right-3 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-sm text-white/70"
+                className="absolute top-1/2 right-3 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-ink/10 text-sm text-ink/70"
               >
                 ×
               </button>
@@ -295,8 +295,8 @@ export default function ShopGrid({ products, artistNames }: { products: Product[
                 aria-pressed={categoryId === null}
                 className={`shrink-0 rounded-full px-5 py-2.5 text-xs font-bold tracking-wide uppercase transition-transform ${
                   categoryId === null
-                    ? "bg-white text-black"
-                    : "border border-white/25 text-white/80"
+                    ? "bg-ink text-paper"
+                    : "border border-ink/25 text-ink/80"
                 }`}
               >
                 All
@@ -315,7 +315,7 @@ export default function ShopGrid({ products, artistNames }: { products: Product[
                     // would turn a row of places back into a list.
                     style={{ backgroundColor: color.bg, color: color.ink }}
                     className={`shrink-0 rounded-full px-5 py-2.5 text-xs font-bold tracking-wide uppercase transition-transform ${
-                      active ? "ring-2 ring-white ring-offset-2 ring-offset-black" : ""
+                      active ? "ring-2 ring-ink ring-offset-2 ring-offset-paper" : ""
                     }`}
                   >
                     {category.name}
@@ -339,7 +339,7 @@ export default function ShopGrid({ products, artistNames }: { products: Product[
           {/* How many, and how they are ordered, on one line. The count
               is the thing a search needs to answer first. */}
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-ink/75">
               {/* The range, not just the total, because with pages the
                   honest answer to "how many" is both. */}
               {filtered.length > perPage
@@ -353,7 +353,7 @@ export default function ShopGrid({ products, artistNames }: { products: Product[
                 <select
                   value={perPage}
                   onChange={(e) => resetPage(setPerPage)(Number(e.target.value))}
-                  className="rounded-full border border-white/20 bg-black/40 px-3 py-2 text-xs font-semibold tracking-wide text-white uppercase outline-none focus:border-flame-2"
+                  className="rounded-full border border-ink/20 bg-box/40 px-3 py-2 text-xs font-semibold tracking-wide text-ink uppercase outline-none focus:border-flame-2"
                 >
                   {PER_PAGE_OPTIONS.map((n) => (
                     <option key={n} value={n} className="bg-surface text-foreground">
@@ -375,7 +375,7 @@ export default function ShopGrid({ products, artistNames }: { products: Product[
                 <select
                   value={sort}
                   onChange={(e) => resetPage(setSort)(e.target.value as SortOption)}
-                  className="rounded-full border border-white/20 bg-black/40 px-3 py-2 text-xs font-semibold tracking-wide text-white uppercase outline-none focus:border-flame-2"
+                  className="rounded-full border border-ink/20 bg-box/40 px-3 py-2 text-xs font-semibold tracking-wide text-ink uppercase outline-none focus:border-flame-2"
                 >
                   {(Object.keys(SORT_LABELS) as SortOption[]).map((key) => (
                     <option key={key} value={key} className="bg-surface text-foreground">
@@ -390,7 +390,7 @@ export default function ShopGrid({ products, artistNames }: { products: Product[
       </div>
 
       {filtered.length === 0 ? (
-        <p className="mt-14 text-center text-sm text-white/60">
+        <p className="mt-14 text-center text-sm text-ink/75">
           No products match your filters — try clearing the search or picking a different
           category.
         </p>
@@ -405,10 +405,10 @@ export default function ShopGrid({ products, artistNames }: { products: Product[
                 // w-full breaks the flex-wrap row, so this sits on its own
                 // line however many cards happen to precede it.
                 <div className="col-span-2 w-full pt-4 text-center">
-                  <span className="text-xs font-semibold tracking-[0.3em] text-white/70 uppercase">
+                  <span className="text-xs font-semibold tracking-[0.3em] text-ink/70 uppercase">
                     From the Art Collective
                   </span>
-                  <p className="mt-2 text-sm text-white/50">
+                  <p className="mt-2 text-sm text-ink/72">
                     Work by the artists who sell with us.
                   </p>
                 </div>
@@ -432,14 +432,14 @@ export default function ShopGrid({ products, artistNames }: { products: Product[
             type="button"
             onClick={() => goTo(currentPage - 1)}
             disabled={currentPage === 1}
-            className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold tracking-wide text-white/80 uppercase transition-colors enabled:hover:border-flame-2/60 enabled:hover:text-white disabled:opacity-30"
+            className="rounded-full border border-ink/20 px-4 py-2 text-xs font-semibold tracking-wide text-ink/80 uppercase transition-colors enabled:hover:border-flame-2/60 enabled:hover:text-ink disabled:opacity-30"
           >
             Prev
           </button>
 
           {pageNumbers.map((n, i) =>
             n === "gap" ? (
-              <span key={`gap-${i}`} aria-hidden className="px-1 text-white/40">
+              <span key={`gap-${i}`} aria-hidden className="px-1 text-ink/65">
                 …
               </span>
             ) : (
@@ -451,8 +451,8 @@ export default function ShopGrid({ products, artistNames }: { products: Product[
                 aria-label={`Page ${n}`}
                 className={`min-w-10 rounded-full px-3.5 py-2 text-xs font-bold tracking-wide transition-colors ${
                   n === currentPage
-                    ? "bg-white text-black"
-                    : "border border-white/20 text-white/80 hover:border-flame-2/60 hover:text-white"
+                    ? "bg-ink text-paper"
+                    : "border border-ink/20 text-ink/80 hover:border-flame-2/60 hover:text-ink"
                 }`}
               >
                 {n}
@@ -464,7 +464,7 @@ export default function ShopGrid({ products, artistNames }: { products: Product[
             type="button"
             onClick={() => goTo(currentPage + 1)}
             disabled={currentPage === totalPages}
-            className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold tracking-wide text-white/80 uppercase transition-colors enabled:hover:border-flame-2/60 enabled:hover:text-white disabled:opacity-30"
+            className="rounded-full border border-ink/20 px-4 py-2 text-xs font-semibold tracking-wide text-ink/80 uppercase transition-colors enabled:hover:border-flame-2/60 enabled:hover:text-ink disabled:opacity-30"
           >
             Next
           </button>

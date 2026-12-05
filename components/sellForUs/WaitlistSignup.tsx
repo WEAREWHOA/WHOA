@@ -46,7 +46,7 @@ export default function WaitlistSignup() {
 
   if (state === "done") {
     return (
-      <p className="text-flame-3 text-sm" role="status">
+      <p className="text-flame-ink text-sm" role="status">
         You&apos;re on the list. We&apos;ll email you the day applications open again.
       </p>
     );
@@ -77,7 +77,7 @@ export default function WaitlistSignup() {
         </button>
       </div>
       {error && (
-        <p className="text-flame-3 text-xs" role="alert">
+        <p className="text-flame-ink text-xs" role="alert">
           {error}
         </p>
       )}

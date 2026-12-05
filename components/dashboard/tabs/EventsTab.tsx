@@ -27,7 +27,7 @@ function EventEntryCard({
         <p className="text-sm text-muted">{event.venue}</p>
         <span
           className={`mt-3 inline-block rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase ${
-            isTicket ? "bg-flame-2/15 text-flame-3" : "border border-border-strong text-muted"
+            isTicket ? "bg-flame-2/15 text-flame-ink" : "border border-border-strong text-muted"
           }`}
         >
           {isTicket
@@ -44,7 +44,7 @@ function EventEntryCard({
             className={`mt-3 flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed ${
               isPast
                 ? "border-border text-muted opacity-60"
-                : "border-flame-2/50 bg-flame-2/10 text-flame-3"
+                : "border-flame-2/50 bg-flame-2/10 text-flame-ink"
             }`}
           >
             <span aria-hidden>🍹</span>

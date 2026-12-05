@@ -37,7 +37,7 @@ export default function SettingsTab({
   return (
     <div className="flex flex-col gap-6">
       {errorMessage && (
-        <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+        <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
           {errorMessage}
         </p>
       )}
@@ -47,7 +47,7 @@ export default function SettingsTab({
         <p className="mt-1 text-sm text-muted">Your name, email, and Instagram handle on file.</p>
 
         {settingsSaved && (
-          <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-3">
+          <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-ink">
             Profile updated.
           </p>
         )}
@@ -115,7 +115,7 @@ export default function SettingsTab({
         </p>
 
         {emailPrefsSaved && (
-          <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-3">
+          <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-ink">
             Email preferences updated.
           </p>
         )}
@@ -167,7 +167,7 @@ export default function SettingsTab({
         <p className="mt-1 text-sm text-muted">Enter your current password to set a new one.</p>
 
         {passwordChanged && (
-          <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-3">
+          <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-ink">
             Password updated.
           </p>
         )}
@@ -229,7 +229,7 @@ export default function SettingsTab({
       </div>
 
       <div className="card-surface border-flame-1/40 rounded-xl border p-6">
-        <h3 className="text-flame-3 font-semibold">Delete account</h3>
+        <h3 className="text-flame-ink font-semibold">Delete account</h3>
         <p className="mt-1 text-sm text-muted">
           Deactivates your login — you won&apos;t be able to sign back in. This does not erase your order history,
           referral links, or past RSVPs/tickets, which stay on file. Enter your password to confirm.
@@ -254,7 +254,7 @@ export default function SettingsTab({
 
           <button
             type="submit"
-            className="border-flame-1 text-flame-3 hover:bg-flame-1/10 self-start rounded-full border px-6 py-2.5 text-sm font-medium transition-colors"
+            className="border-flame-1 text-flame-ink hover:bg-flame-1/10 self-start rounded-full border px-6 py-2.5 text-sm font-medium transition-colors"
           >
             Delete my account
           </button>

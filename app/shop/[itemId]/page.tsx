@@ -190,7 +190,7 @@ export default async function ProductPage(props: PageProps<"/shop/[itemId]">) {
     console.error(`Failed to load product ${itemId} for /shop/[itemId]:`, err);
     return (
       <section className="mx-auto w-full max-w-2xl px-6 py-16">
-        <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+        <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
           The shop is temporarily unavailable. Check back soon.
         </p>
       </section>

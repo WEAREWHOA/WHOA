@@ -76,7 +76,7 @@ export default function EventManager({
                   {remaining == null ? (
                     `${booked} booked, no cap`
                   ) : (
-                    <span className={remaining <= 0 ? "text-flame-3" : undefined}>
+                    <span className={remaining <= 0 ? "text-flame-ink" : undefined}>
                       {booked}/{event.capacity} booked
                       {remaining <= 0 ? " · sold out" : ` · ${remaining} left`}
                     </span>
@@ -106,7 +106,7 @@ export default function EventManager({
                 {booked === 0 ? (
                   <form action={deleteEventAction}>
                     <input type="hidden" name="id" value={event.id} />
-                    <button type="submit" className="text-flame-3 rounded-full border border-flame-1/40 px-4 py-2 text-xs font-semibold tracking-wide uppercase hover:bg-flame-1/10">
+                    <button type="submit" className="text-flame-ink rounded-full border border-flame-1/40 px-4 py-2 text-xs font-semibold tracking-wide uppercase hover:bg-flame-1/10">
                       Delete
                     </button>
                   </form>

@@ -70,13 +70,13 @@ export default function InventoryTab({
       </p>
 
       {error && (
-        <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-4 rounded-lg border px-4 py-3 text-sm">
+        <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-lg border px-4 py-3 text-sm">
           {ERRORS[error] ?? ERRORS.server}
         </p>
       )}
       {stuck.length > 0 && (
         <div className="border-flame-1/40 bg-flame-1/10 mt-4 rounded-lg border px-4 py-3 text-sm">
-          <p className="text-flame-3 font-semibold">
+          <p className="text-flame-ink font-semibold">
             {stuck.length} {stuck.length === 1 ? "listing is" : "listings are"} not reaching the
             other shops.
           </p>
@@ -91,12 +91,12 @@ export default function InventoryTab({
         </div>
       )}
       {saved && (
-        <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 mt-4 rounded-lg border px-4 py-2 text-sm">
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink mt-4 rounded-lg border px-4 py-2 text-sm">
           Saved.
         </p>
       )}
       {seeded && (
-        <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 mt-4 rounded-lg border px-4 py-2 text-sm">
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink mt-4 rounded-lg border px-4 py-2 text-sm">
           Copied {seeded} counts across from Square.
         </p>
       )}
@@ -113,7 +113,7 @@ export default function InventoryTab({
           SEARCH
         </button>
         {query && (
-          <Link href="/portal/inventory" className="text-sm text-muted hover:text-flame-2">
+          <Link href="/portal/inventory" className="text-sm text-muted hover:text-flame-ink">
             Clear
           </Link>
         )}
@@ -216,7 +216,7 @@ export default function InventoryTab({
                 <button
                   type="submit"
                   aria-label={`One fewer ${line.productName}`}
-                  className="border-border-strong flex h-8 w-8 items-center justify-center rounded-full border text-sm hover:text-flame-2"
+                  className="border-border-strong flex h-8 w-8 items-center justify-center rounded-full border text-sm hover:text-flame-ink"
                 >
                   −
                 </button>
@@ -232,7 +232,7 @@ export default function InventoryTab({
                 <button
                   type="submit"
                   aria-label={`One more ${line.productName}`}
-                  className="border-border-strong flex h-8 w-8 items-center justify-center rounded-full border text-sm hover:text-flame-2"
+                  className="border-border-strong flex h-8 w-8 items-center justify-center rounded-full border text-sm hover:text-flame-ink"
                 >
                   +
                 </button>
@@ -283,7 +283,7 @@ export default function InventoryTab({
             <li key={m.id} className="flex items-start gap-3 p-3">
               <span
                 className={`font-display w-12 shrink-0 text-right text-lg ${
-                  m.delta < 0 ? "text-flame-3" : "text-flame-2"
+                  m.delta < 0 ? "text-flame-ink" : "text-flame-ink"
                 }`}
               >
                 {m.delta > 0 ? `+${m.delta}` : m.delta}

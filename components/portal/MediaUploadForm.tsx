@@ -89,7 +89,7 @@ export default function MediaUploadForm({ code, kind }: { code: string; kind: Me
       </form>
 
       {problem ? (
-        <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-3 rounded-lg border px-4 py-3 text-sm">
+        <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-3 rounded-lg border px-4 py-3 text-sm">
           {problem}
         </p>
       ) : (

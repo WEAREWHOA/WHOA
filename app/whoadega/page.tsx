@@ -158,42 +158,48 @@ export default async function WhoadegaPage() {
       />
 
       {/* ───── The front door ───── */}
-      <section className="relative flex flex-col items-center overflow-hidden px-6 py-24 text-center">
-        {/* The hero's own background, not the site's PsychedelicBackground,
-            which is `fixed inset-0`: right for a page that is one screen,
-            wrong here, where it would sit behind the product cards and
-            the map for the whole scroll. Absolute inside an
-            overflow-hidden section stops where the section does. */}
+      <section className="relative flex flex-col items-center overflow-hidden border-b-[3px] border-line px-6 py-24 text-center">
+        {/* The hero's own panel, absolute inside an overflow-hidden
+            section so it stops where the section does rather than
+            sitting behind the product cards and the map for the whole
+            scroll.
+
+            It used to be #01000a with three nebulae on it, which is
+            exactly the thing the rest of the site stopped being: on an
+            overworld it was a hole in the page. Same three lights in
+            the same three corners, over paper instead of space, so the
+            front door is still the brightest thing on the page without
+            being the only dark one. */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 -z-10"
           style={{
             background:
-              "radial-gradient(90% 70% at 50% 0%, rgba(255,122,0,0.28) 0%, rgba(255,47,176,0.14) 38%, rgba(1,0,10,0) 72%)," +
-              "radial-gradient(70% 60% at 15% 100%, rgba(123,47,247,0.22) 0%, rgba(1,0,10,0) 70%)," +
-              "radial-gradient(70% 60% at 90% 90%, rgba(41,230,255,0.14) 0%, rgba(1,0,10,0) 70%)," +
-              "#01000a",
+              "radial-gradient(90% 70% at 50% 0%, rgba(232,185,58,0.46) 0%, rgba(255,122,0,0.16) 40%, rgba(255,253,245,0) 72%)," +
+              "radial-gradient(70% 60% at 15% 100%, rgba(80,144,204,0.22) 0%, rgba(255,253,245,0) 70%)," +
+              "radial-gradient(70% 60% at 90% 90%, rgba(79,168,153,0.24) 0%, rgba(255,253,245,0) 70%)," +
+              "#fffdf5",
           }}
         />
 
         <div className="relative z-10 max-w-2xl">
-          <span className="text-xs font-semibold tracking-[0.3em] text-white/70 uppercase">
+          <span className="text-xs font-semibold tracking-[0.3em] text-ink/70 uppercase">
             Ocean Beach, San Diego
           </span>
           <h1 className="text-psychedelic font-display mt-3 text-5xl tracking-wide uppercase sm:text-7xl">
             The WHOADEGA
           </h1>
-          <p className="mt-5 text-base leading-relaxed text-white/80">
+          <p className="mt-5 text-base leading-relaxed text-ink/80">
             Part shop, part gallery, part event space. It is where the bleaching and the painting
             actually happen, where the collective hangs its work, and where the music runs late on
             a Wednesday.
           </p>
-          <p className="mt-4 text-sm text-white/60">
+          <p className="mt-4 text-sm text-ink/75">
             <a
               href={directionsUrl(address)}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-flame-2 underline decoration-white/30 underline-offset-4"
+              className="hover:text-flame-ink underline decoration-ink/30 underline-offset-4"
             >
               {formatAddress(address)}
             </a>
@@ -210,7 +216,7 @@ export default async function WhoadegaPage() {
             </a>
             <Link
               href="#whats-on"
-              className="hover:border-flame-2/60 rounded-full border border-white/20 px-6 py-3 text-sm font-semibold tracking-wide text-white/80 uppercase transition-colors hover:text-white"
+              className="hover:border-flame-2/60 rounded-full border border-ink/20 px-6 py-3 text-sm font-semibold tracking-wide text-ink/80 uppercase transition-colors hover:text-ink"
             >
               What is on
             </Link>
@@ -234,7 +240,7 @@ export default async function WhoadegaPage() {
               href={card.href}
               className="card-surface group hover:border-flame-2/50 flex flex-col rounded-2xl border border-border p-6 transition-colors"
             >
-              <span className="text-flame-2 text-[11px] font-semibold tracking-[0.18em] uppercase">
+              <span className="text-flame-ink text-[11px] font-semibold tracking-[0.18em] uppercase">
                 {card.eyebrow}
               </span>
               <h3 className="font-display mt-2 text-xl leading-tight">{card.title}</h3>
@@ -256,7 +262,7 @@ export default async function WhoadegaPage() {
       <section className="bg-surface-raised/40 border-y border-border px-6 py-16">
         <div className="mx-auto flex w-full max-w-5xl flex-col items-start gap-8 sm:flex-row sm:items-center">
           <div className="flex-1">
-            <span className="text-flame-2 text-xs font-semibold tracking-[0.2em] uppercase">
+            <span className="text-flame-ink text-xs font-semibold tracking-[0.2em] uppercase">
               Every week
             </span>
             <h2 className="font-display mt-2 text-3xl tracking-wide sm:text-4xl">WHOA Wednesday</h2>

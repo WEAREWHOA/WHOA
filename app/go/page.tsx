@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import PsychedelicBackground from "@/components/home/PsychedelicBackground";
 
 /**
  * /go — the URL printed on flyers, stickers and the back of a card.
@@ -135,16 +134,15 @@ const DOORS: Door[] = [
 export default function GoPage() {
   return (
     <section className="relative flex flex-1 flex-col items-center overflow-hidden px-6 py-16 sm:py-20">
-      <PsychedelicBackground />
 
       <div className="relative z-10 max-w-xl text-center">
-        <span className="text-xs font-semibold tracking-[0.3em] text-white/70 uppercase">
+        <span className="text-xs font-semibold tracking-[0.3em] text-ink/70 uppercase">
           You found us
         </span>
         <h1 className="text-psychedelic font-display mt-3 text-5xl tracking-wide sm:text-6xl">
           WHOA
         </h1>
-        <p className="mt-4 text-sm leading-relaxed text-white/70">
+        <p className="mt-4 text-sm leading-relaxed text-ink/70">
           Pick where you are headed.
         </p>
       </div>
@@ -164,12 +162,12 @@ export default function GoPage() {
             aria-label={social.title}
             className="group flex flex-col items-center gap-1.5"
           >
-            <span className="rounded-full border border-white/20 p-3 text-white/70 transition-colors group-hover:border-white/60 group-hover:text-white">
+            <span className="rounded-full border border-ink/20 p-3 text-ink/70 transition-colors group-hover:border-ink/60 group-hover:text-ink">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden>
                 <path d={social.path} />
               </svg>
             </span>
-            <span className="text-[0.6rem] font-semibold tracking-[0.12em] text-white/50 uppercase transition-colors group-hover:text-white/80">
+            <span className="text-[0.6rem] font-semibold tracking-[0.12em] text-ink/72 uppercase transition-colors group-hover:text-ink/80">
               {social.label}
             </span>
           </a>

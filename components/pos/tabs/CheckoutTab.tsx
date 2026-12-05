@@ -229,7 +229,7 @@ export default function CheckoutTab({ products }: { products: Product[] }) {
                             key={v.id}
                             type="button"
                             onClick={() => addLine(product, v)}
-                            className="flex items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="flex items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <span>{v.name}</span>
                             <span className="text-muted">
@@ -367,7 +367,7 @@ function TicketPanel({
                 <button
                   type="button"
                   onClick={() => setQuantity(line.variationId, line.quantity - 1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-border-strong text-sm hover:text-flame-2"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-border-strong text-sm hover:text-flame-ink"
                 >
                   −
                 </button>
@@ -375,7 +375,7 @@ function TicketPanel({
                 <button
                   type="button"
                   onClick={() => setQuantity(line.variationId, line.quantity + 1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border border-border-strong text-sm hover:text-flame-2"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-border-strong text-sm hover:text-flame-ink"
                 >
                   +
                 </button>
@@ -416,7 +416,7 @@ function TicketPanel({
           <div className="mb-2 rounded-lg border border-flame-3/40 bg-flame-3/10 px-3 py-2">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-mono-code truncate text-sm text-flame-3">{storePromo.code}</p>
+                <p className="font-mono-code truncate text-sm text-flame-ink">{storePromo.code}</p>
                 <p className="truncate text-xs text-muted">
                   {storePromo.name} · {storePromo.percent}% off
                 </p>
@@ -440,7 +440,7 @@ function TicketPanel({
                 the discount having been refused. */}
             {pricing && <p className="text-xs text-muted">Working out the total…</p>}
             {!pricing && !discounted && (
-              <p className="text-xs text-flame-3">
+              <p className="text-xs text-flame-ink">
                 Couldn&apos;t reach Square to price this. The discount still applies when you
                 charge.
               </p>
@@ -491,7 +491,7 @@ function TicketPanel({
               </button>
             </div>
             {rejected && (
-              <p className="mt-1.5 text-xs text-flame-3">{rejected} isn&apos;t a code we know.</p>
+              <p className="mt-1.5 text-xs text-flame-ink">{rejected} isn&apos;t a code we know.</p>
             )}
           </div>
         )}
@@ -501,7 +501,7 @@ function TicketPanel({
           <span>{formatCents(discounted?.subtotalCents ?? lineTotalCents)}</span>
         </div>
         {discounted && discounted.discountCents > 0 && (
-          <div className="mt-1 flex justify-between text-sm text-flame-3">
+          <div className="mt-1 flex justify-between text-sm text-flame-ink">
             {/* Named from the quote, because with two codes on the
                 ticket "Ambassador discount" is a coin toss and staff
                 read this line out to the customer. */}
@@ -622,7 +622,7 @@ function PaymentPanel({
         <button type="button" onClick={onBack} className="text-sm text-muted hover:text-foreground">
           ← Back
         </button>
-        <p className="mt-6 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+        <p className="mt-6 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
           Card payments aren&apos;t configured yet — Square credentials are missing.
         </p>
       </div>
@@ -675,7 +675,7 @@ function PaymentPanel({
         </div>
 
         {error && (
-          <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+          <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
             {error}
           </p>
         )}

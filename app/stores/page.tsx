@@ -138,7 +138,7 @@ export default async function StoresPage() {
       <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
         {KIND_ORDER.filter((kind) => counts[kind]).map((kind) => (
           <li key={kind} className="flex items-center gap-2 text-xs text-muted">
-            <StoreKindIcon kind={kind} className="text-flame-2 h-4 w-4 shrink-0" />
+            <StoreKindIcon kind={kind} className="text-flame-ink h-4 w-4 shrink-0" />
             <span className="font-semibold tracking-[0.12em]">
               {counts[kind]} {counts[kind] === 1 ? STORE_KIND_LABELS[kind] : STORE_KIND_LABELS_PLURAL[kind]}
             </span>

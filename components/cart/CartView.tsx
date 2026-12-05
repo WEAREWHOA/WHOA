@@ -128,7 +128,7 @@ export default function CartView() {
             <button
               type="button"
               onClick={() => removeLine(line.variationId)}
-              className="hover:text-flame-3 text-xs text-muted transition-colors"
+              className="hover:text-flame-ink text-xs text-muted transition-colors"
             >
               Remove
             </button>

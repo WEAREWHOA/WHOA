@@ -44,7 +44,7 @@ export default function FooterSignup() {
 
   if (state === "done") {
     return (
-      <p className="text-sm text-flame-3" role="status">
+      <p className="text-sm text-flame-ink" role="status">
         You&apos;re on the list. Watch your inbox.
       </p>
     );
@@ -75,7 +75,7 @@ export default function FooterSignup() {
         </button>
       </div>
       {error && (
-        <p className="text-xs text-flame-3" role="alert">
+        <p className="text-xs text-flame-ink" role="alert">
           {error}
         </p>
       )}

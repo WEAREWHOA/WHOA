@@ -21,8 +21,12 @@ const links = [
 export default function Navbar() {
   const loggedIn = useLoggedIn();
 
+  // Paper rather than the field, and a solid line under it. A
+  // translucent green bar on a green page has no edge, so the navbar
+  // stopped looking like a bar at all once the site went light; cream
+  // reads as the counter the town's signage sits on.
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b-[3px] border-line bg-surface/90 backdrop-blur">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-4">
         <Link href="/" className="font-display text-2xl tracking-wide">
           WHOA<span className="text-flame">.</span>

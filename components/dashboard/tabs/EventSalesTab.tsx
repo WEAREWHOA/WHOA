@@ -44,7 +44,7 @@ function EventSignupRow({
                 ? "bg-tier-icon text-background"
                 : signup.status === "declined"
                   ? "border border-border-strong text-muted"
-                  : "bg-flame-2/15 text-flame-3"
+                  : "bg-flame-2/15 text-flame-ink"
             }`}
           >
             {STATUS_LABEL[signup.status]}
@@ -115,12 +115,12 @@ export default function EventSalesTab({
       </div>
 
       {workSignup === "requested" && (
-        <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-3 text-sm text-flame-3">
+        <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-3 text-sm text-flame-ink">
           Request sent — we&apos;ll confirm by email once it&apos;s approved.
         </p>
       )}
       {workSignup === "error" && (
-        <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+        <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
           Something went wrong sending that request — try again.
         </p>
       )}

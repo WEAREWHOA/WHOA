@@ -12,7 +12,7 @@ export default function HuntProgress() {
       <p className="text-sm text-muted">
         {found.length} of {HUNT_BRANCHES.length} pieces found
       </p>
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
         <div
           className="bg-flame h-full rounded-full transition-all"
           style={{ width: `${(found.length / HUNT_BRANCHES.length) * 100}%` }}
@@ -42,7 +42,7 @@ export default function HuntProgress() {
       <div className="mt-8 rounded-2xl border border-border-strong p-6 text-center">
         {complete ? (
           <>
-            <p className="text-flame-2 text-xs font-semibold tracking-wide uppercase">
+            <p className="text-flame-ink text-xs font-semibold tracking-wide uppercase">
               All six found
             </p>
             <p className="font-mono-code font-display mt-2 text-3xl tracking-wide">

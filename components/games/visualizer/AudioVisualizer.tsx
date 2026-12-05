@@ -144,7 +144,7 @@ export default function AudioVisualizer() {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-background/90 px-6 text-center">
             {status === "denied" ? (
               <>
-                <p className="text-flame-3 text-sm">
+                <p className="text-flame-ink text-sm">
                   Mic access was denied — allow it in your browser to run the visualizer.
                 </p>
                 <button type="button" onClick={start} className="btn-flame rounded-full px-8 py-3 text-sm">
@@ -152,7 +152,7 @@ export default function AudioVisualizer() {
                 </button>
               </>
             ) : status === "error" ? (
-              <p className="text-flame-3 text-sm">Couldn&apos;t start — try again in a moment.</p>
+              <p className="text-flame-ink text-sm">Couldn&apos;t start — try again in a moment.</p>
             ) : (
               <>
                 <p className="max-w-xs text-sm text-muted">

@@ -21,24 +21,62 @@
 /* /rack, the rail. Same reasoning again. */
 @import "./rack.css";
 
-/* "/", WHOA Town. Same reasoning again: a front page that gets
-   reskinned is a front page whose skin should lift out in one
-   piece. The --pk-* overworld palette it uses is further down this
-   file, shared with the game at /whoakemon. */
+/* "/", WHOA Town — the front page, and now the whole site's look.
+   Still its own file, but no longer a costume for one route: the
+   tokens below are drawn from it, so .wt- and the rest of the site
+   are the same place. The --pk-* overworld palette both use is
+   further down this file, shared with the game at /whoakemon. */
 @import "./whoatown.css";
 
+/* ─────────────────────────────────────────────────────────────────
+   THE OVERWORLD PALETTE.
+
+   The site was black with nebulae on it until WHOA Town turned out
+   to be the thing people actually recognised, so the town's colours
+   are the site's colours now and the starfield is gone. Four of
+   them do all the work, and they are the same four .wt- uses:
+
+     field   the grass the whole page sits on
+     paper   what a panel of content is printed on
+     box     a raised card on top of that paper
+     ink     everything written on either
+
+   One rule keeps the rest of this file honest: nothing is coloured
+   with a literal hex any more unless it is a photograph scrim or a
+   brand colour. Everything else goes through a token here, so the
+   day this gets reskinned again it is this block and not a sweep of
+   five thousand lines.
+   ───────────────────────────────────────────────────────────────── */
 :root {
-  --background: #0a0806;
-  --surface: #14100c;
-  --surface-raised: #1c1610;
-  --foreground: #f7f0e6;
-  --muted: #a89686;
-  --border: rgba(247, 240, 230, 0.1);
-  --border-strong: rgba(247, 240, 230, 0.18);
+  --field: #a4dc78;
+  --paper: #f7f3e4;
+  --box: #fffdf5;
+  --ink: #1c2a14;
+  --line: #3c5230;
+
+  --background: var(--field);
+  --surface: var(--paper);
+  --surface-raised: var(--box);
+  --foreground: var(--ink);
+  /* Dark enough to clear 4.5:1 on paper. The old muted was a warm
+     grey that worked on near-black and is unreadable on cream. */
+  --muted: #536841;
+  --border: rgba(28, 42, 20, 0.2);
+  --border-strong: rgba(28, 42, 20, 0.38);
 
   --flame-1: #ff2f1a;
   --flame-2: #ff7a00;
   --flame-3: #ffb800;
+
+  /* Flame, for type.
+     The three above are brand colours and they are nearly always a
+     fill: 283 borders and 132 backgrounds against 221 pieces of
+     text, by the count taken when the site went light. As a fill on
+     cream they are perfect and as 11px uppercase type on cream they
+     are 2.4:1, so text gets its own value rather than the palette
+     getting dimmed to suit the smallest thing it is used for. Same
+     hue, taken down to 5:1 on paper. */
+  --flame-ink: #9a5c05;
 
   /* The metal WHOA card, matched to the real thing: rose gold, not
      flame. Four stops because brushed metal is not a flat colour, it
@@ -67,9 +105,21 @@
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
 
+  /* The four town colours as utilities, so page markup can say
+     text-ink/70 where it used to say text-white/70. Named after what
+     they are rather than after a shade, because the whole point of
+     the sweep that introduced them was that "white" stopped being
+     true the moment the background went light. */
+  --color-field: var(--field);
+  --color-paper: var(--paper);
+  --color-box: var(--box);
+  --color-ink: var(--ink);
+  --color-line: var(--line);
+
   --color-flame-1: var(--flame-1);
   --color-flame-2: var(--flame-2);
   --color-flame-3: var(--flame-3);
+  --color-flame-ink: var(--flame-ink);
 
   --color-rose-1: var(--rose-1);
   --color-rose-2: var(--rose-2);
@@ -90,26 +140,52 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
+/* The field, under everything.
+
+   Flat colour plus the same three cheap layers the town cover uses:
+   a light from the top, and two soft patches of a paler green so the
+   grass is not one printed sheet. Fixed attachment, so the field
+   stays put while the page scrolls over it the way a backdrop
+   should.
+
+   This is what replaced PsychedelicBackground, the canvas of stars
+   and nebulae that used to be mounted on seventeen pages. It costs
+   no JavaScript, no canvas and no animation frame, which on the
+   shop (the page it mattered most on) was a requestAnimationFrame
+   loop running for as long as the tab was open. */
 body {
-  background: var(--background);
+  background-color: var(--field);
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.4) 0, rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 82% 68%, rgba(255, 255, 255, 0.26) 0, rgba(255, 255, 255, 0) 32%),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.34) 0, rgba(255, 255, 255, 0) 420px);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-body);
 }
 
 ::selection {
   background: var(--flame-2);
-  color: #14100c;
+  color: var(--ink);
 }
 
+/* Flame, legible on paper.
+
+   The gradient used to run to #ffb800, which was the brightest thing
+   on a near-black page and is close to invisible on cream. These are
+   the same three hues taken down far enough to read as text on the
+   lightest surface the site has. .bg-flame below keeps the original
+   bright stops: there the flame is the background and the contrast
+   problem runs the other way. */
 .text-flame {
   background-image: linear-gradient(
     100deg,
-    var(--flame-1) 0%,
-    var(--flame-2) 55%,
-    var(--flame-3) 100%
+    #d4210f 0%,
+    #c9500a 55%,
+    #9a6c04 100%
   );
   background-clip: text;
   -webkit-background-clip: text;
@@ -146,9 +222,50 @@ body {
   transform: translateY(-1px);
 }
 
+/* The site footer, in the town's dark green.
+
+   WHOA Town ends on a band of the outline colour with cream type on
+   it, and the site footer is the same band so every page ends the
+   way the front page does. It is also the only dark surface left on
+   the site, which is what stops a very light page from running off
+   the bottom of the screen with no floor under it.
+
+   It redefines the tokens rather than restating the colours, so the
+   fourteen links inside keep saying text-muted and hover:text-
+   foreground and simply mean something else in here. @theme inline
+   is what makes that work: the utilities compile to var(--muted)
+   rather than to a baked hex, so the override cascades. */
+.site-foot {
+  --surface: #33462a;
+  --surface-raised: #3f5633;
+  --foreground: var(--box);
+  --muted: rgba(247, 243, 228, 0.74);
+  --border: rgba(247, 243, 228, 0.2);
+  --border-strong: rgba(247, 243, 228, 0.34);
+
+  background: var(--line);
+  color: var(--paper);
+}
+
+/* The card, in the town's furniture.
+
+   This is the one class that does most of the work of making every
+   page look like the front page, because almost every page on the
+   site puts its content in one of these. A hairline border and a
+   soft shadow was the near-black site's idea of a card; the town
+   draws a thick line round a cream box and sits it a few pixels
+   above the field, so that is what this is now.
+
+   The ring is an inset box-shadow rather than a border so it follows
+   whatever rounded-* the markup already asked for and costs no
+   layout: swapping a 1px border for a 3px one would otherwise move
+   every card's contents by two pixels. */
 .card-surface {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 0;
+  box-shadow:
+    inset 0 0 0 3px var(--line),
+    0 3px 0 rgba(28, 42, 20, 0.22);
 }
 
 .font-display {
@@ -169,16 +286,21 @@ body {
   animation: flicker 3s ease-in-out infinite;
 }
 
+/* The rainbow, taken down to read on paper.
+   Same seven hues in the same order; the lime and the yellow are the
+   two that had to move most, because on near-black they were the
+   highlight of the whole sweep and on cream they were the gap in
+   it. */
 .text-psychedelic {
   background-image: linear-gradient(
     90deg,
-    #ff2fb0,
-    #7b2ff7,
-    #29e6ff,
-    #baff29,
-    #fff229,
-    #ff8a29,
-    #ff2fb0
+    #d1148a,
+    #5c1fc4,
+    #0e8fb0,
+    #4d8a0a,
+    #937a05,
+    #c75c0d,
+    #d1148a
   );
   background-size: 300% 100%;
   background-clip: text;
@@ -188,41 +310,6 @@ body {
 
 @keyframes psychedelic-shift {
   to { background-position: 300% 0; }
-}
-
-.whoa-sphere {
-  overflow: hidden;
-  isolation: isolate;
-  box-shadow:
-    0 0 90px -10px rgba(255, 47, 176, 0.5),
-    0 0 140px -30px rgba(41, 230, 255, 0.35);
-}
-
-.whoa-sphere-spin {
-  background: conic-gradient(from 0deg, #ff2fb0, #7b2ff7, #29e6ff, #baff29, #fff229, #ff8a29, #ff2fb0);
-  filter: blur(26px) saturate(1.4);
-  opacity: 0.9;
-}
-
-/* Home page's sun: bright in the middle and falling off to the rim, so the
-   rotating conic gradient underneath reads as a burning star rather than a
-   ball lit from one side (which is what .whoa-sphere-shade below does). */
-.whoa-sun-core {
-  background:
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.1) 46%, transparent 62%),
-    radial-gradient(circle at 50% 50%, transparent 55%, rgba(10, 1, 22, 0.55) 100%);
-  box-shadow: inset 0 0 46px rgba(255, 255, 255, 0.22);
-}
-
-.whoa-sphere-shade {
-  background:
-    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.45), transparent 42%),
-    radial-gradient(circle at 70% 78%, rgba(0, 0, 0, 0.55), transparent 60%);
-  box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.55);
-}
-
-@keyframes whoa-sphere-rotate {
-  to { rotate: 360deg; }
 }
 
 @keyframes adventure-fade-in {
@@ -294,10 +381,6 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .text-psychedelic {
     animation: psychedelic-shift 8s linear infinite;
-  }
-
-  .whoa-sphere-spin {
-    animation: whoa-sphere-rotate 22s linear infinite;
   }
 
   .event-float {
@@ -2757,74 +2840,24 @@ body {
   color: var(--muted);
 }
 
-/* ───── The rocket under the solar system ─────
-   A planet that is not open yet: the same sphere treatment as the
-   others, in grey rather than a brand colour, because the colours on
-   this page mean "go here" and this one does not. */
-.whoa-coming-soon {
-  background: radial-gradient(circle at 32% 28%, #6b6b74 0%, #3a3a42 52%, #16161b 100%);
-  box-shadow:
-    inset -8px -10px 22px rgb(0 0 0 / 0.55),
-    0 0 34px rgb(140 140 155 / 0.18);
-}
-
-@keyframes whoa-rocket-burn {
-  0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.95; }
-  50% { transform: scaleY(0.82) scaleX(1.12); opacity: 0.75; }
-}
-.whoa-rocket-flame {
-  transform-origin: 60px 36px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .whoa-rocket-flame {
-    animation: whoa-rocket-burn 260ms ease-in-out infinite;
-  }
-}
-
-/* ───── The smoke trail's weight ─────
-   Stroke widths here rather than on the element, because they have to
-   differ by screen and an attribute cannot.
-
-   The path is drawn in a 100-unit-wide box stretched to the container,
-   so a stroke width is multiplied by however wide that container is:
-   the same number is a thin line on a desktop and a fat orange ribbon
-   on a phone, where it swamped the rocket it was supposed to be coming
-   out of. These are the widths that come back out at roughly the same
-   thickness on both. */
-.whoa-trail-soft {
-  stroke-width: 26;
-  filter: blur(10px);
-}
-.whoa-trail-core {
-  stroke-width: 5;
-}
-@media (max-width: 639px) {
-  .whoa-trail-soft {
-    stroke-width: 11;
-    /* Less blur too. A 10px bloom on a band half the width is mostly
-       bloom, and the trail stops having an edge at all. */
-    filter: blur(6px);
-  }
-  .whoa-trail-core {
-    stroke-width: 2.2;
-  }
-}
-
-/* ───── Making a light map dark ─────
+/* ───── Settling a map into the page ─────
    OSM's standard tiles are the only ones that need no API key, and
-   they are a light map. Rather than pay a provider for a dark one,
-   the tiles are inverted here.
+   they are a light map. They used to be inverted here, because the
+   site was near-black and a light map in the middle of it was a
+   window with the lights on.
 
-   The filter is on the TILE pane alone, not the map. Leaflet keeps
-   markers and popups in sibling panes, so inverting the whole thing
-   would turn the orange pins blue and the dark popups white. This way
-   the background flips and everything drawn on top of it does not.
+   The site is the overworld now, so the invert is gone: the tiles
+   were already the right brightness and flipping them made the map
+   the one dark object on a cream page. What is left is a nudge
+   rather than a transformation — the greens warmed towards the
+   field's green and the glare taken off, so the map sits under the
+   pins instead of competing with them.
 
-   hue-rotate undoes what invert does to colour: without it, inverting
-   a map turns every green park magenta. The rest takes the glare off
-   so it sits under the pins rather than competing with them. */
-.whoa-map-dark .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.55);
+   Still on the TILE pane alone, not the map. Leaflet keeps markers
+   and popups in sibling panes, and a filter on the whole thing would
+   take the pins with it. */
+.whoa-map-tint .leaflet-tile-pane {
+  filter: hue-rotate(-8deg) brightness(1.02) contrast(0.94) saturate(0.82);
 }
 
 /* ─────────────────────────────────────────────────────────────────────
@@ -2892,44 +2925,6 @@ body {
   .whoa-card-metal:hover {
     transform: translateY(-2px);
   }
-}
-
-/* The planet at the end of the smoke trail, now a door.
-
-   It had no hover state when it was a dead end. It needs one now, and
-   a quiet one: the whole point of the thing is that it does not
-   announce itself, so this is a lift and a glow rather than a colour
-   change that would read as a button. */
-.whoa-planet-link {
-  text-decoration: none;
-  transition: transform 300ms ease;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .whoa-planet-link:hover,
-  .whoa-planet-link:focus-visible {
-    transform: translateY(-6px);
-  }
-}
-.whoa-planet-link:hover .whoa-coming-soon,
-.whoa-planet-link:focus-visible .whoa-coming-soon {
-  box-shadow:
-    inset -8px -10px 22px rgb(0 0 0 / 0.55),
-    0 0 48px rgb(255 122 0 / 0.35);
-}
-/* The three marks drift apart on hover, which is the only hint that
-   the planet is waiting for something. */
-.whoa-planet-link #whoa-next {
-  transition: letter-spacing 300ms ease, color 300ms ease;
-}
-.whoa-planet-link:hover #whoa-next,
-.whoa-planet-link:focus-visible #whoa-next {
-  letter-spacing: 0.6em;
-  color: var(--flame-3);
-}
-.whoa-planet-link:focus-visible {
-  outline: 2px solid var(--flame-2);
-  outline-offset: 8px;
-  border-radius: 8px;
 }
 
 /* ─────────────────────────────────────────────────────────────────────

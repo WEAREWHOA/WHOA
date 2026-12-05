@@ -122,7 +122,7 @@ export default function OutfitBuilder({ products }: { products: Product[] }) {
                 }`}
               >
                 {cat.label}
-                {picks[cat.id] && <span className="text-flame-2 ml-1">•</span>}
+                {picks[cat.id] && <span className="text-flame-ink ml-1">•</span>}
               </button>
             ))}
           </div>
@@ -195,7 +195,7 @@ export default function OutfitBuilder({ products }: { products: Product[] }) {
           </button>
 
           {downloadState === "error" && (
-            <p className="mt-2 text-xs text-flame-3">
+            <p className="mt-2 text-xs text-flame-ink">
               Couldn&apos;t generate the download — take a screenshot of your picks above instead.
             </p>
           )}

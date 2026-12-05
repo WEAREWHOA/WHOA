@@ -33,8 +33,8 @@ export default function ArtCollectiveGrid({ artists }: { artists: Artist[] }) {
             onClick={() => setCategory("All")}
             className={`rounded-full border px-4 py-1.5 text-xs font-semibold tracking-wide uppercase transition-colors ${
               category === "All"
-                ? "border-white bg-white text-black"
-                : "border-white/30 text-white/70 hover:border-white/60 hover:text-white"
+                ? "border-ink bg-ink text-paper"
+                : "border-ink/30 text-ink/70 hover:border-ink/60 hover:text-ink"
             }`}
           >
             All
@@ -46,8 +46,8 @@ export default function ArtCollectiveGrid({ artists }: { artists: Artist[] }) {
               onClick={() => setCategory(c)}
               className={`rounded-full border px-4 py-1.5 text-xs font-semibold tracking-wide uppercase transition-colors ${
                 category === c
-                  ? "border-white bg-white text-black"
-                  : "border-white/30 text-white/70 hover:border-white/60 hover:text-white"
+                  ? "border-ink bg-ink text-paper"
+                  : "border-ink/30 text-ink/70 hover:border-ink/60 hover:text-ink"
               }`}
             >
               {c}
@@ -55,12 +55,12 @@ export default function ArtCollectiveGrid({ artists }: { artists: Artist[] }) {
           ))}
         </div>
 
-        <label className="flex items-center gap-2 text-xs text-white/60">
+        <label className="flex items-center gap-2 text-xs text-ink/75">
           Sort by
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortOrder)}
-            className="rounded-full border border-white/30 bg-black/50 px-3 py-1.5 text-xs text-white focus:border-white focus:outline-none"
+            className="rounded-full border border-ink/30 bg-box/50 px-3 py-1.5 text-xs text-ink focus:border-ink focus:outline-none"
           >
             {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
               <option key={key} value={key} className="bg-background text-foreground">
@@ -73,7 +73,7 @@ export default function ArtCollectiveGrid({ artists }: { artists: Artist[] }) {
 
       <div className="relative z-10 mt-10 flex w-full max-w-6xl flex-wrap items-start justify-center gap-x-8 gap-y-14">
         {visible.length === 0 ? (
-          <p className="text-sm text-white/60">No artists in this category yet.</p>
+          <p className="text-sm text-ink/75">No artists in this category yet.</p>
         ) : (
           visible.map((artist, i) => <ArtistCard key={artist.slug} artist={artist} delay={i * 0.45} />)
         )}

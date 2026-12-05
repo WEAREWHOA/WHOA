@@ -89,7 +89,7 @@ export default function WelcomeGuide() {
       </div>
 
       <section className="mt-14">
-        <span className="text-flame-2 text-xs font-semibold tracking-[0.3em] uppercase">
+        <span className="text-flame-ink text-xs font-semibold tracking-[0.3em] uppercase">
           Your role
         </span>
         <h2 className="font-display mt-2 text-3xl tracking-wide sm:text-4xl">
@@ -106,13 +106,13 @@ export default function WelcomeGuide() {
             You don&apos;t need to perform. You don&apos;t need to force conversations. Just be
             present, helpful, aware, and yourself.
             <br />
-            <span className="text-flame-2 font-semibold">Good energy is contagious.</span>
+            <span className="text-flame-ink font-semibold">Good energy is contagious.</span>
           </p>
         </div>
       </section>
 
       <section className="mt-14">
-        <span className="text-flame-2 text-xs font-semibold tracking-[0.3em] uppercase">
+        <span className="text-flame-ink text-xs font-semibold tracking-[0.3em] uppercase">
           How we operate
         </span>
         <h2 className="font-display mt-2 text-3xl tracking-wide sm:text-4xl">The WHOA Way</h2>
@@ -128,7 +128,7 @@ export default function WelcomeGuide() {
       </section>
 
       <section className="mt-14">
-        <span className="text-flame-2 text-xs font-semibold tracking-[0.3em] uppercase">
+        <span className="text-flame-ink text-xs font-semibold tracking-[0.3em] uppercase">
           The goal
         </span>
         <h2 className="font-display mt-2 text-3xl tracking-wide sm:text-4xl">
@@ -146,7 +146,7 @@ export default function WelcomeGuide() {
       </section>
 
       <section className="mt-14">
-        <span className="text-flame-2 text-xs font-semibold tracking-[0.3em] uppercase">
+        <span className="text-flame-ink text-xs font-semibold tracking-[0.3em] uppercase">
           Day to day
         </span>
         <h2 className="font-display mt-2 text-3xl tracking-wide sm:text-4xl">
@@ -162,7 +162,7 @@ export default function WelcomeGuide() {
               key={task}
               className="card-surface flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-sm text-foreground/90"
             >
-              <span className="text-flame-2" aria-hidden>
+              <span className="text-flame-ink" aria-hidden>
                 ✦
               </span>
               {task}
@@ -193,7 +193,7 @@ export default function WelcomeGuide() {
       </section>
 
       <section className="mt-14">
-        <span className="text-flame-2 text-xs font-semibold tracking-[0.3em] uppercase">
+        <span className="text-flame-ink text-xs font-semibold tracking-[0.3em] uppercase">
           Look out for each other
         </span>
         <h2 className="font-display mt-2 text-3xl tracking-wide sm:text-4xl">
@@ -221,7 +221,7 @@ export default function WelcomeGuide() {
       </section>
 
       <section className="mt-14 mb-16 text-center">
-        <span className="text-flame-2 text-xs font-semibold tracking-[0.3em] uppercase">
+        <span className="text-flame-ink text-xs font-semibold tracking-[0.3em] uppercase">
           Final word
         </span>
         <div className="mx-auto mt-4 max-w-2xl space-y-4 text-sm text-foreground/90 sm:text-base">

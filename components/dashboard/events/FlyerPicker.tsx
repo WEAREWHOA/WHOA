@@ -96,7 +96,7 @@ export default function FlyerPicker({
       {showPreview && (
         <div className="mt-3">
           {failed === trimmed ? (
-            <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 rounded-lg border px-4 py-3 text-sm">
+            <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink rounded-lg border px-4 py-3 text-sm">
               That image isn&apos;t loading, so the card would show the gradient instead. A Dropbox
               or Drive share link is a web page rather than the picture itself. Upload it below and
               pick it from there.

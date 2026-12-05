@@ -5,7 +5,7 @@ import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
 
 export default function Footer() {
   return (
-    <footer className="border-t border-border">
+    <footer className="site-foot">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex flex-col gap-6">
           <div className="font-display text-xl tracking-wide">

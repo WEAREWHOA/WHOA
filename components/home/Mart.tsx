@@ -84,6 +84,16 @@ function Item({
   const chosen = item.variations[pick] ?? item.variations[0];
   const many = item.variations.length > 1;
 
+  // Whether the price has to be repeated inside each option.
+  //
+  // Normally it does not: the price sits above the picker and updates
+  // with it. But a garment whose XXL costs more than its M is a
+  // garment where collapsing the variations into a closed dropdown
+  // hides the one thing you would compare them on, so in that case
+  // each option carries its own price and nothing is hidden.
+  const pricesDiffer =
+    many && new Set(item.variations.map((v) => v.priceCents)).size > 1;
+
   return (
     <article className="wt-item">
       <div className="wt-item-shot">
@@ -103,20 +113,27 @@ function Item({
         {item.blurb && <p className="wt-item-blurb">{item.blurb}</p>}
         <p className="wt-item-price">{formatCents(chosen.priceCents)}</p>
 
+        {/* A select rather than a row of chips.
+            Square's variation names are whatever the shop typed into
+            the register — "Acid Wash / XXL", "Black - Large" — and a
+            dozen of those as wrapping pills made every card as tall as
+            its longest option list, so the grid came out ragged and the
+            BUY buttons never lined up. Closed, a dropdown is one line
+            whatever the shop called things. It is also the native
+            control, so it gets the phone's own picker wheel for free. */}
         {many && (
-          <div className="wt-sizes">
+          <select
+            className="wt-pick"
+            aria-label={`Options for ${item.name}`}
+            value={pick}
+            onChange={(e) => setPick(Number(e.target.value))}
+          >
             {item.variations.map((v, i) => (
-              <button
-                key={v.id}
-                type="button"
-                className="wt-size"
-                aria-pressed={i === pick}
-                onClick={() => setPick(i)}
-              >
-                {v.name}
-              </button>
+              <option key={v.id} value={i}>
+                {pricesDiffer ? `${v.name} — ${formatCents(v.priceCents)}` : v.name}
+              </option>
             ))}
-          </div>
+          </select>
         )}
 
         <button

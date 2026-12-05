@@ -62,17 +62,17 @@ export default async function PortalEventsAdminPage(props: PageProps<"/portal/ev
   return (
     <div className="flex flex-col gap-6">
       {rawError && (
-        <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+        <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
           {rawError === "server" ? "Something went wrong. Try again." : rawError}
         </p>
       )}
       {notice && (
-        <p className="rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-3 text-sm text-flame-3">
+        <p className="rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-3 text-sm text-flame-ink">
           {NOTICES[notice]}
         </p>
       )}
       {created.error && (
-        <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+        <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
           {created.error}
         </p>
       )}

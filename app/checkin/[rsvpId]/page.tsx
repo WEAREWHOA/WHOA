@@ -54,11 +54,11 @@ export default async function CheckinPage(props: PageProps<"/checkin/[rsvpId]">)
           anyone reads. A used ticket is refused, and says so in the same
           place a good one says "valid". */}
       {used ? (
-        <span className="border-flame-1 bg-flame-1/15 text-flame-3 rounded-full border-2 px-5 py-2 text-sm font-semibold tracking-[0.2em] uppercase">
+        <span className="border-flame-1 bg-flame-1/15 text-flame-ink rounded-full border-2 px-5 py-2 text-sm font-semibold tracking-[0.2em] uppercase">
           Refused — already used
         </span>
       ) : (
-        <span className="bg-flame-2/15 text-flame-3 rounded-full px-4 py-1.5 text-xs font-semibold tracking-[0.2em] uppercase">
+        <span className="bg-flame-2/15 text-flame-ink rounded-full px-4 py-1.5 text-xs font-semibold tracking-[0.2em] uppercase">
           {isTicket ? "Valid ticket" : "Valid RSVP"}
         </span>
       )}
@@ -77,7 +77,7 @@ export default async function CheckinPage(props: PageProps<"/checkin/[rsvpId]">)
             the phone to know whether it's one guest or a group of five, so
             it gets more weight than the price does. */}
         {rsvp.quantity > 1 && (
-          <p className="text-flame-3 font-display mt-2 text-xl">Admits {rsvp.quantity}</p>
+          <p className="text-flame-ink font-display mt-2 text-xl">Admits {rsvp.quantity}</p>
         )}
 
         {isTicket && (
@@ -88,7 +88,7 @@ export default async function CheckinPage(props: PageProps<"/checkin/[rsvpId]">)
         )}
 
         {used && rsvp.checkedInAt && (
-          <p className="text-flame-3 mt-3 text-sm">
+          <p className="text-flame-ink mt-3 text-sm">
             Came in at {timeOnly(rsvp.checkedInAt)}
             {rsvp.checkedInBy ? ` · scanned by ${rsvp.checkedInBy}` : ""}
           </p>
@@ -105,7 +105,7 @@ export default async function CheckinPage(props: PageProps<"/checkin/[rsvpId]">)
               <input type="hidden" name="rsvpId" value={rsvp.id} />
               <button
                 type="submit"
-                className="w-full rounded-full border border-border-strong px-6 py-3 text-sm font-semibold text-muted uppercase transition-colors hover:text-flame-3"
+                className="w-full rounded-full border border-border-strong px-6 py-3 text-sm font-semibold text-muted uppercase transition-colors hover:text-flame-ink"
               >
                 Undo check-in
               </button>

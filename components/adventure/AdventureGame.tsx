@@ -13,7 +13,7 @@ export default function AdventureGame() {
       key={nodeId}
       className="adventure-fade card-surface relative z-10 w-full max-w-xl rounded-3xl border border-border-strong p-8 text-left shadow-[0_0_60px_-15px_rgba(123,47,247,0.6)] sm:p-10"
     >
-      <span className="text-xs font-semibold tracking-[0.3em] text-flame-2 uppercase">
+      <span className="text-xs font-semibold tracking-[0.3em] text-flame-ink uppercase">
         {node.ending === "success"
           ? "Achievement unlocked"
           : node.ending === "fail"

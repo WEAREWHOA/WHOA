@@ -344,7 +344,7 @@
   font-size: 0.6rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(28, 42, 20, 0.66);
+  color: rgba(28, 42, 20, 0.78);
 }
 
 /* ───── Trainer card ───── */
@@ -368,7 +368,7 @@
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.62rem;
   letter-spacing: 0.16em;
-  color: rgba(28, 42, 20, 0.6);
+  color: rgba(28, 42, 20, 0.78);
 }
 
 .wt-money {
@@ -383,7 +383,7 @@
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.62rem;
   letter-spacing: 0.16em;
-  color: rgba(28, 42, 20, 0.6);
+  color: rgba(28, 42, 20, 0.78);
 }
 
 .wt-money-value {
@@ -399,7 +399,7 @@
   font-size: 0.58rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(28, 42, 20, 0.52);
+  color: rgba(28, 42, 20, 0.78);
 }
 
 .wt-badges {
@@ -434,7 +434,7 @@
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.62rem;
   letter-spacing: 0.06em;
-  color: rgba(28, 42, 20, 0.66);
+  color: rgba(28, 42, 20, 0.78);
 }
 
 /* ───── The mart ───── */
@@ -466,7 +466,7 @@
   margin: 0.3rem 0 0;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: clamp(0.7rem, 1.6vw, 0.84rem);
-  color: rgba(28, 42, 20, 0.66);
+  color: rgba(28, 42, 20, 0.78);
 }
 
 .wt-tabs {
@@ -566,7 +566,7 @@
   margin: 0;
   font-size: 0.72rem;
   line-height: 1.4;
-  color: rgba(28, 42, 20, 0.66);
+  color: rgba(28, 42, 20, 0.78);
 }
 
 .wt-item-price {
@@ -576,27 +576,48 @@
   color: var(--pk-tree-dark, #2a7340);
 }
 
-.wt-sizes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-}
-
-.wt-size {
-  padding: 0.22rem 0.5rem;
+/* The variation picker.
+   One line closed, whatever the shop named its sizes. appearance:none
+   because the platform select is a grey system widget that reads as a
+   hole in the page here; the chevron below is drawn back on. 100% max
+   width with min-width:0 so a long option name scrolls inside the
+   control rather than widening the grid column it sits in. */
+.wt-pick {
+  width: 100%;
+  min-width: 0;
+  padding: 0.3rem 1.6rem 0.34rem 0.55rem;
+  appearance: none;
+  -webkit-appearance: none;
   border: 0;
-  border-radius: 999px;
-  background: rgba(159, 176, 140, 0.26);
+  border-radius: 7px;
+  background-color: rgba(159, 176, 140, 0.26);
+  /* The chevron, as a background image so it cannot be clicked
+     separately from the control it belongs to. */
+  background-image: linear-gradient(45deg, transparent 50%, var(--wt-line) 50%),
+    linear-gradient(135deg, var(--wt-line) 50%, transparent 50%);
+  background-position: right 0.72rem center, right 0.45rem center;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
   box-shadow: inset 0 0 0 1.5px rgba(60, 82, 48, 0.5);
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.6rem;
+  font-size: 0.64rem;
+  line-height: 1.5;
   color: var(--wt-ink);
   cursor: pointer;
+  text-overflow: ellipsis;
 }
 
-.wt-size[aria-pressed="true"] {
-  background: var(--wt-line);
-  color: var(--wt-box);
+.wt-pick:focus-visible {
+  outline: 2px solid var(--pk-tree-dark, #2a7340);
+  outline-offset: 1px;
+}
+
+/* The dropped-open list is drawn by the OS, which does not inherit the
+   page's colours: on a dark-themed desktop it comes up white-on-white
+   without this. */
+.wt-pick option {
+  background: var(--wt-box);
+  color: var(--wt-ink);
 }
 
 .wt-buy {
@@ -623,7 +644,7 @@
   font-size: 0.62rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(28, 42, 20, 0.6);
+  color: rgba(28, 42, 20, 0.78);
 }
 
 .wt-shut {

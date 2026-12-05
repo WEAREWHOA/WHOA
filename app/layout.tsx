@@ -80,14 +80,23 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0806",
+  // The field. This is what a phone paints its status bar and its
+  // address bar with, so it has to be the page's own background or
+  // the browser frames the site in the colour of the site it
+  // replaced. Hardcoded rather than var(--field) because this is a
+  // meta tag, read before any stylesheet.
+  themeColor: "#a4dc78",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // No `dark` class on <html> any more. Nothing in the app uses a
+  // dark: variant, so it was only ever announcing to the browser and
+  // to any third-party widget that this is a dark site, which stopped
+  // being true when the overworld palette landed.
   return (
     <html
       lang="en"
-      className={`${bebas.variable} ${inter.variable} ${geistMono.variable} h-full antialiased dark`}
+      className={`${bebas.variable} ${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {/* Who WHOA is, once, site-wide. Google and the AI crawlers both

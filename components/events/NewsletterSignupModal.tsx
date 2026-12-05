@@ -63,7 +63,7 @@ export default function NewsletterSignupModal({ onClose }: { onClose: () => void
         <div className="overflow-y-auto p-6 sm:p-8">
           {done ? (
             <div className="flex flex-col items-center py-6 text-center">
-              <p className="text-flame-2 text-xs font-semibold tracking-[0.2em] uppercase">Signed up</p>
+              <p className="text-flame-ink text-xs font-semibold tracking-[0.2em] uppercase">Signed up</p>
               <h3 className="font-display mt-3 text-3xl">You&apos;re in!</h3>
               <p className="mt-3 text-sm text-muted">
                 Keep an eye on your inbox for what&apos;s next at the WHOAdega, SH!FT, and beyond.
@@ -138,7 +138,7 @@ export default function NewsletterSignupModal({ onClose }: { onClose: () => void
                 </div>
 
                 {error && (
-                  <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+                  <p className="rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
                     {error}
                   </p>
                 )}

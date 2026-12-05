@@ -170,13 +170,13 @@ function RosterCard({ artist, photos }: { artist: MusicianApplication; photos: n
               their own profile, so it is worth showing rather than
               hiding behind a status word that says otherwise. */}
           {!artist.hasAccess && (
-            <span className="text-flame-3 text-xs font-semibold tracking-wide uppercase">
+            <span className="text-flame-ink text-xs font-semibold tracking-wide uppercase">
               Tab locked
             </span>
           )}
 
           {needsPhoto && (
-            <span className="text-flame-3 text-xs font-semibold tracking-wide uppercase">
+            <span className="text-flame-ink text-xs font-semibold tracking-wide uppercase">
               No photo
             </span>
           )}
@@ -439,7 +439,7 @@ export default function MusicAdminTab({
       </p>
 
       {reviewed === "approved" && (
-        <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 mt-4 rounded-lg border px-4 py-2 text-sm">
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink mt-4 rounded-lg border px-4 py-2 text-sm">
           Approved — their MUSIC tab is unlocked, they have been emailed, and they are on the
           public Music Collective page unless you hide them below.
         </p>
@@ -457,23 +457,23 @@ export default function MusicAdminTab({
         </p>
       )}
       {visibility === "shown" && (
-        <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 mt-4 rounded-lg border px-4 py-2 text-sm">
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink mt-4 rounded-lg border px-4 py-2 text-sm">
           Back on the public Music Collective page.
         </p>
       )}
 
       {photoAdded && (
-        <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 mt-4 rounded-lg border px-4 py-2 text-sm">
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink mt-4 rounded-lg border px-4 py-2 text-sm">
           Photo added — it is on their card now.
         </p>
       )}
       {saved && (
-        <p className="border-flame-2/40 bg-flame-2/10 text-flame-3 mt-4 rounded-lg border px-4 py-2 text-sm">
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink mt-4 rounded-lg border px-4 py-2 text-sm">
           Profile saved.
         </p>
       )}
       {errorMessage && (
-        <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-4 rounded-lg border px-4 py-3 text-sm">
+        <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-lg border px-4 py-3 text-sm">
           {errorMessage}
         </p>
       )}
@@ -481,7 +481,7 @@ export default function MusicAdminTab({
       <h4 className="mt-8 text-sm font-semibold tracking-wide uppercase">
         Waiting on you
         {pending.length > 0 && (
-          <span className="text-flame-3 ml-2 font-normal">{pending.length}</span>
+          <span className="text-flame-ink ml-2 font-normal">{pending.length}</span>
         )}
       </h4>
       <div className="mt-3">

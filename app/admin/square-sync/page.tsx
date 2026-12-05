@@ -221,7 +221,7 @@ export default function SquareSyncAdminPage() {
         </button>
 
         {locationsState.error && (
-          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
             {locationsState.error}
           </p>
         )}
@@ -251,7 +251,7 @@ export default function SquareSyncAdminPage() {
         </button>
 
         {catalogDebugState.error && (
-          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
             {catalogDebugState.error}
           </p>
         )}
@@ -280,7 +280,7 @@ export default function SquareSyncAdminPage() {
         </button>
 
         {webhookState.error && (
-          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
             {webhookState.error}
           </p>
         )}
@@ -308,7 +308,7 @@ export default function SquareSyncAdminPage() {
         </button>
 
         {backfillState.error && (
-          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
             {backfillState.error}
           </p>
         )}
@@ -351,7 +351,7 @@ export default function SquareSyncAdminPage() {
         </button>
 
         {categorizeState.error && (
-          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
             {categorizeState.error}
           </p>
         )}
@@ -394,7 +394,7 @@ export default function SquareSyncAdminPage() {
         </button>
 
         {vendorLinkState.error && (
-          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-3">
+          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
             {vendorLinkState.error}
           </p>
         )}

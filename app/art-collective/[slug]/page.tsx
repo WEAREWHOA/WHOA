@@ -130,7 +130,7 @@ export default async function ArtistPage(props: PageProps<"/art-collective/[slug
                 <div className="p-5">
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="font-display text-xl">{product.name}</h3>
-                    <span className="text-flame-2 shrink-0 font-display text-lg">
+                    <span className="text-flame-ink shrink-0 font-display text-lg">
                       {formatCents(product.minPriceCents)}
                     </span>
                   </div>

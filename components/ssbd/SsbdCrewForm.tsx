@@ -58,7 +58,7 @@ export default function SsbdCrewForm({
   ) : null;
 
   const errorBox = message ? (
-    <p className="border-flame-1/40 bg-flame-1/10 text-flame-3 mt-6 rounded-lg border px-4 py-3 text-sm">
+    <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-6 rounded-lg border px-4 py-3 text-sm">
       {message}
     </p>
   ) : null;

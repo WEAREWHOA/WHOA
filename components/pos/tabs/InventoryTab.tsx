@@ -50,10 +50,10 @@ export default function InventoryTab({ products }: { products: Product[] }) {
                 <span
                   className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
                     soldOut
-                      ? "bg-flame-1/10 text-flame-3"
+                      ? "bg-flame-1/10 text-flame-ink"
                       : low
-                        ? "bg-flame-2/10 text-flame-2"
-                        : "bg-white/5 text-muted"
+                        ? "bg-flame-2/10 text-flame-ink"
+                        : "bg-ink/5 text-muted"
                   }`}
                 >
                   {soldOut

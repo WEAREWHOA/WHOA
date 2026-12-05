@@ -34,11 +34,7 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
     pathname?.startsWith("/gtagame") ||
     // A scan viewer fills the screen and is dragged around with the
     // same gestures that would otherwise scroll the page.
-    pathname?.startsWith("/whoadega3d") ||
-    // WHOA Town was the front page and is kept running at its own
-    // URL. It carries a directory of the whole site in its own
-    // footer, so a navbar above it would be the same links twice.
-    pathname?.startsWith("/whoa-town");
+    pathname?.startsWith("/whoadega3d");
 
   if (isImmersive) {
     return <main className="flex flex-1 flex-col">{children}</main>;
