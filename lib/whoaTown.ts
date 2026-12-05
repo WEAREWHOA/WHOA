@@ -19,6 +19,7 @@
  * picture, filled with WHOA's own places.
  */
 
+import type { SceneName } from "@/components/home/TownScene";
 import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
 
 export interface TownPanel {
@@ -40,16 +41,20 @@ export interface TownPanel {
    */
   tone: "grass" | "water" | "flame" | "electric" | "psychic" | "ice" | "ground" | "shadow";
   /**
-   * A real photograph, where there is one for this destination.
+   * Which drawing fills the panel.
    *
-   * Shared with /gta, which is why they live in public/storefront/
-   * rather than under either page: they are photographs of the shop,
-   * and the day somebody deletes /gta the homepage should not go
-   * with it.
+   * Every entry has one, which is the point. These were seven
+   * photographs of the shop and one empty cell, and at the size a
+   * cover panel actually renders, six shelves of stock in the same
+   * light are one texture rather than six places. A drawn scene per
+   * entry means each is a different object, told apart by shape
+   * before anybody reads the type.
+   *
+   * The drawings live in components/home/TownScene.tsx and take
+   * their colours from this entry's `tone`, so the two stay in step
+   * on their own.
    */
-  image?: string;
-  /** Where to crop the photo towards. CSS object-position. */
-  focus?: string;
+  scene: SceneName;
 }
 
 /**
@@ -62,17 +67,19 @@ export interface TownPanel {
  */
 export const TOWN_PANELS: TownPanel[] = [
   { href: "/shop", title: "WHOA SHOP", kicker: "Everything in stock", area: "a", tone: "flame",
-    image: "/storefront/score.webp", focus: "50% 55%" },
+    scene: "shop" },
   { href: "/whoadega", title: "WHOADEGA", kicker: "4847 Newport Ave", area: "b", tone: "water",
-    image: "/storefront/shop.webp", focus: "55% 40%" },
+    scene: "whoadega" },
   { href: "/events", title: "THE EVENTS", kicker: "Where to find us", area: "c", tone: "psychic",
-    image: "/storefront/nights.webp", focus: "45% 45%" },
+    scene: "events" },
   { href: "/whoakemon", title: "PLAY WHOAkémon", kicker: "Walk around WHOA Town", area: "d", tone: "grass",
-    image: "/storefront/other.webp", focus: "45% 50%" },
-  { href: "/art-collective", title: "ART COLLECTIVE", kicker: "The people who make it", area: "e", tone: "electric" },
-  { href: "/music-collective", title: "MUSIC COLLECTIVE", kicker: "The people who play it", area: "f", tone: "shadow" },
+    scene: "game" },
+  { href: "/art-collective", title: "ART COLLECTIVE", kicker: "The people who make it", area: "e", tone: "electric",
+    scene: "art" },
+  { href: "/music-collective", title: "MUSIC COLLECTIVE", kicker: "The people who play it", area: "f", tone: "shadow",
+    scene: "music" },
   { href: "/join", title: "THE CREW", kicker: "Join the roster", area: "g", tone: "ground",
-    image: "/storefront/crew.webp", focus: "55% 45%" },
+    scene: "crew" },
   /**
    * The eighth cell swaps rather than empties.
    *
@@ -84,34 +91,17 @@ export const TOWN_PANELS: TownPanel[] = [
    */
   WHOA_CARD_IS_LIVE
     ? { href: "/whoa-card", title: "THE CARD", kicker: "Store credit, in metal", area: "h",
-        tone: "ice", image: "/storefront/card.webp", focus: "60% 45%" }
+        tone: "ice", scene: "map" }
     : { href: "/whoa-map", title: "THE MAP", kicker: "Every pin, every city", area: "h",
-        tone: "ice", image: "/storefront/map.webp", focus: "60% 35%" },
+        tone: "ice", scene: "map" },
 ];
-
-/**
- * The badge case.
- *
- * Toys, like the wanted stars on /gta, and the one thing on the page
- * that invites a second click. Each is something you can genuinely
- * have done in the shop, which is what makes it funnier than a list
- * of invented gyms.
- */
-export const TOWN_BADGES = [
-  { name: "NEWPORT BADGE", earned: "Walked into the WHOADEGA" },
-  { name: "ONE OF ONE BADGE", earned: "Bought something nobody else owns" },
-  { name: "FRONT ROW BADGE", earned: "Turned up to a WHOA night" },
-  { name: "ROSTER BADGE", earned: "Got on the roster" },
-  { name: "PIN BADGE", earned: "Put your city on the map" },
-  { name: "METAL BADGE", earned: "Carry the WHOA card" },
-] as const;
 
 /**
  * The dialogue box. Three lines, because a fourth is a wall of text
  * in a box designed for a screen the size of a playing card.
  */
 export const TOWN_BRIEF = [
-  "Welcome to WHOA TOWN. A shop in Ocean Beach, and everything around it.",
+  "Welcome to WHOA TOWN. You have arrived at the WHOADEGA.",
   "The hats are one of one. The nights are free. The crew is open.",
   "Pick a building. They all go somewhere real.",
 ];
@@ -124,22 +114,60 @@ export const TOWN_WAYPOINT = {
 } as const;
 
 /**
- * The rest of the site, under the cover.
+ * How many pieces the counter puts out.
  *
- * "/" is an immersive route, so SiteChrome renders no navbar and no
- * footer around it: anything not linked from this page is not
- * reachable from the homepage at all. The cover carries the eight
- * big destinations and this carries the others, which is the only
- * reason it exists.
+ * Twenty, because the grid is auto-fill at 190px: that is five across
+ * on a desktop and four full rows, two on a phone and ten. Both end
+ * on a complete row, which a number like 18 or 24 does not.
  */
-export const TOWN_DIRECTORY = [
-  { href: "/about", label: "About" },
-  { href: "/whoa-map", label: "WHOA map" },
-  { href: "/blog", label: "Blog" },
-  { href: "/podcast", label: "Podcast" },
-  { href: "/faq", label: "FAQ" },
-  { href: "/contact", label: "Contact" },
-  { href: "/stores", label: "Stockists" },
-  { href: "/account", label: "Account" },
-  { href: "/cart", label: "Cart" },
-];
+export const TOWN_STOCK_LIMIT = 20;
+
+/** Lowercase, letters and digits only. "WHOAkémon" -> "whoakemon". */
+function norm(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+/**
+ * The counter, narrowed to WHOA's own pieces.
+ *
+ * The shop sells its own work alongside other people's, and the front
+ * page is the window: it should be the house's own stock, not a
+ * cross-section of everything on the shelves.
+ *
+ * MATCHED ON THE NAME AND THE CATEGORY, because there is nothing
+ * better to match on. Square has no brand or vendor field on an item,
+ * so "ours" is not something the catalogue can be asked directly.
+ * What it does have is that WHOA's own pieces say so: WHOA Hoodie,
+ * WHOAkémon Tee, the WHOADEGA category. Normalised before comparing,
+ * so the accent in WHOAkémon and the spacing in "WHOA - dega" do not
+ * decide whether a product makes the front page.
+ *
+ * PHOTOGRAPHED FIRST. A tile with no picture draws a "?" and that is
+ * fine in a long shop listing and not fine on a wall of twenty. Items
+ * with a photo sort ahead of items without, and Square's own ordering
+ * is kept inside each group: the shop has an opinion about what comes
+ * first and this is not the place to overrule it.
+ *
+ * FALLS BACK RATHER THAN EMPTIES. If nothing matches at all, which is
+ * what a renamed category looks like from here, the counter shows the
+ * head of the catalogue instead. An unexplained empty shop on the
+ * front page is a worse failure than a slightly wrong selection.
+ */
+export function pickHouseStock<
+  T extends { name: string; categories: string[]; imageUrl: string | null },
+>(items: T[], limit: number = TOWN_STOCK_LIMIT): T[] {
+  const ours = items.filter(
+    (i) => norm(i.name).includes("whoa") || i.categories.some((c) => norm(c).includes("whoa")),
+  );
+  const pool = ours.length > 0 ? ours : items;
+
+  // Stable: a plain sort on a boolean key keeps Square's order inside
+  // each group, which Array.prototype.sort guarantees.
+  return [...pool]
+    .sort((a, b) => Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl)))
+    .slice(0, limit);
+}
