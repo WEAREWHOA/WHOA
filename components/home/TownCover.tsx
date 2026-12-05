@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import TownScene from "@/components/home/TownScene";
 import { TOWN_PANELS } from "@/lib/whoaTown";
 
 /**
@@ -12,9 +13,10 @@ import { TOWN_PANELS } from "@/lib/whoaTown";
  * and the photographs are pushed warm and bright instead of graded
  * down to a hard duotone.
  *
- * A panel shows a photograph when it has one and a flat field when
- * it does not. The markup is identical either way, so giving one a
- * picture is adding a path in lib/whoaTown.ts and nothing else.
+ * Every panel carries a drawn scene, and that is the one thing that
+ * changed since: it used to be seven photographs of the shop and one
+ * empty cell. See components/home/TownScene.tsx for why none of them
+ * are pictures any more.
  *
  * These are plain <a> links rendered on the server. The homepage is
  * the most crawled page on the site and the thing a crawler most
@@ -39,21 +41,8 @@ export default function TownCover() {
           <span className="wt-panel-no" aria-hidden>
             No.{String(i + 1).padStart(3, "0")}
           </span>
-          {panel.image && (
-            // Already sized and compressed for exactly this grid, and
-            // next/image would route them back through the optimiser
-            // for no gain.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              className="wt-panel-shot"
-              src={panel.image}
-              alt=""
-              style={panel.focus ? { objectPosition: panel.focus } : undefined}
-              loading="lazy"
-              decoding="async"
-            />
-          )}
-          {panel.image && <span className="wt-panel-scrim" aria-hidden />}
+          <TownScene name={panel.scene} />
+          <span className="wt-panel-scrim" aria-hidden />
           <span className="wt-panel-plate">
             <span className="wt-panel-title">{panel.title}</span>
             <span className="wt-panel-kicker">{panel.kicker}</span>

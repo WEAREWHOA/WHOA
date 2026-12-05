@@ -9,9 +9,15 @@ import BottomNav from "@/components/BottomNav";
 export default function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   // The POS register is a standalone app screen, not a marketing page — no
-  // site nav/footer wrapped around it, same as the home hub.
+  // site nav/footer wrapped around it.
+  //
+  // "/" is NOT in this list. The front page used to be immersive, which
+  // is why it grew a directory and a block of prose in its own footer:
+  // with no navbar and no site footer around it, anything it did not
+  // link to was unreachable from the homepage. It has the real navbar
+  // and the real footer now, so both of those came back out rather than
+  // being shown twice.
   const isImmersive =
-    pathname === "/" ||
     pathname?.startsWith("/pos") ||
     // /water is the QR landing on an H2WHOA bottle: still its own sealed
     // thing, with its own way into the site.
