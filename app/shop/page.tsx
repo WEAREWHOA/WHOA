@@ -8,6 +8,7 @@ import { ARTISTS, EXTRA_ARTIST_CATEGORY_NAMES } from "@/lib/artists";
 import ShopGrid from "@/components/shop/ShopGrid";
 import ShopGridSkeleton from "@/components/shop/ShopGridSkeleton";
 import CollectionCarousel from "@/components/shop/CollectionCarousel";
+import ClothingRack from "@/components/shop/ClothingRack";
 
 export const revalidate = 60;
 
@@ -97,6 +98,26 @@ export default async function ShopPage() {
 
       {!error && products.length === 0 && (
         <p className="relative z-10 mt-10 text-sm text-white/60">No products are available right now.</p>
+      )}
+
+      {/* Clothing rack — featured items at the top of the shop.
+          Capped at 20 so the carousel stays navigable; the full
+          catalogue is searchable in the grid below. */}
+      {!error && products.length > 0 && (
+        <div className="relative z-10 mt-10 w-full max-w-3xl sm:mt-16">
+          <ClothingRack products={products.slice(0, 20)} />
+        </div>
+      )}
+
+      {/* Divider between rack and full grid */}
+      {!error && products.length > 0 && (
+        <div className="relative z-10 mt-14 flex w-full max-w-6xl items-center gap-4 sm:mt-20">
+          <div className="h-px flex-1 bg-white/10" />
+          <span className="text-[0.65rem] font-bold tracking-[0.25em] text-white/35 uppercase">
+            Full Catalog
+          </span>
+          <div className="h-px flex-1 bg-white/10" />
+        </div>
       )}
 
       {!error && products.length > 0 && (

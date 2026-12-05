@@ -4792,3 +4792,19 @@ a.whoa-gs-add {
   background-image: radial-gradient(circle at 36% 62%, var(--pk-path-2) 0 10%, transparent 11%);
 }
 
+
+/* ─── Clothing Rack ──────────────────────────────────────────────────────── */
+
+@keyframes rack-scroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+.rack-ticker-track {
+  display: inline-block;
+  animation: rack-scroll 28s linear infinite;
+}
+
+.rack-ticker:hover .rack-ticker-track {
+  animation-play-state: paused;
+}
