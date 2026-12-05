@@ -24,7 +24,7 @@ import { TOWN_PANELS } from "@/lib/whoaTown";
 export default function TownCover() {
   return (
     <nav className="wt-cover" aria-label="WHOA">
-      {TOWN_PANELS.map((panel) => (
+      {TOWN_PANELS.map((panel, i) => (
         <Link
           key={panel.href}
           href={panel.href}
@@ -32,6 +32,13 @@ export default function TownCover() {
           data-tone={panel.tone}
           style={{ gridArea: panel.area }}
         >
+          {/* The entry number. Derived from position rather than
+              stored in the data, so the run stays 001..008 with no
+              gaps when a panel is swapped out, which is exactly what
+              happens to the eighth one while the card is off. */}
+          <span className="wt-panel-no" aria-hidden>
+            No.{String(i + 1).padStart(3, "0")}
+          </span>
           {panel.image && (
             // Already sized and compressed for exactly this grid, and
             // next/image would route them back through the optimiser

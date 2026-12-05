@@ -7,6 +7,7 @@ import TownMap from "@/components/home/TownMap";
 import TrainerCard from "@/components/home/TrainerCard";
 import { loadCatalogue } from "@/components/whoakemon/shopData";
 import { getSessionAmbassadorCode } from "@/lib/auth";
+import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
 import { TOWN_BRIEF, TOWN_DIRECTORY } from "@/lib/whoaTown";
 import { walletForAccount } from "@/lib/wallet";
 
@@ -21,18 +22,22 @@ export const metadata: Metadata = {
 };
 
 /**
- * Dynamic, because the money readout is the signed-in account's own
- * WHOA card balance and reading the session means reading cookies.
+ * Static while the card is not on sale; dynamic by itself once it is.
  *
- * This is a change from the previous homepage, which was static on a
- * five minute revalidate, and it is worth being clear about what it
- * costs: every visit now does a session lookup. The catalogue
- * underneath is still served from its own cache, so that is a cookie
- * read and not a round trip to Square. It is the same trade /gta
- * makes, and the balance being real is the only reason the readout
- * is there at all.
+ * No `force-dynamic`, on purpose, and it is load-bearing rather than
+ * a tidy-up. The only thing on this page that needs a request is the
+ * money readout, which is the signed-in account's WHOA card balance.
+ * While WHOA_CARD_IS_LIVE is false nothing here reads a cookie, so
+ * the busiest page on the site prerenders and is served from the
+ * edge. The day that flag flips, the session lookup below starts
+ * happening, Next sees the cookie read and opts the route into
+ * dynamic rendering on its own.
+ *
+ * So the one boolean really is the whole switch: putting
+ * `force-dynamic` here instead would make every visit for the next
+ * year pay for a feature nobody can use yet.
  */
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 /**
  * WHOA TOWN.
@@ -53,7 +58,9 @@ export const dynamic = "force-dynamic";
  * The solar system that used to live here is kept at /solar-system.
  */
 export default async function Home() {
-  const code = await getSessionAmbassadorCode();
+  // Not even the session is read while the card is off, which is what
+  // keeps this page static. See the note on revalidate above.
+  const code = WHOA_CARD_IS_LIVE ? await getSessionAmbassadorCode() : null;
 
   const [catalogue, wallet] = await Promise.all([
     loadCatalogue(),
@@ -88,7 +95,11 @@ export default async function Home() {
           ))}
         </div>
 
-        <TrainerCard balanceCents={wallet?.balanceCents ?? 0} signedIn={Boolean(wallet)} />
+        <TrainerCard
+          balanceCents={wallet?.balanceCents ?? 0}
+          signedIn={Boolean(wallet)}
+          showMoney={WHOA_CARD_IS_LIVE}
+        />
       </div>
 
       <section className="wt-store">

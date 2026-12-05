@@ -69,6 +69,41 @@ export async function subscribeVendorWaitlistAction(
 }
 
 /**
+ * The email box on the WHOA card's holding page.
+ *
+ * Its own action and its own tag for exactly the reason the vendor
+ * one has them: launch day is an email to the people who asked, and
+ * that is only possible if they can be told apart from the general
+ * list a year later. Everyone who scans a card's QR between now and
+ * then lands here, and they are the warmest audience the launch will
+ * ever have.
+ *
+ * Says nothing about whether the address was already on the list,
+ * the same as the other two and for the same reason.
+ */
+export async function subscribeCardWaitlistAction(
+  email: string,
+  human?: HumanCheckInput,
+): Promise<{ ok: boolean; error?: string }> {
+  // One field, so the same lowered clock floor as the footer box.
+  const check = await verifyHuman(human ?? {}, { minSeconds: 1 });
+  if (!check.ok) {
+    console.warn("subscribeCardWaitlistAction rejected a submission:", check.reason);
+    return { ok: false, error: HUMAN_CHECK_ERROR };
+  }
+
+  const result = await subscribe({
+    email,
+    source: "card-waitlist",
+    tags: [TAG.cardWaitlist],
+  }).catch((err) => {
+    console.error("WHOA card waiting list signup failed:", err);
+    return { ok: false, error: "Couldn't sign you up right now. Please try again later." };
+  });
+  return { ok: result.ok, error: result.error };
+}
+
+/**
  * The checkout opt-in.
  *
  * Separate from the footer action so the source is recorded correctly:

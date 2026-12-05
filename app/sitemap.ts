@@ -5,6 +5,7 @@ import { getMusicRoster } from "@/lib/musicRoster";
 import { SITE_URL } from "@/lib/site";
 import { listPublishedPosts } from "@/lib/blog";
 import { SELL_FOR_US_APPLICATIONS_OPEN } from "@/lib/sellForUsOpenCall";
+import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
 
 // Without this, a sitemap with no dynamic-request APIs (cookies/headers) —
 // this one only calls listProducts(), a plain external fetch — gets frozen
@@ -61,7 +62,10 @@ const STATIC_ROUTES = [
   // Grows a pin at a time from what people send in, so it earns its
   // own crawl rather than being discovered through the footer alone.
   "/whoa-map",
-  "/whoa-card",
+  // The card is built but not on sale, so its page is a holding page
+  // with a signup on it: noindexed and left out of here until launch.
+  // See lib/whoaCardLaunch.ts.
+  ...(WHOA_CARD_IS_LIVE ? ["/whoa-card"] : []),
   "/partnerships",
   "/custom-design",
   "/same-same-but-whoa",

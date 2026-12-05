@@ -4,6 +4,7 @@ import GtaGame from "@/components/gtagame/GtaGame";
 import { loadCatalogue } from "@/components/whoakemon/shopData";
 import { getSessionAmbassadorCode } from "@/lib/auth";
 import { walletForAccount } from "@/lib/wallet";
+import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
 
 export const metadata: Metadata = {
   title: "WHOADEGA: Ocean Beach",
@@ -24,7 +25,9 @@ export const viewport: Viewport = {
 export const dynamic = "force-dynamic";
 
 export default async function GtaGamePage() {
-  const code = await getSessionAmbassadorCode();
+  // Nothing renders the balance while the card is off, so nothing
+  // reads it. See lib/whoaCardLaunch.ts.
+  const code = WHOA_CARD_IS_LIVE ? await getSessionAmbassadorCode() : null;
   const [catalogue, wallet] = await Promise.all([
     loadCatalogue(),
     code

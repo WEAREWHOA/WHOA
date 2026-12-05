@@ -3,10 +3,17 @@ import Link from "next/link";
 
 import { redeemClaimAction } from "./actions";
 import CardFace from "@/components/whoaCard/CardFace";
+import CardWaitlist from "@/components/whoaCard/CardWaitlist";
 import { getSessionAmbassadorCode } from "@/lib/auth";
 import { walletForAccount } from "@/lib/wallet";
 import { formatCents } from "@/lib/money";
 import { SITE_URL } from "@/lib/site";
+import {
+  WHOA_CARD_HOLDING_BLURB,
+  WHOA_CARD_HOLDING_CTA,
+  WHOA_CARD_HOLDING_TITLE,
+  WHOA_CARD_IS_LIVE,
+} from "@/lib/whoaCardLaunch";
 import { CARD_PRICE_CENTS, MEMBER_PERKS } from "@/lib/whoaPerks";
 
 const TITLE = "WHOA Card";
@@ -16,8 +23,12 @@ const DESCRIPTION =
 
 export const metadata: Metadata = {
   alternates: { canonical: "/whoa-card" },
-  title: TITLE,
-  description: DESCRIPTION,
+  title: WHOA_CARD_IS_LIVE ? TITLE : WHOA_CARD_HOLDING_TITLE,
+  description: WHOA_CARD_IS_LIVE ? DESCRIPTION : WHOA_CARD_HOLDING_BLURB,
+  // Nothing to index until it is on sale. Not a 404, because every
+  // card already printed carries a QR that lands here, and because
+  // the signup below is how launch day gets an audience.
+  ...(WHOA_CARD_IS_LIVE ? {} : { robots: { index: false, follow: true } }),
 };
 
 /**
@@ -29,9 +40,15 @@ export const metadata: Metadata = {
  * a card on the floor, and it has to do all three without handing the
  * last one any money.
  *
- * Dynamic, not cached: it shows a balance.
+ * Cached while it is a holding page, dynamic by itself once it is
+ * not. No `force-dynamic`: with the card off, nothing below reads a
+ * cookie or a search param before returning, so the page the QR on
+ * every printed card lands on is served from the edge. Once the card
+ * is live the session lookup and searchParams read below opt the
+ * route into dynamic rendering on their own, which is what a page
+ * showing a balance needs.
  */
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const ERRORS: Record<string, string> = {
   empty: "Enter the code from your receipt.",
@@ -44,7 +61,50 @@ const ERRORS: Record<string, string> = {
   server: "Something went wrong at our end. Try again in a minute.",
 };
 
+/**
+ * The holding page, while the card is built but not on sale.
+ *
+ * Deliberately before anything is read. No session lookup, no wallet
+ * read, no balance and no redeem form, so there is no way to put
+ * credit on a card or see one from here until lib/whoaCardLaunch.ts
+ * says the card is live. The server action behind the form is
+ * guarded separately and on its own, because a form that is not
+ * rendered is not a form that cannot be posted to.
+ */
+function WhoaCardHolding() {
+  return (
+    <section className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+      <span className="text-xs font-semibold tracking-[0.2em] text-muted uppercase">
+        Coming in 2027
+      </span>
+      <h1 className="font-display mt-2 text-4xl tracking-wide sm:text-5xl">
+        {WHOA_CARD_HOLDING_TITLE}
+      </h1>
+      <p className="mt-6 max-w-xl text-sm leading-relaxed text-muted">
+        {WHOA_CARD_HOLDING_BLURB}
+      </p>
+      <p className="mt-8 text-sm font-semibold">{WHOA_CARD_HOLDING_CTA}</p>
+      <div className="mt-3">
+        <CardWaitlist />
+      </div>
+      <p className="mt-10 text-sm text-muted">
+        In the meantime, the shop is{" "}
+        <Link href="/shop" className="text-flame hover:underline">
+          open
+        </Link>{" "}
+        and the nights are{" "}
+        <Link href="/events" className="text-flame hover:underline">
+          free
+        </Link>
+        .
+      </p>
+    </section>
+  );
+}
+
 export default async function WhoaCardPage(props: PageProps<"/whoa-card">) {
+  if (!WHOA_CARD_IS_LIVE) return <WhoaCardHolding />;
+
   const params = await props.searchParams;
   const first = (key: string) => {
     const value = params[key];

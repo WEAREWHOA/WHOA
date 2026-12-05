@@ -26,19 +26,32 @@ import { TOWN_BADGES } from "@/lib/whoaTown";
 export default function TrainerCard({
   balanceCents,
   signedIn,
+  /**
+   * False until the WHOA card is on sale, which is most of what this
+   * component does. Without it the row reads "$0.00 / Not signed in"
+   * to every single visitor, for a card none of them can buy yet.
+   * The badges stand on their own, so the row is dropped rather than
+   * faked. See lib/whoaCardLaunch.ts.
+   */
+  showMoney,
 }: {
   balanceCents: number;
   signedIn: boolean;
+  showMoney: boolean;
 }) {
   const [lit, setLit] = useState(0);
 
   return (
-    <div className="wt-trainer">
-      <p className="wt-money">
-        <span className="wt-money-label">MONEY</span>
-        <span className="wt-money-value">{formatCents(balanceCents)}</span>
-        <small>{signedIn ? "WHOA card balance" : "Not signed in"}</small>
-      </p>
+    <div className="wt-trainer" data-money={showMoney ? "yes" : "no"}>
+      {showMoney && (
+        <p className="wt-money">
+          <span className="wt-money-label">MONEY</span>
+          <span className="wt-money-value">{formatCents(balanceCents)}</span>
+          <small>{signedIn ? "WHOA card balance" : "Not signed in"}</small>
+        </p>
+      )}
+
+      <p className="wt-trainer-head">BADGE CASE</p>
 
       <div
         className="wt-badges"
