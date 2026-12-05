@@ -135,11 +135,14 @@ export default function Rack({ rack }: { rack: RackData }) {
               {!open.inStock && <span className="rk-card-gone">Sold out</span>}
             </p>
             {open.blurb && <p className="rk-card-blurb">{open.blurb}</p>}
-            <p className="rk-card-price">{formatCents(open.priceCents)}</p>
+            {open.priceCents !== null ? (
+              <p className="rk-card-price">{formatCents(open.priceCents)}</p>
+            ) : (
+              <p className="rk-card-price rk-card-noprice">See the shop for price</p>
+            )}
 
             <div className="rk-card-row">
-              {open.back && (
-                <div className="rk-face" role="group" aria-label="Which side to show">
+              <div className="rk-face" role="group" aria-label="Which side to show">
                   <button
                     type="button"
                     aria-pressed={face === "front"}
@@ -155,16 +158,15 @@ export default function Rack({ rack }: { rack: RackData }) {
                     BACK
                   </button>
                 </div>
-              )}
 
-              <Link className="rk-see" href={`/shop/${open.slug}`}>
+              <Link className="rk-see" href={open.href}>
                 See availability
               </Link>
 
               {open.inStock && (
                 <Link
                   className="rk-take"
-                  href={`/shop/${open.slug}`}
+                  href={open.href}
                   data-done={added === open.id ? "yes" : "no"}
                   onClick={() => setAdded(open.id)}
                 >
@@ -207,8 +209,9 @@ function Hanger({
   face: "front" | "back";
   onTake: (id: string) => void;
 }) {
-  // Evenly spaced, with the ends inset so nothing hangs off the rail.
-  const at = count === 1 ? 50 : 8 + (index / (count - 1)) * 84;
+  // Evenly spaced, with the ends inset far enough that a wide
+  // garment at either end still sits inside the brackets.
+  const at = count === 1 ? 50 : 11 + (index / (count - 1)) * 78;
   // A couple of degrees either way, stable per garment rather than
   // random per render, so the rail is not a ruler and does not
   // reshuffle itself when React re-renders.
@@ -217,7 +220,7 @@ function Hanger({
   // real rail because hooks sit at different depths.
   const drop = ((index * 23) % 7) - 3;
 
-  const src = face === "back" && garment.back ? garment.back : garment.front;
+  const src = face === "back" ? garment.back : garment.front;
 
   return (
     <li
@@ -225,6 +228,7 @@ function Hanger({
       style={
         {
           left: `${at}%`,
+          "--count": count,
           "--lean": `${lean}deg`,
           "--drop": `${drop}px`,
           // Later garments sit in front, so the overlap reads as a
@@ -247,10 +251,11 @@ function Hanger({
         aria-label={
           open
             ? `Put ${garment.name} back on the rail`
-            : `Take ${garment.name} off the rail, ${formatCents(garment.priceCents)}`
+            : `Take ${garment.name} off the rail${
+                garment.priceCents !== null ? `, ${formatCents(garment.priceCents)}` : ""
+              }`
         }
       >
-        <span className="rk-hook" aria-hidden />
         {/* Square's own photo at the size this renders. next/image
             would route it back through the optimiser for no gain,
             and these are already the sizes Square serves. */}
