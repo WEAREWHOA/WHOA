@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 
 import Mart from "@/components/home/Mart";
 import TownCover from "@/components/home/TownCover";
-import TownMap from "@/components/home/TownMap";
 import { loadCatalogue } from "@/components/whoakemon/shopData";
-import { TOWN_BRIEF, pickHouseStock } from "@/lib/whoaTown";
+import { pickHouseStock } from "@/lib/whoaTown";
 
 export const metadata: Metadata = {
   // Self-canonical, so the ?cfa=gpl / ?si=true tracking variants
@@ -31,8 +30,11 @@ export const revalidate = 300;
 /**
  * WHOA TOWN, and the front page.
  *
- * A cover of eight linked panels, a map, and a counter you can buy
- * from, in the format /gta established.
+ * Two things: a cover of eight linked panels, and a counter you can
+ * buy from. It was the format /gta established, which also carried a
+ * corner map and a dialogue box; both went, because a map that shows
+ * one pin and a box that says what the panels already say are two
+ * boxes of furniture between somebody arriving and the shop.
  *
  * It is the site's template now rather than one page's costume: the
  * overworld palette and the chunky outlined furniture here are what
@@ -73,19 +75,6 @@ export default async function Home() {
       </header>
 
       <TownCover />
-
-      <div className="wt-hud">
-        <TownMap />
-
-        <div className="wt-brief">
-          {TOWN_BRIEF.map((line, i) => (
-            <p key={line}>
-              {i === 0 ? <b>WHOA&nbsp;&nbsp;</b> : null}
-              {line}
-            </p>
-          ))}
-        </div>
-      </div>
 
       <section className="wt-store">
         <div className="wt-store-head">

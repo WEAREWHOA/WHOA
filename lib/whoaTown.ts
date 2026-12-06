@@ -127,23 +127,6 @@ export const TOWN_PANELS: TownPanel[] = [
 ];
 
 /**
- * The dialogue box. Three lines, because a fourth is a wall of text
- * in a box designed for a screen the size of a playing card.
- */
-export const TOWN_BRIEF = [
-  "Welcome to WHOA TOWN. You have arrived at the WHOADEGA.",
-  "The hats are one of one. The nights are free. The crew is open.",
-  "Pick a building. They all go somewhere real.",
-];
-
-/** Where the corner map says you are. The real shop, on the real street. */
-export const TOWN_WAYPOINT = {
-  label: "WHOADEGA",
-  street: "4847 Newport Ave",
-  city: "Ocean Beach, San Diego",
-} as const;
-
-/**
  * How many pieces the counter puts out.
  *
  * Twenty, because the grid is auto-fill at 190px: that is five across
@@ -160,19 +143,28 @@ export const TOWN_STOCK_LIMIT = 20;
  * front page puts in its window, which is twenty tiles and should
  * read as a rail of WHOA pieces rather than a shelf.
  *
- * Why these two. The socks are nine variants of one product and
- * they were taking nearly half the wall between them, which is what
- * a count-limited grid does when a line comes in nine colours. The
- * detergent is a WHOADEGA shelf item, so it matches on category and
- * is correctly "ours", but a bottle of laundry soap is not the thing
- * to lead the homepage with.
+ * All three are the same kind of thing: WHOADEGA shelf stock, which
+ * matches on category and is correctly "ours", but is not what the
+ * window is for. The socks were nine variants of one product taking
+ * nearly half the wall between them, which is what a count-limited
+ * grid does when a line comes in nine colours. The other two are a
+ * bottle of laundry soap and a light bulb.
  *
  * Matched as normalised substrings of the product NAME, so "WHOA
  * Socks", "Whoa socks - black" and "WHOAkémon Sock Pack" all go
  * together without nine entries here. Keep the terms specific: a
  * term like "tee" would quietly empty the wall.
+ *
+ * "aglowgeo" rather than "lightbulb" for the same reason: it is the
+ * maker's name, so it takes that whole line out however the colours
+ * are spelled, and it cannot catch a WHOA-branded bulb later.
  */
-export const TOWN_STOCK_EXCLUDE = ["sock", "laundrydetergent", "ecocleansheets"];
+export const TOWN_STOCK_EXCLUDE = [
+  "sock",
+  "laundrydetergent",
+  "ecocleansheets",
+  "aglowgeo",
+];
 
 /** Lowercase, letters and digits only. "WHOAkémon" -> "whoakemon". */
 function norm(s: string): string {
