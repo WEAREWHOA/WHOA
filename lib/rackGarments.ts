@@ -67,6 +67,25 @@ export interface RackGarmentStatic {
   /** Where the links go when Square has no match for it. */
   href: string;
   colorways: RackColorwayStatic[];
+  /**
+   * Read a colour out of a variation name even when it is a colour
+   * we hold no swatch for. Off everywhere but one garment, and the
+   * default is the safe one.
+   *
+   * Normally a token in "Maroon / L" only counts as a colour if it
+   * is a name in rackData's COLOR_HEX, and the whole product falls
+   * back to plain size chips if even one variation names a colour
+   * that is not in there. That is the right default: it is how a
+   * product whose variations are "Regular / L" avoids sprouting a
+   * swing tag that says "Regular".
+   *
+   * With this on, the rule inverts for this garment: whatever is
+   * not a size is the colour. It finds colours the swatch table has
+   * never heard of, at the cost of trusting that the shop's
+   * variation names really are "<colour> / <size>". Turn it on for
+   * a garment whose names you have actually looked at.
+   */
+  inferColorways?: boolean;
 }
 
 export const RACK_GARMENTS: RackGarmentStatic[] = [
@@ -135,6 +154,10 @@ export const RACK_GARMENTS: RackGarmentStatic[] = [
     // came with its URL, so a Square outage costs the price and not
     // the destination.
     href: "/shop/upport-local-art-tee",
+    // The shop sells this one in colours as well as sizes, and the
+    // colour names are not all in the swatch table. See the note on
+    // the field: this is the garment it was added for.
+    inferColorways: true,
     colorways: [
       {
         id: "burgundy",
