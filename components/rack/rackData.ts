@@ -71,6 +71,12 @@ const MATCH: Record<string, { all: string[]; none?: string[] }> = {
   "whoakemon-hoodie": { all: ["whoakemon", "hoodie"] },
   "whoakemon-tee-acid": { all: ["whoakemon", "acid"] },
   "whoakemon-tee-black": { all: ["whoakemon"], none: ["acid", "hoodie"] },
+  // "upport" rather than "support" on purpose: the print reads
+  // $UPPORT, norm() drops the dollar sign, and the shop's own slug
+  // is upport-local-art-tee. As a substring it still matches a
+  // product named "Support Local Art", so this works whichever way
+  // the register spells it.
+  "support-local-art": { all: ["upport", "local", "art"] },
 };
 
 export async function loadRack(): Promise<Rack> {

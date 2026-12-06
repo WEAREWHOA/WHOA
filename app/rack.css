@@ -81,6 +81,38 @@
   height: clamp(240px, 32vh, 340px);
 }
 
+/* The garment that has been taken down, sized for the shorter room.
+
+   This has to come down with the room or it does not fit in it. The
+   standalone rail gave the room up to 560px and could lift a garment
+   to 330px inside it; this room is 340px at most, so the same
+   garment hung off the bottom of it and ran down behind the card,
+   putting a busy print directly under the name and the price. The
+   lift comes down with it: 6vh of travel in a room this size pushes
+   a garment through the floor rather than forward into the light. */
+.rk[data-embedded="yes"] .rk-hanger[data-open="yes"] .rk-grab {
+  transform: translateY(1vh) rotate(0deg);
+}
+
+/* 20vh, and the number comes from the room rather than from taste.
+   `width` is the only thing set here, but a tee is about 1.4 times
+   taller than it is wide, so a garment sized at 24vh of width was
+   34vh TALL in a 32vh room: it hung out of the bottom of the rail
+   box and landed on the card, and the name ended up printed across
+   the shirt it was naming. The standalone rail runs a 36vh garment
+   in a 52vh room, which is the same 0.69 of the room this is.
+   Change the room's height and this has to move with it. */
+.rk[data-embedded="yes"] .rk-hanger[data-open="yes"] .rk-garment {
+  width: clamp(130px, 20vh, 215px);
+}
+
+/* A gap under the hem even so, because the drop-shadow falls
+   outside the garment's own box and the card starts immediately
+   after it. */
+.rk[data-embedded="yes"] .rk-card {
+  margin-top: 1.4rem;
+}
+
 /* The band's own heading, above the rail and inside the room's
    light so it reads as part of the display rather than as a label
    stuck on top of it. */

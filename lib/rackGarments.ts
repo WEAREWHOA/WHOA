@@ -18,9 +18,9 @@
  * day there are real hanger shots, drop them in public/rack/ under
  * these names and delete this comment, not the file.
  *
- * Four garments, each with a front and a back, because the back is
- * where WHOA puts the big print and the rail's FRONT/BACK toggle
- * exists for exactly that.
+ * Each has a front and a back, because the back is where WHOA puts
+ * the big print and the rail's FRONT/BACK toggle exists for exactly
+ * that.
  */
 
 export interface RackGarmentStatic {
@@ -66,5 +66,17 @@ export const RACK_GARMENTS: RackGarmentStatic[] = [
     href: "/shop",
     front: "/rack/whoakemon-tee-acid-front.webp",
     back: "/rack/whoakemon-tee-acid-back.webp",
+  },
+  {
+    id: "support-local-art",
+    name: "$UPPORT LOCAL ART Tee",
+    blurb: "Hand-painted on burgundy. The back is bleached end to end under the WHOA repeat.",
+    // The real product page, not /shop. The others fall back to the
+    // shop index because their slugs were never confirmed; this one
+    // came with its URL, so a Square outage costs the price and not
+    // the destination.
+    href: "/shop/upport-local-art-tee",
+    front: "/rack/support-local-art-front.webp",
+    back: "/rack/support-local-art-back.webp",
   },
 ];
