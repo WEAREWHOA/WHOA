@@ -152,6 +152,28 @@ export const TOWN_WAYPOINT = {
  */
 export const TOWN_STOCK_LIMIT = 20;
 
+/**
+ * Kept out of the window, by name.
+ *
+ * Not a judgement on the stock: every one of these is still on sale
+ * and still in the shop at /shop. This list is only about what the
+ * front page puts in its window, which is twenty tiles and should
+ * read as a rail of WHOA pieces rather than a shelf.
+ *
+ * Why these two. The socks are nine variants of one product and
+ * they were taking nearly half the wall between them, which is what
+ * a count-limited grid does when a line comes in nine colours. The
+ * detergent is a WHOADEGA shelf item, so it matches on category and
+ * is correctly "ours", but a bottle of laundry soap is not the thing
+ * to lead the homepage with.
+ *
+ * Matched as normalised substrings of the product NAME, so "WHOA
+ * Socks", "Whoa socks - black" and "WHOAkémon Sock Pack" all go
+ * together without nine entries here. Keep the terms specific: a
+ * term like "tee" would quietly empty the wall.
+ */
+export const TOWN_STOCK_EXCLUDE = ["sock", "laundrydetergent", "ecocleansheets"];
+
 /** Lowercase, letters and digits only. "WHOAkémon" -> "whoakemon". */
 function norm(s: string): string {
   return s
@@ -182,6 +204,10 @@ function norm(s: string): string {
  * is kept inside each group: the shop has an opinion about what comes
  * first and this is not the place to overrule it.
  *
+ * MINUS WHAT THE WINDOW DOES NOT WANT. See TOWN_STOCK_EXCLUDE: a
+ * short list of things that are ours, are on sale, and still should
+ * not be the first twenty pieces anybody sees.
+ *
  * FALLS BACK RATHER THAN EMPTIES. If nothing matches at all, which is
  * what a renamed category looks like from here, the counter shows the
  * head of the catalogue instead. An unexplained empty shop on the
@@ -193,7 +219,13 @@ export function pickHouseStock<
   const ours = items.filter(
     (i) => norm(i.name).includes("whoa") || i.categories.some((c) => norm(c).includes("whoa")),
   );
-  const pool = ours.length > 0 ? ours : items;
+  // Applied to the fallback too, on purpose: if the WHOA match ever
+  // stops matching, the head of the catalogue is what fills the wall,
+  // and nine socks should not come back in through that door.
+  const shown = (ours.length > 0 ? ours : items).filter(
+    (i) => !TOWN_STOCK_EXCLUDE.some((t) => norm(i.name).includes(t)),
+  );
+  const pool = shown.length > 0 ? shown : items;
 
   // Stable: a plain sort on a boolean key keeps Square's order inside
   // each group, which Array.prototype.sort guarantees.
