@@ -68,7 +68,7 @@ export default async function ShopPage() {
           Outside the padded section below rather than inside it so the
           room runs edge to edge: a wall with a six-unit gutter either
           side of it is a picture of a wall. */}
-      <section className="rk" data-embedded="yes" aria-label="Featured pieces">
+      <section className="rk" aria-label="Featured pieces">
         <div className="rk-band-head">
           <h2>On the rail</h2>
           <p>Featured this week</p>

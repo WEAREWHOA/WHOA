@@ -1,36 +1,49 @@
 /* ─────────────────────────────────────────────────────────────────
-   /rack — the rail.
+   The rail, at the top of /shop.
 
    Its own file, like gta.css and whoatown.css: globals.css is past
-   four thousand lines and a page that is one idea should have styles
-   that lift out in one piece.
+   four thousand lines and a part of the site that is one idea should
+   have styles that lift out in one piece.
 
    Everything is prefixed .rk-.
 
-   The illusion is built from four things and only one of them is
-   clever:
+   WHAT IS IN HERE AND WHAT IS NOT
+
+   This file draws things and lays them out. It does not move the
+   garments: where a hanger is, how far it has swung and which way it
+   faces are written straight to the elements by
+   components/rack/railPhysics.ts, sixty times a second, as inline
+   transforms. So there is no transition on any garment's transform in
+   here, on purpose, and adding one would fight the physics rather
+   than smooth it.
+
+   The exception is the moment before the script arrives. The server
+   renders the rail at rest, .rk-room[data-live="no"] lays it out with
+   plain CSS, and the physics takes over from exactly that picture.
+
+   The illusion is built from five things:
 
      the wall    a very soft vertical gradient, no texture. Texture
                  reads as wallpaper and kills it instantly.
-     the rail    a thin bar with ONE specular highlight line along
-                 the top third. Chrome is a gradient with a hard
-                 bright line in it; without the line it is a grey bar.
-     the shadow  drop-shadow on the image rather than box-shadow on
-                 the box, so it follows the garment's actual cut-out
-                 silhouette instead of drawing a rectangle.
-     the hang    a degree or two of lean and a few pixels of drop,
-                 varied per garment in the component.
+     the rail    a tube with ONE specular line along its top third.
+                 Chrome is a gradient with a hard bright line in it;
+                 without the line it is a grey bar.
+     the shadow  the garment's own silhouette, blacked out, blurred
+                 and laid on the wall behind it as a separate layer,
+                 so it can slide away as the garment comes off the
+                 wall. A drop-shadow filter cannot do that, and would
+                 also flatten the 3D turn.
+     the weight  the physics.
+     the dye     components/rack/dye.ts, on a canvas over the photo.
 
    No percentage values in any shadow or offset: a percentage where a
    <length> belongs is invalid and the browser drops the declaration.
    ───────────────────────────────────────────────────────────────── */
 
-/* The wall was a cool grey-blue, which was right when it was its own
-   page and wrong the moment it became a band inside a warm cream and
-   green site: it read as a window cut into the shop rather than as
-   part of it. Same four ingredients, warmed to the town's paper, and
-   the ink and the accent taken from the overworld so the card under
-   a garment matches every other card on the site. */
+/* Warmed to the town's paper, with the ink and the accent taken from
+   the overworld, so the card under a garment matches every other card
+   on the site and the band reads as part of the shop rather than as a
+   window cut into it. */
 .rk {
   --rk-wall-top: var(--box, #fffdf5);
   --rk-wall-bottom: #ece6d2;
@@ -38,57 +51,25 @@
   --rk-muted: var(--muted, #536841);
   --rk-line: #cfc8b2;
   --rk-accent: var(--pk-tree-dark, #2a7340);
-  --rk-rail: #bdb8a6;
 
   position: relative;
   display: flex;
-  /* Not 100dvh any more. The room used to be the whole page; now
-     there is a footer under it, and a full-height room would put
-     the footer a screen below the fold on every visit. The room
-     itself still takes most of the first screen. */
-  min-height: 100dvh;
   flex-direction: column;
   background: var(--rk-wall-top);
   color: var(--rk-ink);
   overflow-x: hidden;
-}
-
-/* ───── Embedded on /shop ─────
-
-   The rail is the featured strip at the top of the shop rather than
-   a page of its own, so the room stops claiming the screen: no
-   100dvh, no top bar and no footer (the shop has the site's own),
-   and a bounded height so the product grid starts above the fold
-   instead of a scroll below it.
-
-   Same markup and the same component either way. Only the frame
-   around the room changes, which is why this is a modifier rather
-   than a second copy of the rail. */
-
-.rk[data-embedded="yes"] {
-  min-height: 0;
   border-bottom: 1px solid var(--rk-line);
 }
 
-.rk[data-embedded="yes"] .rk-room {
-  padding-bottom: clamp(1rem, 3vw, 2rem);
-}
-
-/* Short enough that the product grid under it starts on the first
-   screen. The garments hang from the top of this box, so its height
-   is headroom for the longest coat on the rail and nothing more. */
-.rk[data-embedded="yes"] .rk-rail-wrap {
-  height: clamp(240px, 32vh, 340px);
-}
-
-/* The band's own heading, above the rail and inside the room's
-   light so it reads as part of the display rather than as a label
-   stuck on top of it. */
+/* The band's own heading, above the rail and inside the room's light
+   so it reads as part of the display rather than as a label stuck on
+   top of it. */
 .rk-band-head {
   position: relative;
   z-index: 60;
   padding: clamp(1.2rem, 3vw, 2rem) clamp(1rem, 4vw, 2.4rem) 0;
   text-align: center;
+  pointer-events: none;
 }
 
 .rk-band-head h2 {
@@ -108,121 +89,48 @@
   color: var(--rk-muted);
 }
 
-/* ───── Top bar ───── */
-
-.rk-top {
-  position: relative;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem clamp(1rem, 4vw, 2.4rem);
-}
-
-.rk-top a,
-.rk-top span {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.66rem;
-  letter-spacing: 0.17em;
-  text-transform: uppercase;
-  color: var(--rk-muted);
-  text-decoration: none;
-}
-
-.rk-top a:hover {
-  color: var(--rk-ink);
-}
-
-.rk-mark {
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-size: 1.05rem;
-  letter-spacing: 0.02em;
-  color: var(--rk-ink);
-}
-
-.rk-top-nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.4rem 1.1rem;
-}
-
-/* ───── Footer ─────
-   "/" is an immersive route, so SiteChrome puts no footer below
-   this. Everything the site needs to be reachable from the front
-   page is in here. */
-
-.rk-foot {
-  position: relative;
-  z-index: 60;
-  padding: clamp(1.6rem, 4vw, 2.8rem) clamp(1rem, 4vw, 3rem) clamp(2.4rem, 5vw, 3.4rem);
-  background: #15171a;
-  color: rgba(238, 241, 243, 0.8);
-}
-
-.rk-directory {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.1rem;
-  margin-bottom: 1.2rem;
-  padding-bottom: 1.1rem;
-  border-bottom: 1px solid rgba(238, 241, 243, 0.2);
-}
-
-.rk-directory a {
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #eef1f3;
-  text-decoration: none;
-}
-
-.rk-directory a:hover {
-  text-decoration: underline;
-}
-
-.rk-foot p {
-  max-width: 62ch;
-  margin: 0 0 0.8rem;
-  font-size: 0.84rem;
-  line-height: 1.65;
-}
-
-.rk-foot a {
-  color: #eef1f3;
-}
-
-.rk-foot-fine {
-  font-size: 0.74rem;
-  color: rgba(238, 241, 243, 0.58);
-}
-
 /* ───── The room ───── */
 
 .rk-room {
+  /* The two sizes a garment is ever drawn at. On the rail it is sized
+     against how many are hanging, so a short rail is not four small
+     garments with holes between them and a long one does not overlap
+     into a smear. Taken down it is sized against the height of the
+     screen, because the whole of it and the sizes under it have to
+     fit on one. --count comes from the component. */
+  --rk-rail-w: clamp(72px, calc(60vw / var(--count, 4)), 190px);
+  --rk-open-w: clamp(190px, 33vh, 300px);
+
   position: relative;
   display: flex;
-  flex: 1;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 0 clamp(0.5rem, 2vw, 2rem) clamp(2rem, 6vw, 4rem);
+  padding: 0 clamp(0.5rem, 2vw, 2rem) clamp(1rem, 3vw, 1.8rem);
 }
 
-/* The wall. One soft gradient and a pool of light where the rail is.
-   Deliberately almost white: product photographs that came off a
-   white sweep still sit on it without a visible square around them,
-   which is most of the catalogue. With cut-out PNGs this can go
-   several shades cooler and darker and look far better. */
+/* The wall. One soft gradient and a pool of light where the rail is. */
 .rk-wall {
   position: absolute;
   inset: 0;
   z-index: 0;
   background:
-    radial-gradient(60% 42% at 50% 34%, rgba(255, 255, 255, 0.92) 0, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(60% 46% at 50% 34%, rgba(255, 255, 255, 0.92) 0, rgba(255, 255, 255, 0) 70%),
     linear-gradient(to bottom, var(--rk-wall-top) 0, var(--rk-wall-bottom) 100%);
+}
+
+/* A second, tighter light that comes up on whatever has been taken
+   down, the way a shop lights the thing it wants you to look at. */
+.rk-wall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(30% 46% at 50% 44%, rgba(255, 255, 255, 0.95) 0, rgba(255, 255, 255, 0) 72%);
+  opacity: 0;
+  transition: opacity 520ms ease-out;
+}
+
+.rk-wall[data-live="yes"]::after {
+  opacity: 1;
 }
 
 /* Only clickable while something is out, so the wall is never
@@ -231,50 +139,100 @@
   cursor: zoom-out;
 }
 
+/* Exactly as tall as what hangs in it: a garment is about 1.43 times
+   as tall as it is wide, hook included. Taking one down makes the
+   room taller, and that is the one layout change on the page that is
+   allowed to animate, because everything under the rail has to make
+   room for it. */
 .rk-rail-wrap {
   position: relative;
   z-index: 10;
   width: min(1100px, 100%);
-  /* Tall enough for the longest thing on the rail plus the lift. */
-  height: clamp(300px, 52vh, 560px);
+  height: calc(var(--rk-rail-w) * 1.46 + 30px);
+  margin-top: clamp(0.9rem, 2.4vw, 1.5rem);
+  transition: height 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* The rail itself. The bright line along the top third is the part
-   that makes it chrome; a flat grey bar with rounded ends reads as a
-   dowel. */
+.rk-room[data-open="yes"] .rk-rail-wrap {
+  height: calc(var(--rk-open-w) * 1.46 + 52px);
+}
+
+/* Never seen. The physics reads its width to learn how big a garment
+   on the rail is, so that number lives here in CSS, once, instead of
+   being worked out again in script and drifting. */
+.rk-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--rk-rail-w);
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* And this one is how the script asks "is the card beside the garment
+   or under it": no width means under. One media query, further down,
+   answers for both the layout and the physics. */
+.rk-probe-side {
+  width: 0;
+}
+
+/* ───── The rail ───── */
+
+/* The bright line a third of the way down is the part that makes it
+   chrome, and the darker band under the middle is the floor reflected
+   in the underside of a tube. A flat grey bar with rounded ends reads
+   as a dowel. */
 .rk-rail {
   position: absolute;
-  top: 8px;
-  left: 2%;
-  width: 96%;
-  height: 7px;
-  border-radius: 4px;
-  background:
-    linear-gradient(
-      to bottom,
-      #8d9499 0,
-      #cfd5d9 24%,
-      #ffffff 34%,
-      #aeb5ba 56%,
-      #7d8488 100%
-    );
-  box-shadow: 0 7px 11px rgba(22, 24, 26, 0.16);
+  top: 3px;
+  left: 1.5%;
+  width: 97%;
+  height: 9px;
+  border-radius: 5px;
+  background: linear-gradient(
+    to bottom,
+    #7b8287 0,
+    #c5cbd0 16%,
+    #ffffff 30%,
+    #d9dee1 40%,
+    #a1a8ad 58%,
+    #6c7378 82%,
+    #8d9499 100%
+  );
+  box-shadow: inset 0 0 0 0.5px rgba(40, 44, 48, 0.35);
 }
 
-/* The brackets the rail sits in, so it is attached to something. */
+/* The flanges that fix it to the wall, so it is attached to something. */
 .rk-rail::before,
 .rk-rail::after {
   content: "";
   position: absolute;
-  top: -5px;
-  width: 7px;
-  height: 17px;
-  border-radius: 3px;
-  background: linear-gradient(to right, #9aa1a6 0, #e2e7ea 45%, #8f969b 100%);
+  top: -8px;
+  width: 11px;
+  height: 25px;
+  border-radius: 4px;
+  background: linear-gradient(to right, #868d92 0, #e6eaed 38%, #b4bbc0 62%, #7a8186 100%);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(40, 44, 48, 0.4),
+    3px 5px 8px rgba(22, 24, 26, 0.2);
 }
 
-.rk-rail::before { left: -7px; }
-.rk-rail::after { right: -7px; }
+.rk-rail::before { left: -6px; }
+.rk-rail::after { right: -6px; }
+
+/* The rail's own shadow on the wall, below and to the right of it
+   like every other shadow in the room. */
+.rk-rail-shadow {
+  position: absolute;
+  top: 17px;
+  left: 2.5%;
+  width: 96%;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(22, 24, 26, 0.2);
+  filter: blur(6px);
+}
 
 .rk-hangers {
   position: absolute;
@@ -286,268 +244,620 @@
 
 /* ───── A garment ───── */
 
-/* Horizontal position lives on the li and is what animates when a
-   garment is taken down: left goes from its place on the rail to 50%
-   and the browser interpolates it.
+/* Its place on the rail is `left`, and it is worked out here rather
+   than in script so the server can draw it. --k is how many places
+   from the middle this hanger is; the spacing is whichever is smaller
+   of an even share of the rail and a garment and a half, so a few
+   garments hang together in the middle of the rail the way they would
+   in a shop instead of being dealt out along it like cards.
 
-   Animating `left` rather than a transform is deliberate here, and it
-   is the one place on the page that is not composited. A transform
-   percentage resolves against the ELEMENT's own width, not the rail's,
-   so translating a 110px garment to the centre of a 1100px rail cannot
-   be expressed that way without measuring the rail in JS and writing a
-   pixel value back on every resize. These are twelve absolutely
-   positioned siblings that do not affect each other's layout, the move
-   is a single 520ms gesture rather than a loop, and the alternative is
-   a ResizeObserver feeding inline styles. */
+   The physics moves it from there with a transform, and reads this
+   `left` back as the place to come home to. */
 .rk-hanger {
   position: absolute;
   top: 0;
-  height: 100%;
-  /* max-content is load-bearing, not tidying. An absolutely
-     positioned box shrink-to-fits against the space left between its
-     offset and the container's far edge, so the garment at left:89%
-     had 11% of the rail to size itself in and rendered two thirds
-     the width of the others. max-content takes the available-width
-     constraint out of the calculation. */
-  width: max-content;
+  left: calc(50% + var(--k, 0) * min(calc(78% / var(--gaps, 1)), calc(var(--rk-rail-w) * 1.5)));
+  width: var(--rk-rail-w);
   transform: translateX(-50%);
-  transition: left 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* The hook. Coming nearer is a scale about the point it hangs from. */
+  transform-origin: 50% 0;
+  /* For the turn and the tip, which are real rotations in depth. */
+  perspective: 1100px;
+  transition: filter 320ms ease-out, opacity 320ms ease-out;
 }
 
-.rk-hanger[data-open="yes"] {
-  left: 50% !important;
+/* Once the physics has it, a garment is laid out at the size it has
+   when taken down and scaled DOWN to hang on the rail. That way round
+   the photograph is always being shrunk, never stretched, and taking
+   one down never shows a blurred picture sharpening. */
+.rk-room[data-live="yes"] .rk-hanger {
+  width: var(--rk-open-w);
+  will-change: transform;
 }
 
-.rk-grab {
-  display: block;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  /* The lean and the drop are set per garment in the component. */
-  transform: translateY(var(--drop, 0)) rotate(var(--lean, 0deg));
-  transform-origin: 50% 6px;
-  transition:
-    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 320ms ease-out,
-    opacity 320ms ease-out;
+.rk-swing {
+  position: relative;
+  /* Just inside the top of the hook, where it bears on the rail. */
+  transform-origin: 50% 4px;
+  transform-style: preserve-3d;
 }
 
-/* The drawn hook is gone: every garment on the rail is now
-   photographed on its own hanger, so drawing a second one put two
-   hooks above each shirt. Kept as a rule rather than deleted,
-   because a garment supplied without a hanger would need it back.
-   Unused while nothing renders .rk-hook. */
-.rk-hook {
-  display: block;
-  width: 17px;
-  height: 20px;
-  margin: 0 auto -5px;
-  border: 2.5px solid #9aa1a6;
-  border-top-color: #cfd5d9;
-  border-bottom-color: transparent;
-  border-radius: 50%;
-  transform: rotate(-16deg);
+.rk-turn {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+/* Front and back, back to back. Each hides when it is facing away,
+   which is all FRONT/BACK is: the garment turned round. */
+.rk-face {
+  position: relative;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+}
+
+.rk-face[data-side="back"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  transform: rotateY(180deg);
 }
 
 .rk-garment {
   display: block;
-  /* Sized against how many are hanging, so a short rail is not four
-     small garments with holes between them and a long one does not
-     overlap into a smear. --count comes from the component. */
-  width: clamp(72px, calc(60vw / var(--count, 8)), 190px);
+  width: 100%;
   height: auto;
-  /* On the silhouette, not on a box: with a cut-out PNG this is the
-     garment's own shadow on the wall, and with a white-background
-     photo it is a soft edge rather than a hard rectangle. */
-  filter: drop-shadow(10px 16px 12px rgba(22, 24, 26, 0.22));
-  transition: width 520ms cubic-bezier(0.22, 1, 0.36, 1), filter 320ms ease-out;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
-.rk-grab:hover,
+/* The dye. Laid over the photograph and hung from the same top edge,
+   so the hook never moves; its height is its own, because two
+   colourways are not always photographed to the same length. Hidden
+   until it has something on it, and from then on it IS the garment. */
+.rk-dye {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  width: 100%;
+  height: auto;
+}
+
+.rk-face[data-dye="on"] .rk-dye {
+  display: block;
+}
+
+.rk-face[data-dye="on"] .rk-garment {
+  visibility: hidden;
+}
+
+/* The shadow on the wall. Same picture, no colour, out of focus. The
+   physics slides it further from the garment the nearer the garment
+   comes, which is most of what makes "nearer" read as nearer. */
+.rk-shadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  transform: translate(14px, 18px);
+  transform-origin: 50% 4px;
+  filter: brightness(0) blur(9px);
+  opacity: 0.2;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+  transition: opacity 420ms ease-out, filter 420ms ease-out;
+}
+
+.rk-hanger[data-open="yes"] .rk-shadow {
+  filter: brightness(0) blur(17px);
+  opacity: 0.16;
+}
+
+/* The thing you actually click: a clear sheet over the swinging part,
+   so it swings with it. pan-y leaves the page scrolling under a thumb
+   and gives sideways movement to the rail. */
+.rk-grab {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
 .rk-grab:focus-visible {
-  transform: translateY(calc(var(--drop, 0px) + 6px)) rotate(var(--lean, 0deg));
-  outline: none;
+  outline: 2px solid var(--rk-accent);
+  outline-offset: 4px;
 }
 
-.rk-grab:focus-visible .rk-garment {
-  filter: drop-shadow(10px 16px 12px rgba(22, 24, 26, 0.22))
-          drop-shadow(0 0 0 3px var(--rk-accent));
-}
-
-/* Pulled out: off the hook, down into the room, and straight. The
-   horizontal half of the move is the li's `left` above; this is the
-   drop and the un-lean. */
 .rk-hanger[data-open="yes"] .rk-grab {
-  transform: translateY(6vh) rotate(0deg);
   cursor: zoom-out;
 }
 
-.rk-hanger[data-open="yes"] .rk-garment {
-  width: clamp(190px, 36vh, 330px);
-  filter: drop-shadow(18px 30px 26px rgba(22, 24, 26, 0.26));
-}
-
-/* The drawn hook goes with the rail, not with the garment.
-   It exists so a garment reads as hanging ON the bar; once one is
-   taken down and three times the size it is a tiny wire loop
-   floating above a jumper, and it floats by an unpredictable amount
-   because every photograph carries its own transparent headroom
-   above the shoulders. Photographs of garments are shot on a real
-   hanger anyway, so the picture supplies its own. */
-.rk-hanger[data-open="yes"] .rk-hook {
-  opacity: 0;
-}
-
-.rk-hook {
-  transition: opacity 220ms ease-out;
-}
-
 /* Everything still on the rail while one is out. Blur is the one
-   expensive property here, so it is on at most a dozen small images
-   and never animated on a loop. */
-.rk-hanger[data-dimmed="yes"] .rk-grab {
-  filter: blur(3px) saturate(0.72);
-  opacity: 0.44;
+   expensive property here, so it is on a handful of small layers that
+   have stopped moving by the time it matters. */
+.rk-hanger[data-dimmed="yes"] {
+  filter: blur(2.5px) saturate(0.7);
+  opacity: 0.4;
+}
+
+/* ───── The colours: swing tags on the rail ───── */
+
+.rk-tags {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+/* A zero-width post at the tag's place on the rail. The tag hangs
+   from it and the physics rotates the tag about it. */
+.rk-tag-slot {
+  position: absolute;
+  top: 8px;
+  width: 0;
+  animation: rk-tag-drop 560ms cubic-bezier(0.2, 1.25, 0.35, 1) both;
+  animation-delay: calc(180ms + var(--i, 0) * 80ms);
+}
+
+@keyframes rk-tag-drop {
+  from { transform: translateY(-115%); opacity: 0; }
+  30%  { opacity: 1; }
+  to   { transform: none; opacity: 1; }
+}
+
+.rk-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* `translate` and not `transform`: the physics owns transform, for
+     the swing, and the two compose. */
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 5px 6px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rk-tag-string {
+  width: 1.5px;
+  height: var(--len, 50px);
+  background: linear-gradient(to bottom, #8f8975, #6b6654);
+  transition: height 420ms cubic-bezier(0.3, 1.5, 0.4, 1);
+}
+
+/* The one that is on hangs lower, as if it had been pulled. */
+.rk-tag[aria-pressed="true"] .rk-tag-string {
+  height: calc(var(--len, 50px) + 16px);
+}
+
+.rk-tag-body {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  min-height: 60px;
+  max-height: 124px;
+  padding: 17px 0 8px;
+  border-radius: 6px 6px 4px 4px;
+  background:
+    linear-gradient(105deg, rgba(255, 255, 255, 0.22) 0, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.1) 100%),
+    var(--swatch, #d8c8a2);
+  color: var(--tag-ink, #1c2a14);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.28),
+    3px 5px 9px rgba(22, 24, 26, 0.24);
+  writing-mode: vertical-rl;
+  overflow: hidden;
+  transition: box-shadow 200ms ease-out;
+}
+
+/* The punched hole the string goes through. */
+.rk-tag-body::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--rk-wall-bottom);
+  box-shadow:
+    inset 0 1px 1px rgba(0, 0, 0, 0.4),
+    0 0 0 1.5px rgba(255, 255, 255, 0.28);
+}
+
+.rk-tag-name {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.rk-tag:hover .rk-tag-body,
+.rk-tag[aria-pressed="true"] .rk-tag-body {
+  box-shadow:
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.28),
+    0 0 0 2px var(--rk-wall-top),
+    0 0 0 3.5px var(--rk-ink),
+    3px 5px 9px rgba(22, 24, 26, 0.24);
+}
+
+.rk-tag:focus-visible {
+  outline: none;
+}
+
+.rk-tag:focus-visible .rk-tag-body {
+  box-shadow:
+    0 0 0 2px var(--rk-wall-top),
+    0 0 0 4px var(--rk-accent);
+}
+
+/* Where the thrown dye flies. Over everything, touching nothing. */
+.rk-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 46;
+  pointer-events: none;
+}
+
+.rk-blob {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 52% 48% 55% 45% / 48% 54% 46% 52%;
+  box-shadow: inset -1px -2px 2px rgba(0, 0, 0, 0.18), inset 1px 1px 1px rgba(255, 255, 255, 0.3);
+  will-change: transform, opacity;
 }
 
 /* ───── The card under it ───── */
 
+/* Closed, it has no height at all: the rail is a band at the top of a
+   shop, and a band that reserves room for a card nobody has opened is
+   a gap. Opening it is a grid row going from nothing to its content,
+   which is the one way to animate to a height that is not known. */
 .rk-card {
   position: relative;
   z-index: 50;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  min-height: 7.5rem;
-  padding: 0 1rem;
-  text-align: center;
+  display: grid;
+  grid-template-rows: 0fr;
+  width: min(36rem, 100%);
   opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 260ms ease-out 120ms, transform 260ms ease-out 120ms;
-  pointer-events: none;
+  transition:
+    grid-template-rows 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease-out;
 }
 
 .rk-card[data-show="yes"] {
+  grid-template-rows: 1fr;
   opacity: 1;
-  transform: none;
-  pointer-events: auto;
+  transition:
+    grid-template-rows 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms ease-out 180ms;
+}
+
+.rk-card-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 0.75rem;
+  text-align: center;
+}
+
+.rk-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
 }
 
 .rk-card-name {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   margin: 0;
   font-family: var(--font-display), system-ui, sans-serif;
-  font-size: clamp(1rem, 2.4vw, 1.35rem);
-  letter-spacing: 0.01em;
+  font-size: clamp(1.25rem, 3vw, 1.7rem);
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  text-transform: uppercase;
 }
 
-.rk-card-gone {
-  padding: 0.12rem 0.45rem;
-  border-radius: 999px;
-  background: #d9dee2;
+.rk-step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--rk-line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--rk-ink);
+  cursor: pointer;
+  transition: border-color 160ms ease-out, background 160ms ease-out;
+}
+
+.rk-step:hover {
+  border-color: var(--rk-ink);
+  background: #fff;
+}
+
+.rk-step svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rk-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem 0.7rem;
+  margin: 0;
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.56rem;
-  letter-spacing: 0.12em;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--rk-muted);
+}
+
+.rk-card-price {
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+  color: var(--rk-ink);
+}
+
+.rk-card-flag {
+  padding: 0.14rem 0.5rem;
+  border: 1px dashed var(--rk-muted);
+  border-radius: 999px;
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
 }
 
 .rk-card-blurb {
   max-width: 46ch;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   line-height: 1.5;
   color: var(--rk-muted);
 }
 
-.rk-card-noprice {
-  font-size: 0.72rem;
+.rk-card-note {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
   color: var(--rk-muted);
 }
 
-.rk-card-price {
-  margin: 0.1rem 0 0;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.95rem;
+.rk-card-note strong {
   color: var(--rk-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
+
+.rk-card-note a {
+  color: var(--rk-accent);
+}
+
+/* ───── Sizes ───── */
+
+.rk-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.rk-sizes-label {
+  margin-right: 0.25rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rk-muted);
+}
+
+/* Forty pixels in both directions: these are the smallest things on
+   the page that somebody has to hit with a thumb. */
+.rk-size {
+  min-width: 2.5rem;
+  height: 2.5rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--rk-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: var(--rk-ink);
+  cursor: pointer;
+  transition: border-color 160ms ease-out, background 160ms ease-out, color 160ms ease-out;
+}
+
+.rk-size:hover {
+  border-color: var(--rk-ink);
+}
+
+.rk-size[aria-pressed="true"] {
+  border-color: var(--rk-ink);
+  background: var(--rk-ink);
+  color: #fff;
+}
+
+/* Not on the shelf, still for sale: made to order. Dashed rather than
+   struck through, because struck through means no. */
+.rk-size[data-stock="no"] {
+  border-style: dashed;
+  border-color: var(--rk-muted);
+}
+
+.rk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ───── Front and back, and the button that matters ───── */
 
 .rk-card-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  gap: 0.6rem;
+  margin-top: 0.45rem;
 }
 
-.rk-face {
+.rk-face-toggle {
   display: inline-flex;
   overflow: hidden;
   border: 1px solid var(--rk-line);
   border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
 }
 
-.rk-face button {
-  padding: 0.38rem 0.85rem;
+.rk-face-toggle button {
+  height: 2.5rem;
+  padding: 0 1rem;
+  border: 0;
+  background: transparent;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rk-muted);
+  cursor: pointer;
+  transition: background 160ms ease-out, color 160ms ease-out;
+}
+
+.rk-face-toggle button[aria-pressed="true"] {
+  background: var(--rk-ink);
+  color: #fff;
+}
+
+.rk-buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 13.5rem;
+  height: 2.75rem;
+  padding: 0 1.4rem;
+  white-space: nowrap;
+  border: 1px solid var(--rk-accent);
+  border-radius: 999px;
+  background: var(--rk-accent);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 160ms ease-out, background 160ms ease-out, color 160ms ease-out;
+}
+
+.rk-buy:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+/* Nothing to add yet. It says what is missing rather than going grey
+   and leaving you to work it out. */
+.rk-buy:disabled {
+  border-color: var(--rk-line);
+  background: transparent;
+  color: var(--rk-muted);
+  cursor: default;
+}
+
+.rk-buy[data-done="yes"] {
+  border-color: var(--rk-ink);
+  background: var(--rk-ink);
+}
+
+.rk-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem 1.2rem;
+  padding-bottom: 0.3rem;
+}
+
+.rk-card-foot a,
+.rk-card-foot button {
+  padding: 0.5rem 0.2rem;
   border: 0;
   background: transparent;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.6rem;
   letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   color: var(--rk-muted);
   cursor: pointer;
 }
 
-.rk-face button[aria-pressed="true"] {
-  background: var(--rk-ink);
-  color: #fff;
-}
-
-.rk-see,
-.rk-take {
-  padding: 0.42rem 1rem;
-  border: 1px solid var(--rk-line);
-  border-radius: 999px;
-  background: transparent;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.6rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+.rk-card-foot a:hover,
+.rk-card-foot button:hover {
   color: var(--rk-ink);
-  text-decoration: none;
-  cursor: pointer;
 }
 
-.rk-take {
-  border-color: var(--rk-accent);
-  background: var(--rk-accent);
-  color: #fff;
-}
-
-.rk-take[data-done="yes"] {
-  filter: brightness(1.1);
+.rk-card :focus-visible {
+  outline: 2px solid var(--rk-accent);
+  outline-offset: 2px;
 }
 
 .rk-hint {
   position: relative;
   z-index: 20;
-  margin: 0;
+  margin: 0.4rem 0 0;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.62rem;
   letter-spacing: 0.12em;
+  text-align: center;
   text-transform: uppercase;
   color: var(--rk-muted);
-  opacity: 0;
-  transition: opacity 240ms ease-out;
 }
 
-.rk-hint[data-show="yes"] {
-  opacity: 1;
+.rk-hint[data-show="no"] {
+  display: none;
 }
 
 .rk-shut {
@@ -562,55 +872,122 @@
   color: var(--rk-accent);
 }
 
-/* ───── The ticker ───── */
-
-.rk-ticker {
-  position: relative;
-  z-index: 60;
-  overflow: hidden;
-  padding: 0.5rem 0;
-  background: var(--rk-accent);
-  color: #eaf5ec;
-  white-space: nowrap;
-}
-
-.rk-ticker-run {
-  display: inline-block;
-  padding-left: 100%;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.6rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  animation: rk-ticker 26s linear infinite;
-  will-change: transform;
-}
-
-@keyframes rk-ticker {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-100%); }
-}
-
+/* A phone. The rail garments are sized against the width, and so is
+   the one taken down, because on a phone it is the width that runs
+   out and there has to be room beside it for the tags. */
 @media (max-width: 640px) {
-  .rk-rail-wrap {
-    height: clamp(250px, 44vh, 400px);
+  .rk-room {
+    --rk-rail-w: clamp(54px, calc(66vw / var(--count, 4)), 112px);
+    --rk-open-w: clamp(160px, 44vw, 240px);
   }
-  .rk-garment {
-    width: clamp(54px, calc(74vw / var(--count, 8)), 120px);
-  }
-  .rk-hanger[data-open="yes"] .rk-garment {
-    width: clamp(165px, 42vw, 240px);
+
+  .rk-buy {
+    min-width: 12rem;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rk-grab,
-  .rk-garment,
+/* Room for the card BESIDE the garment instead of under it.
+
+   This is what keeps a garment, its colours, its sizes and the button
+   on one screen of a laptop: stacked, the three of them are taller
+   than the window. The garment hangs a third of the way along the
+   rail, its tags to the left of it, the card to the right, and the
+   rest of the rail is shoved up to the far end. The card is taken out
+   of the flow, so the only thing that makes the page longer is the
+   garment itself. */
+@media (min-width: 900px) {
+  .rk-room {
+    --rk-open-w: clamp(200px, 37vh, 330px);
+  }
+
+  .rk-probe-side {
+    width: 1px;
+  }
+
   .rk-card,
-  .rk-hint {
+  .rk-card[data-show="yes"] {
+    position: absolute;
+    top: var(--rk-card-top, 0);
+    left: var(--rk-card-left, 55%);
+    display: flex;
+    align-items: center;
+    width: min(21.5rem, calc(100% - var(--rk-card-left, 55%) - 1rem));
+    height: calc(var(--rk-open-w) * 1.46 + 52px);
+    transform: translateX(-14px);
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
+  }
+
+  /* Held back until the garment has crossed in front of where the
+     card is going to be. */
+  .rk-card[data-show="yes"] {
+    transform: none;
+    transition: opacity 360ms ease-out 420ms, transform 520ms cubic-bezier(0.22, 1, 0.36, 1) 420ms;
+  }
+
+  /* A swing ticket: paper, with the wall showing through just enough
+     that it sits in the room rather than on top of it. */
+  .rk-card-in {
+    align-items: flex-start;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 1.15rem 1.25rem 0.9rem;
+    border: 1px solid var(--rk-line);
+    border-radius: 14px;
+    background: rgba(255, 253, 245, 0.86);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 18px 40px -22px rgba(22, 24, 26, 0.35);
+    text-align: left;
+  }
+
+  .rk-card-head {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding-top: 0;
+  }
+
+  .rk-card-name {
+    order: -1;
+    flex: 1;
+  }
+
+  .rk-step {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .rk-card-meta,
+  .rk-sizes,
+  .rk-card-row,
+  .rk-card-foot {
+    justify-content: flex-start;
+  }
+
+  .rk-card-row,
+  .rk-buy {
+    width: 100%;
+  }
+
+  .rk-sizes-label {
+    flex-basis: 100%;
+  }
+}
+
+/* The physics honours this itself and puts everything where it is
+   going without the journey. These are the few moves that are CSS. */
+@media (prefers-reduced-motion: reduce) {
+  .rk-rail-wrap,
+  .rk-card,
+  .rk-card[data-show="yes"],
+  .rk-shadow,
+  .rk-hanger,
+  .rk-wall::after,
+  .rk-tag-string {
     transition: none;
   }
-  .rk-ticker-run {
+
+  .rk-tag-slot {
     animation: none;
-    padding-left: 0;
   }
 }
