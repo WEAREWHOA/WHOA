@@ -150,10 +150,101 @@ const COLOR_HEX: Record<string, string> = {
   purple: "#6a3fa0",
   lavender: "#b9a5dc",
   lilac: "#c3aee0",
+  // Colours the shop actually names that the first pass missed. A
+  // name with no entry here gets a neutral tag and no dye, so the
+  // colour is still readable and buyable — but it is a worse tag
+  // than the real colour, and these are all nameable.
+  wine: "#5e1b28",
+  merlot: "#55141f",
+  oxblood: "#4a1520",
+  cardinal: "#a01f2d",
+  rust: "#9c4a21",
+  terracotta: "#b5603c",
+  clay: "#a9613f",
+  coral: "#e8745c",
+  salmon: "#ef9a85",
+  ivory: "#f1ebdc",
+  stone: "#bdb4a4",
+  slate: "#5a636e",
+  graphite: "#3a3c40",
+  denim: "#4a6c96",
+  indigo: "#2e3a63",
+  steel: "#6e7a88",
+  plum: "#5d2a52",
+  berry: "#8d2456",
+  magenta: "#b5277a",
+  fuchsia: "#c43b8e",
+  hunter: "#1f4634",
+  huntergreen: "#1f4634",
+  army: "#4b5320",
+  moss: "#5c6b3c",
+  seafoam: "#9fd4bb",
+  turquoise: "#2aa3a3",
+  aqua: "#6fc7c9",
+  silver: "#c3c6ca",
+  bubblegum: "#f196bc",
+  butter: "#f2dc8f",
+  amber: "#d99521",
+  copper: "#a86b3c",
 };
+
+/**
+ * Colour names that mean the same garment colour.
+ *
+ * Used only to decide whether a photographed colourway IS the colour
+ * Square is selling. The shop and this file do not always reach for
+ * the same word for the same dye lot — the $UPPORT tee is burgundy
+ * here and may well be "Maroon" or "Wine" on the register — and
+ * without this the photograph fails to claim its own colour, gets
+ * set aside, and then comes back as a TINT of itself: a real
+ * photograph of a burgundy shirt, dyed burgundy.
+ *
+ * Deliberately small, and only for words that name one colour. Two
+ * genuinely different colours must never be synonyms here, or the
+ * photograph claims the wrong one and the real one is previewed as
+ * a tint of it.
+ */
+const COLOR_SYNONYMS: string[][] = [
+  ["burgundy", "maroon", "wine", "merlot", "oxblood"],
+  ["grey", "gray", "heather", "heathergrey", "heathergray"],
+  ["offwhite", "bone", "natural", "ivory"],
+  ["acidwash", "mineralwash", "acid"],
+  ["navy", "midnight"],
+  ["forest", "hunter", "huntergreen"],
+];
 
 const SIZE_RE =
   /^(xxs|xs|s|m|l|xl|xxl|xxxl|[2-5]xl|[2-5]x|small|medium|large|x-?large|xx-?large|extra large|one size|os|o\/s|youth .+|kids .+|\d{1,2})$/i;
+
+/**
+ * A swing-tag colour for a colour name, or null if we cannot say.
+ *
+ * Exact first, then the longest colour word contained in the name,
+ * because shops qualify their colours: "Vintage Maroon", "Heather
+ * Forest", "Washed Black". Those used to come back null and get the
+ * grey default tag; the word is right there in the name.
+ *
+ * Longest wins so that "lightblue" beats "blue" in "Light Blue",
+ * which is a different colour and not a shade of the same answer.
+ *
+ * Null is a real answer and the rail handles it: the tag goes up in
+ * a neutral and the garment is not dyed, so the colour can still be
+ * read and bought. Better that than painting a shirt a colour we
+ * guessed, on a page somebody buys from.
+ */
+function colorHex(name: string): string | null {
+  const key = norm(name);
+  if (key in COLOR_HEX) return COLOR_HEX[key];
+  let best: string | null = null;
+  let bestLen = 0;
+  for (const word of Object.keys(COLOR_HEX)) {
+    if (word.length > bestLen && key.includes(word)) {
+      best = COLOR_HEX[word];
+      bestLen = word.length;
+    }
+  }
+  return best;
+}
 
 interface ColorGroup {
   name: string;
@@ -190,8 +281,15 @@ function toVariant(p: Product, v: ProductVariation, label: string): RackVariant 
  * only counts as a colour dimension when EVERY variation names exactly
  * one colour, because a product where half the names parse is a
  * product whose other half would vanish from the rail.
+ *
+ * `infer` loosens the name-reading for one garment at a time, and
+ * only the name-reading: with it on, the colour is whatever token is
+ * not a size, rather than whatever token the swatch table knows. See
+ * `inferColorways` in lib/rackGarments.ts for when that is safe. It
+ * changes nothing about products that use Item Options, because
+ * those already carry their colours properly.
  */
-function splitProduct(p: Product): Split {
+function splitProduct(p: Product, infer = false): Split {
   const colorOption =
     p.options.find((o) => o.showColors) ?? p.options.find((o) => /colou?r/i.test(o.name));
 
@@ -205,7 +303,7 @@ function splitProduct(p: Product): Split {
     const colors = colorOption.values
       .map((value) => ({
         name: value.name,
-        hex: value.color ?? COLOR_HEX[norm(value.name)] ?? null,
+        hex: value.color ?? colorHex(value.name),
         variants: p.variations
           .filter((v) => v.optionValueIds[colorOption.id] === value.id)
           .map((v) => toVariant(p, v, labelOf(v))),
@@ -232,8 +330,14 @@ function splitProduct(p: Product): Split {
       .split(/\s*[/,|]\s*|\s+[-–]\s+/)
       .map((t) => t.trim())
       .filter(Boolean);
-    const colorTokens = tokens.filter((t) => norm(t) in COLOR_HEX);
-    const rest = tokens.filter((t) => !(norm(t) in COLOR_HEX));
+    // Strictly: a colour is a name we hold a swatch for. Inferring:
+    // a colour is anything that is not a size. The second finds
+    // colours nobody has written down yet and is why a garment has
+    // to opt in to it.
+    const isColor = (t: string) =>
+      infer ? !SIZE_RE.test(t) : norm(t) in COLOR_HEX;
+    const colorTokens = tokens.filter(isColor);
+    const rest = tokens.filter((t) => !isColor(t));
     return { v, colorTokens, label: rest.join(" / ") };
   });
 
@@ -246,7 +350,7 @@ function splitProduct(p: Product): Split {
   for (const { v, colorTokens, label } of parsed) {
     const name = colorTokens[0];
     const key = norm(name);
-    const group = groups.get(key) ?? { name, hex: COLOR_HEX[key] ?? null, variants: [] };
+    const group = groups.get(key) ?? { name, hex: colorHex(name), variants: [] };
     group.variants.push(toVariant(p, v, label));
     groups.set(key, group);
   }
@@ -268,7 +372,13 @@ function findProduct(
 function sameColor(a: string, b: string): boolean {
   const x = norm(a);
   const y = norm(b);
-  return x === y || x.includes(y) || y.includes(x);
+  if (x === y || x.includes(y) || y.includes(x)) return true;
+  // Or the two words are the shop's and this file's names for one
+  // colour. Substring alone cannot see that "Maroon" and "Burgundy"
+  // are the same shirt. See COLOR_SYNONYMS.
+  return COLOR_SYNONYMS.some(
+    (set) => set.some((w) => x.includes(w)) && set.some((w) => y.includes(w)),
+  );
 }
 
 function finish(
@@ -299,7 +409,8 @@ export function buildRack(products: Product[]): RackGarment[] {
     const matched = g.colorways.map((cw) => ({ cw, product: findProduct(indexed, cw.match) }));
     const splits = new Map<string, Split>();
     for (const { product } of matched) {
-      if (product && !splits.has(product.id)) splits.set(product.id, splitProduct(product));
+      if (product && !splits.has(product.id))
+        splits.set(product.id, splitProduct(product, g.inferColorways));
     }
     /** Square colours already spoken for by a photographed colourway. */
     const taken = new Set<ColorGroup>();
