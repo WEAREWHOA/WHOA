@@ -126,4 +126,29 @@ export const RACK_GARMENTS: RackGarmentStatic[] = [
       },
     ],
   },
+  {
+    id: "support-local-art",
+    name: "$UPPORT LOCAL ART Tee",
+    blurb: "Hand-painted on burgundy. The back is bleached end to end under the WHOA repeat.",
+    // The real product page, not /shop. The others fall back to the
+    // shop index because their slugs were never confirmed; this one
+    // came with its URL, so a Square outage costs the price and not
+    // the destination.
+    href: "/shop/upport-local-art-tee",
+    colorways: [
+      {
+        id: "burgundy",
+        name: "Burgundy",
+        swatch: "#7c1f3d",
+        front: "/rack/support-local-art-front.webp",
+        back: "/rack/support-local-art-back.webp",
+        // "upport", not "support". The print reads $UPPORT, the
+        // normaliser drops the dollar sign, and the shop's own slug
+        // is upport-local-art-tee. As a substring it still matches a
+        // product named "Support Local Art", so this works whichever
+        // way the register spells it.
+        match: { all: ["upport", "local", "art"] },
+      },
+    ],
+  },
 ];
