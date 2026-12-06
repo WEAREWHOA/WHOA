@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import TownScene from "@/components/home/TownScene";
 import { TOWN_PANELS } from "@/lib/whoaTown";
 
 /**
@@ -13,10 +12,10 @@ import { TOWN_PANELS } from "@/lib/whoaTown";
  * and the photographs are pushed warm and bright instead of graded
  * down to a hard duotone.
  *
- * Every panel carries a drawn scene, and that is the one thing that
- * changed since: it used to be seven photographs of the shop and one
- * empty cell. See components/home/TownScene.tsx for why none of them
- * are pictures any more.
+ * Every panel carries a 16-bit pixel-art scene from public/town/,
+ * and that is the one thing that changed since: it used to be seven
+ * photographs of the shop and one empty cell. See the SceneName note
+ * in lib/whoaTown.ts for why they are raster and why they are tiny.
  *
  * These are plain <a> links rendered on the server. The homepage is
  * the most crawled page on the site and the thing a crawler most
@@ -41,8 +40,20 @@ export default function TownCover() {
           <span className="wt-panel-no" aria-hidden>
             No.{String(i + 1).padStart(3, "0")}
           </span>
-          <TownScene name={panel.scene} />
-          <span className="wt-panel-scrim" aria-hidden />
+          {/* Decorative: the panel's own title and kicker are the
+              label, so a description here would be read out twice.
+              A plain <img> rather than next/image, because the
+              optimiser's whole job is resampling and resampling is
+              the one thing that would destroy these. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="wt-panel-scene"
+            src={`/town/${panel.scene}.png`}
+            alt=""
+            aria-hidden
+            loading={i < 4 ? "eager" : "lazy"}
+            decoding="async"
+          />
           <span className="wt-panel-plate">
             <span className="wt-panel-title">{panel.title}</span>
             <span className="wt-panel-kicker">{panel.kicker}</span>

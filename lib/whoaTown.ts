@@ -19,8 +19,42 @@
  * picture, filled with WHOA's own places.
  */
 
-import type { SceneName } from "@/components/home/TownScene";
 import { WHOA_CARD_IS_LIVE } from "@/lib/whoaCardLaunch";
+
+/**
+ * The eight cover scenes, each a file in public/town/.
+ *
+ * They are 16-bit pixel art: a real pixel grid, a tight palette,
+ * dithered shading and a hard outline, in the Game Boy Advance
+ * overworld idiom the whole front page is a joke about.
+ *
+ * THEY WERE DRAWN AS VECTORS FIRST AND THAT WAS THE MISTAKE. SVG
+ * gives you clean curves, flat fills and smooth edges, which is
+ * exactly what pixel art is not: the result read as clip art, and
+ * no amount of fiddling with the shapes was going to fix it,
+ * because the medium was wrong rather than the drawing.
+ *
+ * So they are raster now, and deliberately small: each is stored at
+ * the art's TRUE resolution (320x160, or 512x128 for the wide one)
+ * and scaled up by the browser with image-rendering: pixelated. A
+ * 1344px-wide original is a megabyte of repeated colour for art
+ * that only has 320 real pixels across; resampling to the true grid
+ * throws none of the picture away and takes all eight from about
+ * 8MB to 156KB.
+ *
+ * Which means: never "improve" these by exporting them larger. The
+ * small file IS the artwork, and a bigger one would be the same
+ * picture with the pixels blurred.
+ */
+export type SceneName =
+  | "shop"
+  | "whoadega"
+  | "events"
+  | "game"
+  | "art"
+  | "music"
+  | "crew"
+  | "map";
 
 export interface TownPanel {
   /** Where it actually goes. Every one of these is a real page. */
@@ -41,18 +75,14 @@ export interface TownPanel {
    */
   tone: "grass" | "water" | "flame" | "electric" | "psychic" | "ice" | "ground" | "shadow";
   /**
-   * Which drawing fills the panel.
+   * Which scene fills the panel, as a file in public/town/.
    *
    * Every entry has one, which is the point. These were seven
    * photographs of the shop and one empty cell, and at the size a
    * cover panel actually renders, six shelves of stock in the same
-   * light are one texture rather than six places. A drawn scene per
-   * entry means each is a different object, told apart by shape
-   * before anybody reads the type.
-   *
-   * The drawings live in components/home/TownScene.tsx and take
-   * their colours from this entry's `tone`, so the two stay in step
-   * on their own.
+   * light are one texture rather than six places. A scene per entry
+   * means each is a different object, told apart by shape before
+   * anybody reads the type.
    */
   scene: SceneName;
 }
