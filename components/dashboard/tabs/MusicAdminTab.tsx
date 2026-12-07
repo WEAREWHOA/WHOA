@@ -85,7 +85,7 @@ function DecisionButton({
         type="submit"
         className={
           primary
-            ? "bg-tier-icon text-background rounded-full px-4 py-2 text-xs font-semibold tracking-wide uppercase"
+            ? "bg-tier-icon text-foreground rounded-full px-4 py-2 text-xs font-semibold tracking-wide uppercase"
             : "rounded-full border border-border-strong px-4 py-2 text-xs font-semibold tracking-wide text-muted uppercase hover:text-foreground"
         }
       >

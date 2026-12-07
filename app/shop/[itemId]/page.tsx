@@ -4,6 +4,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { listProducts, productPath, resolveProduct } from "@/lib/catalog";
 import AddToCart from "@/components/shop/AddToCart";
+import ArtistDetails from "@/components/shop/ArtistDetails";
+import { getArtProductByCatalogId, getSellerName } from "@/lib/artCollective";
 import ProductGallery from "@/components/shop/ProductGallery";
 import ProductReviews from "@/components/shop/ProductReviews";
 import Stars from "@/components/shop/Stars";
@@ -214,8 +216,18 @@ export default async function ProductPage(props: PageProps<"/shop/[itemId]">) {
   // Fetched once and used three times over: the summary under the title,
   // the list at the bottom, and the structured data. One array, so the
   // three can never disagree.
-  const reviews = await getApprovedReviews(product.id);
+  //
+  // The art row alongside it, which is nothing for most of the
+  // catalogue: product.id IS the Square item id the collective row
+  // stores, so the join is exact. Swallowed on failure on purpose — a
+  // shop page that will not render because a side panel could not be
+  // read is a worse outcome than a page without the panel.
+  const [reviews, artRow] = await Promise.all([
+    getApprovedReviews(product.id),
+    getArtProductByCatalogId(product.id).catch(() => undefined),
+  ]);
   const summary = summarize(reviews);
+  const artistName = artRow ? await getSellerName(artRow.ambassadorCode).catch(() => undefined) : undefined;
 
   return (
     <section className="mx-auto grid w-full max-w-5xl gap-10 px-6 py-16 lg:grid-cols-2">
@@ -267,6 +279,12 @@ export default async function ProductPage(props: PageProps<"/shop/[itemId]">) {
           <AddToCart product={product} />
         </div>
       </div>
+
+      {artRow && (
+        <div className="lg:col-span-2">
+          <ArtistDetails product={artRow} artistName={artistName} />
+        </div>
+      )}
 
       <ProductReviews
         reviews={reviews}

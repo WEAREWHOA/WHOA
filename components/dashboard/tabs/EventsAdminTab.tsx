@@ -19,7 +19,7 @@ function WorkSignupRow({ pending }: { pending: EventsAdminOverview["pendingWorkS
           <input type="hidden" name="decision" value="approved" />
           <button
             type="submit"
-            className="rounded-full bg-tier-icon px-4 py-2 text-xs font-semibold tracking-wide text-background uppercase"
+            className="rounded-full bg-tier-icon px-4 py-2 text-xs font-semibold tracking-wide text-foreground uppercase"
           >
             Approve
           </button>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatCents } from "@/lib/money";
 import ArtProductRequest from "@/components/dashboard/tabs/ArtProductRequest";
 import ArtProductSubmitForm from "@/components/artCollective/ArtProductSubmitForm";
@@ -10,6 +11,15 @@ const PRODUCT_ERROR_MESSAGES: Record<string, string> = {
   "invalid-price": "Enter a valid price for each product you're submitting.",
   empty: "Add at least one product before submitting.",
   server: "Something went wrong submitting your products — try again.",
+  // From the wizard. Each one means the browser let something through
+  // that the server re-checked and did not agree with, so they are
+  // written as "start again here" rather than as a field to fix: the
+  // wizard itself says which field, in place, while you are in it.
+  "wizard-type": "That product type wasn't recognised — pick one again on step 2.",
+  "wizard-channels": "Choose retail, online, or both.",
+  "wizard-invalid": "Something in that submission didn't come through — try the wizard again.",
+  "wizard-checks": "Some of the checks on the last screen weren't passing — open the wizard and have another look.",
+  "wizard-photos": "None of your photos made it to storage, so nothing was submitted. Try again, or email info@wearewhoa.com.",
 };
 
 const STATUS_LABEL: Record<ArtProduct["status"], string> = {
@@ -37,6 +47,7 @@ export default function ProductPipeline({
   submitted,
   error,
   photoError,
+  wizardHref,
 }: {
   code: string;
   products: ArtProduct[];
@@ -46,6 +57,13 @@ export default function ProductPipeline({
   error?: string;
   /** A photo didn't make it to storage, even though the rest saved. */
   photoError?: boolean;
+  /**
+   * Where the guided wizard lives, for the tabs that have one.
+   *
+   * Optional so only ART gets the button: music and vendor still submit
+   * through the five-product form below and are untouched by it.
+   */
+  wizardHref?: string;
 }) {
   const errorMessage = error
     ? (PRODUCT_ERROR_MESSAGES[error] ?? PRODUCT_ERROR_MESSAGES.server)
@@ -53,6 +71,24 @@ export default function ProductPipeline({
 
   return (
     <div className="flex flex-col gap-6">
+      {wizardHref && (
+        <div className="card-surface flex flex-wrap items-center justify-between gap-4 rounded-xl p-6">
+          <div>
+            <h3 className="font-semibold">Add a product</h3>
+            <p className="mt-1 text-sm text-muted">
+              The guided version: it only asks what applies to what you are listing, shows you the
+              buyer&apos;s view before you send it, and takes about five minutes.
+            </p>
+          </div>
+          <Link
+            href={wizardHref}
+            className="btn-flame shrink-0 rounded-full px-6 py-2.5 text-xs font-bold tracking-wide uppercase"
+          >
+            Add product
+          </Link>
+        </div>
+      )}
+
       <div className="card-surface rounded-xl p-6">
         <h3 className="font-semibold">Submit products</h3>
         <p className="mt-1 text-sm text-muted">{blurb}</p>
@@ -110,7 +146,7 @@ export default function ProductPipeline({
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase ${
                       product.status === "approved"
-                        ? "bg-tier-icon text-background"
+                        ? "bg-tier-icon text-foreground"
                         : product.status === "pending"
                           ? "bg-flame-2/15 text-flame-ink"
                           : "border border-border-strong text-muted"
