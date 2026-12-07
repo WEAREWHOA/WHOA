@@ -17,7 +17,10 @@ type Verdict = ScanResult & { at: number };
 
 function verdictStyle(status: ScanResult["status"]): { box: string; heading: string } {
   if (status === "admitted") {
-    return { box: "border-tier-icon bg-tier-icon/15 text-tier-icon", heading: "LET THEM IN" };
+    // Yellow for the border and the wash, --ok-ink for the words, the
+    // same split the refusals make with flame. "LET THEM IN" in the
+    // brand yellow is 1.3:1 on cream, which is not a door sign.
+    return { box: "border-tier-icon bg-tier-icon/15 text-ok-ink", heading: "LET THEM IN" };
   }
   if (status === "already-used") {
     return { box: "border-flame-1 bg-flame-1/15 text-flame-ink", heading: "REFUSED — ALREADY USED" };

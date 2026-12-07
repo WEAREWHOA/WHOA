@@ -282,6 +282,7 @@ export default function ArtTab({
       <ProductPipeline
         code={code}
         products={products}
+        wizardHref="/portal/art/new"
         blurb="Submit up to 5 at once. Each one goes to WHOA for review before it shows in the shop."
         submitted={productSubmitted}
         error={productError}

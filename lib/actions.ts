@@ -36,12 +36,16 @@ import {
   requestArtProductChange,
   saveArtProfile,
   submitArtProducts,
+  submitWizardProduct,
   uploadArtPhoto,
   type ArtLink,
   type ArtProductChanges,
   type ArtSizeStock,
   type SubmitArtProductInput,
 } from "./artCollective";
+import { requestConsignment } from "./artConsignment";
+import { runArtProductChecks } from "./artProductChecks";
+import { artProductType } from "./artProductTypes";
 import {
   canUploadKind,
   deleteMedia,
@@ -561,6 +565,14 @@ export async function saveArtProfileAction(formData: FormData) {
 const MAX_ART_PRODUCTS_PER_SUBMISSION = 5;
 const MAX_PHOTOS_PER_PRODUCT = 5;
 
+/**
+ * More than the old form allows, because the wizard asks for at least
+ * three and a 4:5 crop at 420KB each (lib/imageCrop.ts) means eight
+ * still clear the 4.5MB Server Action body with room for the rest of
+ * the form.
+ */
+const MAX_WIZARD_PHOTOS = 8;
+
 // Backs the ART tab's "Submit products" form — up to 5 products in one
 // batch (see lib/artCollective.ts's submitArtProducts), each with its own
 // photos uploaded to Storage, plus the required online-only vs.
@@ -672,6 +684,200 @@ export async function submitArtProductsAction(formData: FormData) {
   }
 
   redirect(portalPath(submitTab, `artProductSubmitted=1${photoFailed ? "&artPhotoError=1" : ""}`));
+}
+
+/**
+ * One product from the ART wizard.
+ *
+ * Alongside submitArtProductsAction rather than replacing it: the five
+ * product form still backs the music and vendor tabs, and nothing about
+ * it is broken.
+ *
+ * EVERYTHING THE WIZARD CHECKED IS CHECKED AGAIN HERE. Not because the
+ * artist is suspected of anything, but because the browser is not where
+ * the rules live: the checks run client-side so somebody sees them
+ * while typing, and they run here so they are true. The two agree
+ * because they are the same function (lib/artProductChecks.ts) reading
+ * the same type table (lib/artProductTypes.ts), rather than two lists
+ * that have to be kept in step by hand.
+ *
+ * The photos arrive already cropped and compressed. See lib/imageCrop.ts
+ * for why that cannot happen on this side.
+ */
+export async function submitArtProductWizardAction(formData: FormData) {
+  const code = String(formData.get("code") || "").trim();
+  const sessionCode = await getSessionAmbassadorCode();
+  if (!sessionCode || sessionCode.toUpperCase() !== code.toUpperCase()) {
+    redirect("/login");
+  }
+
+  const account = await getByCode(code);
+  if (!account || !canSubmitProducts(account.permissions)) redirect("/portal");
+
+  const bad = (reason: string) => redirect(portalPath("art", `artProductError=${reason}`));
+
+  const type = artProductType(String(formData.get("productType") || ""));
+  if (!type) bad("wizard-type");
+
+  const name = String(formData.get("name") || "").trim();
+  const story = String(formData.get("story") || "").trim();
+  const materials = String(formData.get("materials") || "").trim();
+  const care = String(formData.get("care") || "").trim();
+  const oneOfOne = formData.get("oneOfOne") === "1";
+  const sellsOnline = formData.get("sellsOnline") === "1";
+  const sellsRetail = formData.get("sellsRetail") === "1";
+  if (!sellsOnline && !sellsRetail) bad("wizard-channels");
+
+  // Parsed defensively: these are strings off a form, and a variants
+  // array that is not an array would otherwise reach the checks as one.
+  let variants: { label: string; priceCents: number; quantity: number }[] = [];
+  let typeFields: Record<string, string> = {};
+  try {
+    const rawVariants: unknown = JSON.parse(String(formData.get("variants") || "[]"));
+    const rawFields: unknown = JSON.parse(String(formData.get("typeFields") || "{}"));
+    if (!Array.isArray(rawVariants)) throw new Error("variants");
+    variants = rawVariants.map((v) => {
+      const row = v as { label?: unknown; priceCents?: unknown; quantity?: unknown };
+      return {
+        label: String(row.label ?? "").trim().slice(0, 40),
+        priceCents: Math.round(Number(row.priceCents) || 0),
+        quantity: Math.trunc(Number(row.quantity) || 0),
+      };
+    });
+    if (rawFields && typeof rawFields === "object" && !Array.isArray(rawFields)) {
+      typeFields = Object.fromEntries(
+        Object.entries(rawFields as Record<string, unknown>).map(([k, v]) => [k, String(v ?? "").slice(0, 200)]),
+      );
+    }
+  } catch {
+    bad("wizard-invalid");
+  }
+
+  const photos = formData
+    .getAll("photos")
+    .filter((f): f is File => f instanceof File && f.size > 0)
+    .slice(0, MAX_WIZARD_PHOTOS);
+
+  const weightGrams = intOrNull(formData.get("weightGrams"));
+  const pkgL = intOrNull(formData.get("pkgL"));
+  const pkgW = intOrNull(formData.get("pkgW"));
+  const pkgH = intOrNull(formData.get("pkgH"));
+  const packageCm = pkgL && pkgW && pkgH ? { l: pkgL, w: pkgW, h: pkgH } : null;
+
+  // The photo count is what the checks judge, and it is the count of
+  // files that actually arrived here, not what the browser said it sent.
+  // Resolution is not re-checked: the originals were cropped away in the
+  // browser, so this side has no way to see them, and a shrunken file is
+  // not evidence either way. The wizard refuses anything under the
+  // minimum at the point it can still tell.
+  const failures = runArtProductChecks({
+    name,
+    productType: type?.id,
+    story,
+    materials,
+    photoCount: photos.length,
+    variants,
+    typeFields,
+    oneOfOne,
+    sellsOnline,
+    sellsRetail,
+    weightGrams,
+    packageCm,
+    processingDays: intOrNull(formData.get("processingDays")),
+  }).filter((c) => c.level === "fail");
+
+  if (failures.length > 0) {
+    console.error("Wizard submission failed server-side checks:", failures.map((f) => f.id));
+    bad("wizard-checks");
+  }
+
+  let photoFailed = false;
+  const photoUrls: string[] = [];
+  for (const file of photos) {
+    try {
+      photoUrls.push(await uploadArtPhoto("products", code, file));
+    } catch (err) {
+      console.error("Failed to upload a wizard photo:", err);
+      photoFailed = true;
+    }
+  }
+  // Submitting with nothing to show would put a listing in the queue
+  // that no reviewer can judge, so this one is worth stopping for.
+  if (photoUrls.length === 0) bad("wizard-photos");
+
+  try {
+    const product = await submitWizardProduct(
+      {
+        ambassadorCode: code,
+        name,
+        description: story,
+        // The "from" price. submitWizardProduct recomputes it from the
+        // variants; this is the fallback for a product with none.
+        priceCents: variants.length > 0 ? Math.min(...variants.map((v) => v.priceCents)) : 0,
+        photoUrls,
+        alsoRetailEvents: sellsRetail,
+      },
+      {
+        productType: type!.id,
+        story,
+        materials,
+        care,
+        oneOfOne,
+        variants,
+        typeFields,
+        weightGrams,
+        packageCm,
+        processingDays: intOrNull(formData.get("processingDays")),
+        fragile: formData.get("fragile") === "1",
+        sellsOnline,
+        sellsRetail,
+        promosOptIn: formData.get("promosOptIn") === "1",
+      },
+    );
+
+    // A drop-off request, which is NOT a stock movement. See
+    // lib/artConsignment.ts. Best-effort on purpose: a failed request
+    // should not throw away a submission that is already safely stored,
+    // and staff can arrange a handover by other means.
+    if (formData.get("requestConsignment") === "1") {
+      try {
+        await requestConsignment({
+          productId: product.id,
+          ambassadorCode: code,
+          units: variants.reduce((sum, v) => sum + v.quantity, 0) || null,
+          note: String(formData.get("consignmentNote") || "").trim() || null,
+        });
+      } catch (consignErr) {
+        console.error("requestConsignment failed:", consignErr);
+      }
+    }
+
+    const profile = await getArtProfile(code);
+    try {
+      await sendArtProductSubmissionNotification({
+        artistName: profile?.artistName ?? account.name,
+        email: account.email,
+        productName: product.name,
+        priceCents: product.priceCents,
+        alsoRetailEvents: product.alsoRetailEvents,
+        productId: product.id,
+      });
+    } catch (emailErr) {
+      console.error("sendArtProductSubmissionNotification failed:", emailErr);
+    }
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("submitArtProductWizardAction failed:", err);
+    redirect(portalPath("art", "artProductError=server"));
+  }
+
+  redirect(portalPath("art", `artProductSubmitted=1${photoFailed ? "&artPhotoError=1" : ""}`));
+}
+
+/** A positive whole number from a form field, or nothing. */
+function intOrNull(value: FormDataEntryValue | null): number | null {
+  const n = Number.parseInt(String(value ?? ""), 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 // --- Account media library -------------------------------------------------

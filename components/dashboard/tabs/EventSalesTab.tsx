@@ -41,7 +41,7 @@ function EventSignupRow({
           <span
             className={`rounded-full px-4 py-2 text-xs font-semibold tracking-wide uppercase ${
               signup.status === "approved"
-                ? "bg-tier-icon text-background"
+                ? "bg-tier-icon text-foreground"
                 : signup.status === "declined"
                   ? "border border-border-strong text-muted"
                   : "bg-flame-2/15 text-flame-ink"

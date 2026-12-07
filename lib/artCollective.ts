@@ -192,12 +192,43 @@ export interface ArtProductChanges {
   details?: string;
 }
 
+/**
+ * One thing that can be bought: this product, this option, this price.
+ *
+ * Supersedes sizeStock without replacing it. sizeStock is a quantity
+ * per apparel size at ONE price for the whole product, which is right
+ * for a size run of tees and wrong for a print sold in three sizes at
+ * three prices. A row written by the old five-product form has an
+ * empty `variants` and is still described by sizeStock; a row from the
+ * wizard has variants and leaves sizeStock empty.
+ */
+export interface ArtVariant {
+  /** What the buyer picks: "M", "A3", "One size". */
+  label: string;
+  priceCents: number;
+  quantity: number;
+  /** AC-VIVID-0042-M. Minted server-side at submission. */
+  sku: string;
+}
+
+/** A packed box, in centimetres. */
+export interface ArtPackage {
+  l: number;
+  w: number;
+  h: number;
+}
+
 export interface ArtProduct {
   id: string;
   batchId: string;
   ambassadorCode: string;
   name: string;
   description: string | null;
+  /**
+   * The "from" price: the cheapest variant, or the single price on a
+   * row from the old form. Every existing reader of this keeps showing
+   * a true number without knowing about variants.
+   */
   priceCents: number;
   size: string | null;
   /** Per-size quantities; empty when the product has no size breakdown. */
@@ -209,6 +240,25 @@ export interface ArtProduct {
   squareCatalogObjectId: string | null;
   createdAt: string;
   reviewedAt: string | null;
+
+  // --- From the wizard. Null or empty on everything the old form
+  // --- wrote, and on every music and vendor submission. See
+  // --- 0063_art_product_wizard.sql.
+  productType: string | null;
+  story: string | null;
+  materials: string | null;
+  care: string | null;
+  oneOfOne: boolean;
+  variants: ArtVariant[];
+  typeFields: Record<string, string | number | null>;
+  weightGrams: number | null;
+  packageCm: ArtPackage | null;
+  processingDays: number | null;
+  fragile: boolean;
+  sellsOnline: boolean;
+  sellsRetail: boolean;
+  promosOptIn: boolean;
+  skuSeq: number | null;
   /** An open request from the artist, waiting on staff. Null if none. */
   pendingAction: ArtProductAction | null;
   pendingChanges: ArtProductChanges | null;
@@ -236,6 +286,21 @@ interface ArtProductRow {
   pending_changes: ArtProductChanges | null;
   pending_note: string | null;
   pending_requested_at: string | null;
+  product_type: string | null;
+  story: string | null;
+  materials: string | null;
+  care: string | null;
+  one_of_one: boolean | null;
+  variants: ArtVariant[] | null;
+  type_fields: Record<string, string | number | null> | null;
+  weight_grams: number | null;
+  package_cm: ArtPackage | null;
+  processing_days: number | null;
+  fragile: boolean | null;
+  sells_online: boolean | null;
+  sells_retail: boolean | null;
+  promos_opt_in: boolean | null;
+  sku_seq: number | null;
 }
 
 function mapProduct(row: ArtProductRow): ArtProduct {
@@ -259,6 +324,25 @@ function mapProduct(row: ArtProductRow): ArtProduct {
     pendingChanges: row.pending_changes ?? null,
     pendingNote: row.pending_note ?? null,
     pendingRequestedAt: row.pending_requested_at ?? null,
+    // Defaulted rather than left null, so callers never have to ask
+    // whether a row came from the wizard before they can read it.
+    productType: row.product_type ?? null,
+    story: row.story ?? null,
+    materials: row.materials ?? null,
+    care: row.care ?? null,
+    oneOfOne: row.one_of_one ?? false,
+    variants: Array.isArray(row.variants) ? row.variants : [],
+    typeFields: row.type_fields ?? {},
+    weightGrams: row.weight_grams ?? null,
+    packageCm: row.package_cm ?? null,
+    processingDays: row.processing_days ?? null,
+    fragile: row.fragile ?? false,
+    // True by default: every approved product has always gone to the
+    // online store, so that is what a row predating the column means.
+    sellsOnline: row.sells_online ?? true,
+    sellsRetail: row.sells_retail ?? row.also_retail_events ?? false,
+    promosOptIn: row.promos_opt_in ?? false,
+    skuSeq: row.sku_seq ?? null,
   };
 }
 
@@ -272,6 +356,166 @@ export interface SubmitArtProductInput {
   details?: string;
   photoUrls: string[];
   alsoRetailEvents: boolean;
+}
+
+/**
+ * The wizard's half of a submission: everything the old form never
+ * asked for. Kept as its own type rather than widening
+ * SubmitArtProductInput, so the five-product form cannot accidentally
+ * acquire a half-filled version of it.
+ */
+export interface SubmitArtWizardExtras {
+  productType: string;
+  story: string;
+  materials: string;
+  care?: string;
+  oneOfOne: boolean;
+  /** Without SKUs: those are minted here, where the sequence lives. */
+  variants: { label: string; priceCents: number; quantity: number }[];
+  typeFields: Record<string, string | number | null>;
+  weightGrams?: number | null;
+  packageCm?: ArtPackage | null;
+  processingDays?: number | null;
+  fragile: boolean;
+  sellsOnline: boolean;
+  sellsRetail: boolean;
+  promosOptIn: boolean;
+}
+
+/** "Large / 18x24in" -> "LARGE18X24IN", trimmed to something a label can hold. */
+function skuPart(label: string): string {
+  const cleaned = label
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+  return cleaned.slice(0, 8) || "STD";
+}
+
+/**
+ * AC-VIVID-0042-M.
+ *
+ * AC for Art Collective, then the artist's own code, then their
+ * forty-second product, then which one of it. Readable by a person
+ * reading a packing slip, and unique without a lookup.
+ */
+export function buildSku(code: string, seq: number, variantLabel: string): string {
+  return `AC-${skuPart(code)}-${String(seq).padStart(4, "0")}-${skuPart(variantLabel)}`;
+}
+
+/**
+ * The next product number for this artist.
+ *
+ * Counts what they already have rather than keeping a counter column,
+ * because the count is the number: product forty-two is their
+ * forty-second. Read-then-write is only safe because one artist
+ * submitting two products in the same second is not a thing that
+ * happens, and the worst case is two products sharing a number, which
+ * is cosmetic — the SKU is not a key here or in Square.
+ */
+async function nextSkuSeq(code: string): Promise<number> {
+  const { count, error } = await getSupabase()
+    .from("art_products")
+    .select("id", { count: "exact", head: true })
+    .eq("ambassador_code", code.trim().toUpperCase());
+  if (error) throw new Error(`Failed to number the product: ${error.message}`);
+  return (count ?? 0) + 1;
+}
+
+/**
+ * One product from the wizard.
+ *
+ * Its own insert rather than a branch inside submitArtProducts: that
+ * one takes an array because the old form submits up to five at once,
+ * and the wizard is deliberately one product done properly. They share
+ * the table, the queue and the review screen, which is what matters.
+ */
+export async function submitWizardProduct(
+  base: SubmitArtProductInput,
+  extras: SubmitArtWizardExtras,
+): Promise<ArtProduct> {
+  const code = base.ambassadorCode.trim().toUpperCase();
+  const seq = await nextSkuSeq(code);
+  const variants: ArtVariant[] = extras.variants.map((v) => ({
+    label: v.label,
+    priceCents: v.priceCents,
+    quantity: v.quantity,
+    sku: buildSku(code, seq, v.label),
+  }));
+
+  // The "from" price, so every existing reader of price_cents keeps
+  // showing a true number. See the comment on ArtProduct.priceCents.
+  const priceCents = variants.length > 0 ? Math.min(...variants.map((v) => v.priceCents)) : base.priceCents;
+
+  const row = {
+    batch_id: randomUUID(),
+    ambassador_code: code,
+    name: base.name,
+    description: base.description || null,
+    price_cents: priceCents,
+    size: base.size || null,
+    // Left empty on purpose: variants describe this product, and
+    // filling both would give two answers to "how many are there".
+    size_stock: {},
+    details: base.details || null,
+    photo_urls: base.photoUrls,
+    also_retail_events: extras.sellsRetail,
+    product_type: extras.productType,
+    story: extras.story,
+    materials: extras.materials,
+    care: extras.care || null,
+    one_of_one: extras.oneOfOne,
+    variants,
+    type_fields: extras.typeFields,
+    weight_grams: extras.weightGrams ?? null,
+    package_cm: extras.packageCm ?? null,
+    processing_days: extras.processingDays ?? null,
+    fragile: extras.fragile,
+    sells_online: extras.sellsOnline,
+    sells_retail: extras.sellsRetail,
+    promos_opt_in: extras.promosOptIn,
+    sku_seq: seq,
+  };
+
+  const { data, error } = await getSupabase().from("art_products").insert(row).select("*").single();
+  if (error) throw new Error(`Failed to submit product: ${error.message}`);
+  return mapProduct(data as ArtProductRow);
+}
+
+/**
+ * The art product behind a live Square item, if there is one.
+ *
+ * The join is exact and needs no SKU matching: square_catalog_object_id
+ * is written when the product is approved and pushed, and Product.id
+ * from lib/catalog.ts IS that Square id. Used by the product page to
+ * show the story, the materials and the rest, which Square has nowhere
+ * to keep.
+ *
+ * Returns undefined for every product that is not a collective piece,
+ * which is most of the catalogue, so the page is unchanged for them.
+ */
+export async function getArtProductByCatalogId(
+  squareCatalogObjectId: string,
+): Promise<ArtProduct | undefined> {
+  const { data, error } = await getSupabase()
+    .from("art_products")
+    .select("*")
+    .eq("square_catalog_object_id", squareCatalogObjectId)
+    .eq("status", "approved")
+    .maybeSingle();
+  if (error) throw new Error(`Failed to load the artist's details: ${error.message}`);
+  return data ? mapProduct(data as ArtProductRow) : undefined;
+}
+
+/** Live titles for this artist, for the duplicate check at review. */
+export async function getLiveTitlesForAccount(code: string): Promise<string[]> {
+  const { data, error } = await getSupabase()
+    .from("art_products")
+    .select("name")
+    .eq("ambassador_code", code.trim().toUpperCase())
+    .eq("status", "approved");
+  if (error) return [];
+  return (data ?? []).map((r) => (r as { name: string }).name);
 }
 
 // Inserts up to 5 products from one ART tab submission as a single batch
@@ -454,6 +698,67 @@ function buildSquareItemName(product: ArtProduct, artistName: string): string {
   return `${product.name} - ${artistName}`;
 }
 
+export interface SquareVariationLine {
+  label: string;
+  priceCents: number;
+  quantity: number;
+  sku?: string;
+}
+
+/**
+ * What Square should be told this product comes in.
+ *
+ * Two shapes, because two forms write these rows. A wizard product
+ * carries `variants`, each with its own price, quantity and SKU. A
+ * product from the old five-product form carries none, and is described
+ * by its size run at one price, exactly as before: that branch is the
+ * behaviour this has always had, and the music and vendor tabs still
+ * depend on it.
+ *
+ * Pulled out of pushArtProductToSquare so it can be checked against a
+ * made-up product without a Square account. It is the part of the push
+ * worth checking: the rest is four API calls in a row.
+ *
+ * `tracksStock` is here rather than at the call site because Square
+ * only decrements stock for variations that track it, and an untracked
+ * one shows as "unlimited" in the shop, so it has to be on wherever we
+ * actually know a count — which is a fact about these lines.
+ */
+export function squareVariationLines(product: {
+  variants: ArtVariant[];
+  sizeStock?: ArtSizeStock | null;
+  size?: string | null;
+  priceCents: number;
+}): { lines: SquareVariationLine[]; tracksStock: boolean } {
+  if (product.variants.length > 0) {
+    const lines = product.variants.map((v) => ({
+      label: v.label,
+      priceCents: v.priceCents,
+      quantity: v.quantity,
+      sku: v.sku,
+    }));
+    return { lines, tracksStock: lines.some((l) => l.quantity > 0) };
+  }
+
+  // One Square variation per size the artist actually stocks, which is
+  // how Square models this and why a size run is one item with
+  // variations rather than one item per size. A product with no size
+  // breakdown keeps the single variation it always had, named by the
+  // free-text size.
+  const stockedSizes = ART_SIZES.filter((size) => (product.sizeStock?.[size] ?? 0) > 0);
+  const hasSizeRun = stockedSizes.length > 0;
+  const labels: string[] = hasSizeRun ? [...stockedSizes] : [product.size || "Default"];
+
+  return {
+    lines: labels.map((label) => ({
+      label,
+      priceCents: product.priceCents,
+      quantity: hasSizeRun ? (product.sizeStock?.[label as ArtSize] ?? 0) : 0,
+    })),
+    tracksStock: hasSizeRun,
+  };
+}
+
 // Creates the real Square Catalog item + variation for an approved
 // product, uploading its photos to Square directly (Square needs image
 // bytes, not a hosted URL, so this re-fetches each Storage copy once) and
@@ -477,13 +782,7 @@ async function pushArtProductToSquare(product: ArtProduct, artistName: string): 
   const artCollectiveCategoryId = await getOrCreateArtCollectiveCategoryId();
   const artistCategoryId = await getOrCreateArtistCategoryId(artistName, artCollectiveCategoryId);
 
-  // One Square variation per size the artist actually stocks — which is how
-  // Square models this, and why a size run is one item with variations
-  // rather than one item per size. A product with no size breakdown keeps
-  // the single variation it always had, named by the free-text size.
-  const stockedSizes = ART_SIZES.filter((size) => (product.sizeStock?.[size] ?? 0) > 0);
-  const hasSizeRun = stockedSizes.length > 0;
-  const variationSizes: string[] = hasSizeRun ? [...stockedSizes] : [product.size || "Default"];
+  const { lines, tracksStock } = squareVariationLines(product);
 
   const upsertResponse = await square.catalog.object.upsert({
     idempotencyKey,
@@ -497,18 +796,23 @@ async function pushArtProductToSquare(product: ArtProduct, artistName: string): 
         channels: onlineChannelId ? [onlineChannelId] : undefined,
         categories: [{ id: artCollectiveCategoryId }, { id: artistCategoryId }],
         reportingCategory: { id: artistCategoryId },
-        variations: variationSizes.map((size) => ({
+        variations: lines.map((line) => ({
           type: "ITEM_VARIATION" as const,
-          id: `#${idempotencyKey}-variation-${size.replace(/[^A-Za-z0-9]/g, "") || "default"}`,
+          id: `#${idempotencyKey}-variation-${line.label.replace(/[^A-Za-z0-9]/g, "") || "default"}`,
           presentAtAllLocations: true,
           itemVariationData: {
-            name: size,
+            name: line.label,
             pricingType: "FIXED_PRICING" as const,
-            priceMoney: { amount: BigInt(product.priceCents), currency: "USD" },
-            // Square only decrements stock for variations that track it,
-            // and an untracked variation shows as "unlimited" in the shop —
-            // so this has to be on for a size run to sell out properly.
-            trackInventory: hasSizeRun,
+            // Per variant, not per product: a print sold in three sizes
+            // is three prices, which the old single-price model could
+            // not say.
+            priceMoney: { amount: BigInt(line.priceCents), currency: "USD" },
+            // The name everyone else knows it by. Square holds it, and
+            // 0055_variation_sku.sql mirrors it back into our own
+            // inventory, so a packing slip and a stock line can be
+            // matched up without reading product names and guessing.
+            sku: line.sku,
+            trackInventory: tracksStock,
           },
         })),
       },
@@ -521,16 +825,22 @@ async function pushArtProductToSquare(product: ArtProduct, artistName: string): 
   // Stock counts, once the variations exist and have real ids. Matched back
   // to sizes by variation name rather than by array position, because the
   // order Square returns them in isn't promised to be the order we sent.
-  if (hasSizeRun) {
+  if (tracksStock) {
     const created =
       upsertResponse.catalogObject?.type === "ITEM"
         ? (upsertResponse.catalogObject.itemData?.variations ?? [])
         : [];
 
+    // Matched back by variation NAME rather than by position, because
+    // the order Square returns them in is not promised to be the order
+    // we sent. The names are the labels we just set, so one lookup
+    // serves both the variant and the size-run shape.
+    const quantityByLabel = new Map(lines.map((l) => [l.label, l.quantity]));
+
     const changes = created.flatMap((variation) => {
       if (variation.type !== "ITEM_VARIATION" || !variation.id) return [];
-      const size = variation.itemVariationData?.name as ArtSize | undefined;
-      const quantity = size ? (product.sizeStock?.[size] ?? 0) : 0;
+      const label = variation.itemVariationData?.name;
+      const quantity = label ? (quantityByLabel.get(label) ?? 0) : 0;
       if (quantity <= 0) return [];
 
       return [

@@ -91,6 +91,16 @@
   --tier-rising: #ff7a00;
   --tier-icon: #ffd23f;
 
+  /* "This is fine", as type.
+
+     The same problem --flame-ink solves, for the other signal colour.
+     --tier-icon is the yellow the site says yes with, and as a fill it
+     is right; as a tick or a word on cream it is 1.3:1, which is not
+     dim, it is absent. So the affirmative gets its own value: a green
+     at 6:1 on paper, used only where the meaning is carried by text
+     rather than by a shape. */
+  --ok-ink: #27682f;
+
   --font-display: var(--font-bebas);
   --font-body: var(--font-inter);
   --font-mono: var(--font-geist-mono);
@@ -120,6 +130,7 @@
   --color-flame-2: var(--flame-2);
   --color-flame-3: var(--flame-3);
   --color-flame-ink: var(--flame-ink);
+  --color-ok-ink: var(--ok-ink);
 
   --color-rose-1: var(--rose-1);
   --color-rose-2: var(--rose-2);

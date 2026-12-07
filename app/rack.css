@@ -55,7 +55,15 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--rk-wall-top);
+  /* The colour the WALL ENDS ON, not the one it starts on.
+     This is only ever seen in a strip the wall does not reach, and
+     the wall is painted on .rk-room, which sits at the top of this
+     box: so any strip of it is always BELOW the wall, where the
+     wall has already faded to --rk-wall-bottom. Painting it
+     --rk-wall-top instead put a band of near-white under a band of
+     cream, with a hard edge between them, which is what this
+     section was reported as. */
+  background: var(--rk-wall-bottom);
   color: var(--rk-ink);
   overflow-x: hidden;
   border-bottom: 1px solid var(--rk-line);
@@ -102,6 +110,14 @@
   --rk-open-w: clamp(190px, 33vh, 300px);
 
   position: relative;
+  /* Takes whatever height the band has left, so the wall it carries
+     covers the band to the bottom edge. Normally there is nothing
+     left to take and this does nothing: the band is as tall as the
+     heading plus this room and no taller. It earns its keep only
+     when something gives the band extra height, where without it
+     the wall stops early and the band's own background shows
+     through underneath as a flat strip. */
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;

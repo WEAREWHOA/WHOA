@@ -1,0 +1,242 @@
+/**
+ * The listing as it is being built, and the rules that read it.
+ *
+ * Pure: no React, no DOM, no network. The wizard holds one of these in
+ * state and every step edits part of it; the same shape is what gets
+ * turned into a FormData at the end. Keeping it out of the component
+ * means the step logic — which step is complete, what the variants
+ * should be for this type, what the checks see — can be exercised
+ * without rendering anything.
+ */
+
+import type { Check } from "@/lib/artProductChecks";
+import { runArtProductChecks } from "@/lib/artProductChecks";
+import {
+  MIN_PHOTOS,
+  STORY_MAX,
+  STORY_MIN,
+  artProductType,
+  requiredFieldsFor,
+  type ArtProductTypeId,
+} from "@/lib/artProductTypes";
+
+export interface DraftVariant {
+  /** Stable across re-renders so React keys and edits do not jump. */
+  key: string;
+  label: string;
+  /** As typed, in dollars. Parsed late so "12." while typing is not an error. */
+  price: string;
+  quantity: string;
+}
+
+export interface DraftPhoto {
+  key: string;
+  file: File;
+  previewUrl: string;
+  sourceLongEdge: number;
+  bytes: number;
+  /** Exactly one photo is the clean product shot: the first, always. */
+  /** At least one should show the piece in use or to scale. */
+  showsScale: boolean;
+}
+
+export interface Draft {
+  sellsOnline: boolean;
+  sellsRetail: boolean;
+  type: ArtProductTypeId | null;
+  photos: DraftPhoto[];
+  name: string;
+  story: string;
+  materials: string;
+  care: string;
+  oneOfOne: boolean;
+  variants: DraftVariant[];
+  typeFields: Record<string, string>;
+  weightGrams: string;
+  pkgL: string;
+  pkgW: string;
+  pkgH: string;
+  processingDays: string;
+  fragile: boolean;
+  /** Ships from the artist, and/or asks to leave stock at the shop. */
+  shipsFromArtist: boolean;
+  requestConsignment: boolean;
+  consignmentNote: string;
+  promosOptIn: boolean;
+}
+
+export function emptyDraft(): Draft {
+  return {
+    sellsOnline: false,
+    sellsRetail: false,
+    type: null,
+    photos: [],
+    name: "",
+    story: "",
+    materials: "",
+    care: "",
+    oneOfOne: false,
+    variants: [],
+    typeFields: {},
+    weightGrams: "",
+    pkgL: "",
+    pkgW: "",
+    pkgH: "",
+    processingDays: "3",
+    fragile: false,
+    shipsFromArtist: true,
+    requestConsignment: false,
+    consignmentNote: "",
+    promosOptIn: false,
+  };
+}
+
+let seq = 0;
+export function newKey(): string {
+  seq += 1;
+  return `k${seq}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function dollarsToCents(value: string): number {
+  const n = Number.parseFloat(value);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.round(n * 100);
+}
+
+export function toInt(value: string): number {
+  const n = Number.parseInt(value, 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/**
+ * The variant rows a type starts with.
+ *
+ * A size run opens with the common sizes so an apparel listing is a few
+ * quantities rather than six rounds of "add a row". A one-off opens
+ * with a single unnamed line, because asking a painter to name the
+ * variant of their painting is a question about nothing.
+ */
+export function startingVariants(typeId: ArtProductTypeId | null, oneOfOne: boolean): DraftVariant[] {
+  const type = artProductType(typeId);
+  if (!type) return [];
+  if (type.variantMode === "sizes" && type.sizeOptions) {
+    return type.sizeOptions.slice(0, 5).map((label) => ({
+      key: newKey(),
+      label,
+      price: "",
+      quantity: "",
+    }));
+  }
+  return [{ key: newKey(), label: "One size", price: "", quantity: oneOfOne ? "1" : "" }];
+}
+
+/** What the checks and the preview see. */
+export function draftToCheckable(draft: Draft, existingTitles: string[] = []) {
+  return {
+    name: draft.name,
+    productType: draft.type,
+    story: draft.story,
+    materials: draft.materials,
+    photoCount: draft.photos.length,
+    photoLongEdges: draft.photos.map((p) => p.sourceLongEdge),
+    variants: draft.variants
+      // A row the artist never filled in is not a variant they are
+      // selling, so it is not judged as one.
+      .filter((v) => v.label.trim() !== "" && (v.price !== "" || v.quantity !== ""))
+      .map((v) => ({
+        label: v.label.trim(),
+        priceCents: dollarsToCents(v.price),
+        quantity: toInt(v.quantity),
+      })),
+    typeFields: draft.typeFields,
+    oneOfOne: draft.oneOfOne,
+    sellsOnline: draft.sellsOnline,
+    sellsRetail: draft.sellsRetail,
+    weightGrams: toInt(draft.weightGrams),
+    packageCm:
+      toInt(draft.pkgL) && toInt(draft.pkgW) && toInt(draft.pkgH)
+        ? { l: toInt(draft.pkgL), w: toInt(draft.pkgW), h: toInt(draft.pkgH) }
+        : null,
+    processingDays: toInt(draft.processingDays),
+    existingTitles,
+  };
+}
+
+export function draftChecks(draft: Draft, existingTitles: string[] = []): Check[] {
+  return runArtProductChecks(draftToCheckable(draft, existingTitles));
+}
+
+/**
+ * Which steps are done.
+ *
+ * Used to let somebody jump back to a step they have finished, and to
+ * decide whether Next is available. Deliberately looser than the final
+ * checks: a step is "done" when it has what IT asked for, and the full
+ * list of what is still missing is shown once, on the preview, rather
+ * than nagging at every step.
+ */
+export const STEPS = [
+  "channels",
+  "type",
+  "photos",
+  "details",
+  "pricing",
+  "shipping",
+  "where",
+  "promos",
+  "preview",
+] as const;
+
+export type StepId = (typeof STEPS)[number];
+
+export const STEP_TITLES: Record<StepId, string> = {
+  channels: "Where it goes",
+  type: "What it is",
+  photos: "Photos",
+  details: "Details",
+  pricing: "Price and variants",
+  shipping: "Shipping",
+  where: "Where it sells",
+  promos: "Promos",
+  preview: "Preview",
+};
+
+export function stepComplete(draft: Draft, step: StepId): boolean {
+  switch (step) {
+    case "channels":
+      return draft.sellsOnline || draft.sellsRetail;
+    case "type":
+      return Boolean(draft.type);
+    case "photos":
+      return draft.photos.length >= MIN_PHOTOS;
+    case "details":
+      return (
+        draft.name.trim().length >= 3 &&
+        draft.story.trim().length >= STORY_MIN &&
+        draft.story.trim().length <= STORY_MAX &&
+        draft.materials.trim().length > 0 &&
+        requiredFieldsFor(draft.type).every((f) => (draft.typeFields[f.id] ?? "").trim() !== "")
+      );
+    case "pricing": {
+      const rows = draft.variants.filter((v) => v.label.trim() !== "");
+      return rows.length > 0 && rows.every((v) => dollarsToCents(v.price) > 0 && toInt(v.quantity) > 0);
+    }
+    case "shipping":
+      // Only a thing that posts needs a box. A retail-only piece is
+      // handed over by hand and has nothing to weigh.
+      if (!draft.sellsOnline) return true;
+      return toInt(draft.weightGrams) > 0 && toInt(draft.pkgL) > 0 && toInt(draft.pkgW) > 0 && toInt(draft.pkgH) > 0;
+    case "where":
+      return draft.shipsFromArtist || draft.requestConsignment;
+    case "promos":
+      // A yes/no with a default is always answered.
+      return true;
+    case "preview":
+      return true;
+  }
+}
+
+/** Steps that apply to this draft. Shipping drops out for retail-only. */
+export function activeSteps(draft: Draft): StepId[] {
+  return STEPS.filter((s) => !(s === "shipping" && !draft.sellsOnline));
+}

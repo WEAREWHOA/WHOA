@@ -23,7 +23,7 @@ export default function SsbdTab() {
             <span
               className={`mt-3 inline-block rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase ${
                 item.status === "Approved"
-                  ? "bg-tier-icon text-background"
+                  ? "bg-tier-icon text-foreground"
                   : "border border-border-strong text-muted"
               }`}
             >

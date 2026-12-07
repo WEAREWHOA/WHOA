@@ -1,5 +1,8 @@
+import ChecksList from "@/components/artCollective/ChecksList";
 import { formatCents } from "@/lib/money";
 import { ART_SIZES, totalSizeStock } from "@/lib/artCollective";
+import { checkableFromRow, runArtProductChecks } from "@/lib/artProductChecks";
+import { artProductType } from "@/lib/artProductTypes";
 import type { ArtProduct, PendingArtBatch } from "@/lib/artCollective";
 import {
   reviewArtBatchAction,
@@ -8,57 +11,145 @@ import {
 } from "@/app/art-admin/actions";
 
 function ProductRow({ product }: { product: PendingArtBatch["products"][number] }) {
+  // Only a wizard submission has the structured fields the checks read,
+  // and product_type is what the wizard always sets and the old form
+  // never does. Running them on a five-product-form row would report
+  // "no story, no materials" about a product that was never asked for
+  // either, so the row stays as it was for those.
+  const fromWizard = Boolean(product.productType);
+  const type = artProductType(product.productType);
+  const checks = fromWizard ? runArtProductChecks(checkableFromRow(product)) : [];
+
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3 last:border-0">
-      <div className="flex items-center gap-3">
-        {product.photoUrls[0] && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={product.photoUrls[0]} alt="" className="h-12 w-12 rounded-lg object-cover" />
-        )}
-        <div>
-          <p className="text-sm font-semibold">{product.name}</p>
-          <p className="text-xs text-muted">
-            {formatCents(product.priceCents)}
-            {product.size ? ` · ${product.size}` : ""} ·{" "}
-            {product.alsoRetailEvents ? "Retail + events" : "Online store only"}
-          </p>
-          {/* Approving a size run creates one Square variation per size and
-              sets its stock, so the counts are part of what's being
-              approved, not an afterthought. */}
-          {totalSizeStock(product.sizeStock) > 0 && (
-            <p className="mt-1 text-xs text-muted">
-              {ART_SIZES.filter((size) => (product.sizeStock[size] ?? 0) > 0)
-                .map((size) => `${size} ×${product.sizeStock[size]}`)
-                .join("  ·  ")}{" "}
-              ({totalSizeStock(product.sizeStock)} total)
-            </p>
+    <div className="border-b border-border py-3 last:border-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          {product.photoUrls[0] && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={product.photoUrls[0]} alt="" className="h-12 w-12 rounded-lg object-cover" />
           )}
+          <div>
+            <p className="text-sm font-semibold">
+              {product.name}
+              {product.oneOfOne && (
+                <span className="text-flame-ink ml-2 text-[0.65rem] font-bold tracking-wide uppercase">
+                  1 of 1
+                </span>
+              )}
+            </p>
+            <p className="text-xs text-muted">
+              {formatCents(product.priceCents)}
+              {product.variants.length > 1 ? " and up" : ""}
+              {type ? ` · ${type.label}` : product.size ? ` · ${product.size}` : ""} ·{" "}
+              {channelLabel(product)}
+            </p>
+            {/* Approving a size run creates one Square variation per size and
+                sets its stock, so the counts are part of what's being
+                approved, not an afterthought. */}
+            {totalSizeStock(product.sizeStock) > 0 && (
+              <p className="mt-1 text-xs text-muted">
+                {ART_SIZES.filter((size) => (product.sizeStock[size] ?? 0) > 0)
+                  .map((size) => `${size} ×${product.sizeStock[size]}`)
+                  .join("  ·  ")}{" "}
+                ({totalSizeStock(product.sizeStock)} total)
+              </p>
+            )}
+            {/* Same reasoning for variants: one Square variation per line,
+                each with its own price, SKU and stock. */}
+            {product.variants.length > 0 && (
+              <p className="mt-1 text-xs text-muted">
+                {product.variants
+                  .map((v) => `${v.label} ${formatCents(v.priceCents)} ×${v.quantity}`)
+                  .join("  ·  ")}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <form action={reviewArtProductAction}>
+            <input type="hidden" name="productId" value={product.id} />
+            <input type="hidden" name="decision" value="approved" />
+            <button
+              type="submit"
+              className="rounded-full bg-tier-icon px-4 py-2 text-xs font-semibold tracking-wide text-foreground uppercase"
+            >
+              Approve
+            </button>
+          </form>
+          <form action={reviewArtProductAction}>
+            <input type="hidden" name="productId" value={product.id} />
+            <input type="hidden" name="decision" value="declined" />
+            <button
+              type="submit"
+              className="rounded-full border border-border-strong px-4 py-2 text-xs font-semibold tracking-wide text-muted uppercase hover:text-foreground"
+            >
+              Decline
+            </button>
+          </form>
         </div>
       </div>
-      <div className="flex shrink-0 gap-2">
-        <form action={reviewArtProductAction}>
-          <input type="hidden" name="productId" value={product.id} />
-          <input type="hidden" name="decision" value="approved" />
-          <button
-            type="submit"
-            className="rounded-full bg-tier-icon px-4 py-2 text-xs font-semibold tracking-wide text-background uppercase"
-          >
-            Approve
-          </button>
-        </form>
-        <form action={reviewArtProductAction}>
-          <input type="hidden" name="productId" value={product.id} />
-          <input type="hidden" name="decision" value="declined" />
-          <button
-            type="submit"
-            className="rounded-full border border-border-strong px-4 py-2 text-xs font-semibold tracking-wide text-muted uppercase hover:text-foreground"
-          >
-            Decline
-          </button>
-        </form>
-      </div>
+
+      {fromWizard && (
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <ChecksList checks={checks} dense />
+          <dl className="space-y-1 text-xs">
+            {product.story && <Field label="Story" value={product.story} />}
+            {product.materials && <Field label="Materials" value={product.materials} />}
+            {product.care && <Field label="Care" value={product.care} />}
+            {type?.fields.map((f) => {
+              const value = product.typeFields?.[f.id];
+              if (value === undefined || value === null || String(value).trim() === "") return null;
+              return (
+                <Field
+                  key={f.id}
+                  label={f.label}
+                  value={`${value}${f.suffix ? ` ${f.suffix}` : ""}`}
+                />
+              );
+            })}
+            {product.sellsOnline && (
+              <Field
+                label="Parcel"
+                value={
+                  [
+                    product.weightGrams ? `${product.weightGrams}g` : null,
+                    product.packageCm
+                      ? `${product.packageCm.l}×${product.packageCm.w}×${product.packageCm.h}cm`
+                      : null,
+                    product.processingDays ? `${product.processingDays} day lead` : null,
+                    product.fragile ? "fragile" : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "Not given"
+                }
+              />
+            )}
+            <Field label="Promos" value={product.promosOptIn ? "Opted in" : "Full price only"} />
+            {product.variants[0]?.sku && <Field label="SKU" value={product.variants[0].sku} />}
+          </dl>
+        </div>
+      )}
     </div>
   );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex gap-2">
+      <dt className="shrink-0 text-muted">{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+/** What approving this will actually put where. */
+function channelLabel(product: { sellsOnline: boolean; sellsRetail: boolean; alsoRetailEvents: boolean }): string {
+  // sells_online predates nothing — every pre-wizard row is online, and
+  // mapProduct defaults it to true for exactly that reason.
+  const retail = product.sellsRetail || product.alsoRetailEvents;
+  if (product.sellsOnline && retail) return "Online + retail";
+  if (retail) return "Retail and events only";
+  return "Online store only";
 }
 
 function BatchCard({ batch }: { batch: PendingArtBatch }) {
@@ -76,7 +167,7 @@ function BatchCard({ batch }: { batch: PendingArtBatch }) {
               <input type="hidden" name="decision" value="approved" />
               <button
                 type="submit"
-                className="rounded-full bg-tier-icon px-4 py-2 text-xs font-semibold tracking-wide text-background uppercase"
+                className="rounded-full bg-tier-icon px-4 py-2 text-xs font-semibold tracking-wide text-foreground uppercase"
               >
                 Approve all {batch.products.length}
               </button>
@@ -136,7 +227,7 @@ function RequestCard({ product }: { product: ArtProduct & { artistName: string }
             <input type="hidden" name="decision" value="approved" />
             <button
               type="submit"
-              className="bg-tier-icon text-background rounded-full px-4 py-2 text-xs font-semibold tracking-wide uppercase"
+              className="bg-tier-icon text-foreground rounded-full px-4 py-2 text-xs font-semibold tracking-wide uppercase"
             >
               {isRemoval ? "Take it down" : "Apply changes"}
             </button>
