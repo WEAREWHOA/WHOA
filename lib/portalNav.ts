@@ -61,7 +61,16 @@ export function portalPath(tab: PortalTabId = "customer", query?: string): strin
   return query ? `${base}?${query}` : base;
 }
 
-/** Where a media upload of this kind should land afterwards. */
+/**
+ * Where a media upload of this kind should land afterwards.
+ *
+ * Every kind in MEDIA_KINDS needs a case here. Two were missing and
+ * fell through to Settings, which is how uploading an event flyer
+ * walked you out of the EVENTS ADMIN tab: the panel is rendered there,
+ * the upload worked, and the next thing on screen was a different tab.
+ * Only `profile` genuinely belongs in Settings, because that is where
+ * it is rendered.
+ */
 export function tabForMediaKind(kind: string): PortalTabId {
   switch (kind) {
     case "ambassador": return "ambassador";
@@ -69,6 +78,9 @@ export function tabForMediaKind(kind: string): PortalTabId {
     case "art": return "art";
     case "music": return "music";
     case "eventSales": return "event-sales";
+    case "event": return "events-admin";
+    case "blog": return "blog";
+    case "profile": return "settings";
     default: return "settings";
   }
 }

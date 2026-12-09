@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MUSICIANS } from "@/lib/musicians";
 import { handWrittenSlug } from "@/lib/musicRoster";
 import type { MusicianApplication } from "@/lib/musicianProfiles";
-import { UPLOAD_ACCEPT } from "@/lib/media";
+import { UPLOAD_ACCEPT } from "@/lib/mediaKinds";
 import {
   reviewMusicianAction,
   uploadMusicianPhotoAction,

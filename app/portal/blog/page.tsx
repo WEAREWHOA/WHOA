@@ -1,5 +1,5 @@
 import BlogTab from "@/components/dashboard/tabs/BlogTab";
-import MediaLibrary from "@/components/portal/MediaLibrary";
+import MediaManager from "@/components/portal/MediaManager";
 import { listMedia } from "@/lib/media";
 import { getPostById, listAllPosts } from "@/lib/blog";
 import { requirePortalTab } from "@/lib/portalAccess";
@@ -49,7 +49,7 @@ export default async function PortalBlogPage(props: PageProps<"/portal/blog">) {
       // says which slug rather than "something went wrong".
       error={rawError ? (rawError === "server" ? "Something went wrong. Try again." : rawError) : undefined}
     />
-    <MediaLibrary code={account.code} kind="blog" items={media} />
+    <MediaManager code={account.code} kind="blog" items={media} />
     </>
   );
 }

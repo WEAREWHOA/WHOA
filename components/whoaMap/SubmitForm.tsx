@@ -4,8 +4,8 @@ import { useState } from "react";
 import HumanCheck from "@/components/forms/HumanCheck";
 import PinPicker from "./PinPicker";
 import { submitPinAction } from "@/app/whoa-map/actions";
-import { PIN_KINDS, PIN_KIND_LABELS } from "@/lib/whoaMap";
-import { MAX_MEDIA_BYTES, UPLOAD_ACCEPT } from "@/lib/media";
+import { PIN_KINDS, PIN_KIND_LABELS } from "@/lib/whoaMapKinds";
+import { MAX_MEDIA_BYTES, UPLOAD_ACCEPT } from "@/lib/mediaKinds";
 
 /**
  * Sending one in.

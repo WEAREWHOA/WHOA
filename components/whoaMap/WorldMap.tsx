@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import type { Map as LeafletMap } from "leaflet";
-import { PIN_KIND_LABELS, placeLabel, type MapPin } from "@/lib/whoaMap";
+import { PIN_KIND_LABELS, placeLabel, type MapPin } from "@/lib/whoaMapKinds";
 import { TILE_ATTRIBUTION, TILE_MAX_ZOOM, TILE_URL } from "@/lib/mapTiles";
 
 /**

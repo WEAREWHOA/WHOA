@@ -1,7 +1,7 @@
 import EventsAdminTab from "@/components/dashboard/tabs/EventsAdminTab";
 import EventEditor from "@/components/dashboard/events/EventEditor";
 import EventManager from "@/components/dashboard/events/EventManager";
-import MediaLibrary from "@/components/portal/MediaLibrary";
+import MediaManager from "@/components/portal/MediaManager";
 import { getEventsAdminOverview } from "@/lib/eventsAdmin";
 import { getCustomEvent, listCustomEvents, MISSING_TABLE_MESSAGE } from "@/lib/eventsStore";
 import { listMedia } from "@/lib/media";
@@ -87,13 +87,13 @@ export default async function PortalEventsAdminPage(props: PageProps<"/portal/ev
               field says to upload here and the panel used to sit below
               the entire guest-list overview, far enough down to look
               like it did not exist. */}
-          <MediaLibrary code={account.code} kind="event" items={media} />
+          <MediaManager code={account.code} kind="event" items={media} />
         </>
       ) : (
         <>
           <EventManager events={custom} bookedByEvent={bookedByEvent} />
           <EventsAdminTab data={data} />
-          <MediaLibrary code={account.code} kind="event" items={media} />
+          <MediaManager code={account.code} kind="event" items={media} />
         </>
       )}
     </div>

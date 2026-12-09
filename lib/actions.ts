@@ -52,6 +52,7 @@ import {
   isMediaKind,
   MediaError,
   uploadMedia,
+  type MediaItem,
   type MediaKind,
 } from "./media";
 import { sendEventWorkSignupNotification, sendArtProductSubmissionNotification } from "./email";
@@ -951,21 +952,121 @@ export async function deleteMediaAction(formData: FormData) {
     redirect("/login");
   }
 
+  // Which tab to come back to. The form carries it because the media id
+  // alone does not say where somebody was standing when they pressed
+  // Delete, and this used to send everyone to Settings: deleting a
+  // flyer from EVENTS ADMIN dropped you on a different tab with your
+  // event half-edited and gone.
+  const kindValue = String(formData.get("kind") || "");
+  const back = isMediaKind(kindValue) ? tabForMediaKind(kindValue) : "settings";
+
   const mediaId = String(formData.get("mediaId") || "").trim();
-  if (!mediaId) redirect(portalPath("settings", "mediaError=missing"));
+  if (!mediaId) redirect(portalPath(back, "mediaError=missing"));
 
   try {
     // deleteMedia scopes to the owner in its own query too, so this can't
     // reach another account's row even if the id is guessed.
     const removed = await deleteMedia(code, mediaId);
-    if (!removed) redirect(portalPath("settings", "mediaError=missing"));
+    if (!removed) redirect(portalPath(back, "mediaError=missing"));
   } catch (err) {
     unstable_rethrow(err);
     console.error("deleteMediaAction failed:", err);
-    redirect(portalPath("settings", "mediaError=server"));
+    redirect(portalPath(back, "mediaError=server"));
   }
 
-  redirect(portalPath("settings", "mediaDeleted=1"));
+  redirect(portalPath(back, "mediaDeleted=1"));
+}
+
+/**
+ * The same two jobs, for a page that is staying put.
+ *
+ * WHY THESE EXIST ALONGSIDE THE ACTIONS ABOVE. Those redirect, which is
+ * right for a form post with no JavaScript behind it and wrong for
+ * everything else: a redirect is a fresh page, and a fresh page throws
+ * away whatever was typed into the rest of it. Uploading a flyer while
+ * halfway through writing an event meant losing the event. These return
+ * a result instead, so the panel can add the thumbnail and nothing else
+ * on the page so much as blinks.
+ *
+ * Same checks, in the same order. Neither trusts the form about who is
+ * signed in or what they may upload: the session decides whose folder
+ * it lands in and the account's own permissions decide the kind.
+ */
+export interface MediaActionResult {
+  ok: boolean;
+  /** Added, newest first, for the caller to prepend. */
+  items?: MediaItem[];
+  /** Said plainly, already fit to show. */
+  error?: string;
+  /** Some of a batch worked and some did not. */
+  partial?: string;
+}
+
+export async function uploadMediaInline(formData: FormData): Promise<MediaActionResult> {
+  const code = String(formData.get("code") || "").trim();
+  const sessionCode = await getSessionAmbassadorCode();
+  if (!sessionCode || sessionCode.toUpperCase() !== code.toUpperCase()) {
+    return { ok: false, error: "You have been signed out. Open the portal again and sign in." };
+  }
+
+  const account = await getByCode(code);
+  if (!account) return { ok: false, error: "That account could not be found." };
+
+  const kindValue = String(formData.get("kind") || "");
+  if (!isMediaKind(kindValue) || !canUploadKind(kindValue, account.permissions)) {
+    return { ok: false, error: "You do not have access to upload that kind of image." };
+  }
+
+  const files = formData
+    .getAll("media")
+    .filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length === 0) return { ok: false, error: "Choose a file to upload first." };
+
+  const items: MediaItem[] = [];
+  let firstProblem: string | null = null;
+
+  for (const file of files) {
+    try {
+      items.push(await uploadMedia(code, kindValue, file));
+    } catch (err) {
+      unstable_rethrow(err);
+      console.error("uploadMediaInline failed for one file:", err);
+      // One bad file in a multi-select should not throw away the ones
+      // that were fine, so the rest keep going and the first reason is
+      // reported afterwards.
+      if (!firstProblem) {
+        firstProblem =
+          err instanceof MediaError ? err.message : "Something went wrong with that upload.";
+      }
+    }
+  }
+
+  if (items.length === 0) {
+    return { ok: false, error: firstProblem ?? "Something went wrong with that upload." };
+  }
+  return { ok: true, items, ...(firstProblem ? { partial: firstProblem } : {}) };
+}
+
+export async function deleteMediaInline(formData: FormData): Promise<MediaActionResult> {
+  const code = String(formData.get("code") || "").trim();
+  const sessionCode = await getSessionAmbassadorCode();
+  if (!sessionCode || sessionCode.toUpperCase() !== code.toUpperCase()) {
+    return { ok: false, error: "You have been signed out. Open the portal again and sign in." };
+  }
+
+  const mediaId = String(formData.get("mediaId") || "").trim();
+  if (!mediaId) return { ok: false, error: "That file has already been removed." };
+
+  try {
+    const removed = await deleteMedia(code, mediaId);
+    if (!removed) return { ok: false, error: "That file has already been removed." };
+  } catch (err) {
+    unstable_rethrow(err);
+    console.error("deleteMediaInline failed:", err);
+    return { ok: false, error: "Something went wrong deleting that. Try again." };
+  }
+
+  return { ok: true };
 }
 
 // --- An artist's own requests against their approved products ------------

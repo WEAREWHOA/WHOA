@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ConfirmSubmit from "@/components/portal/ConfirmSubmit";
 import { deleteEventAction, unpublishEventAction } from "@/app/events-admin/actions";
 import { formatCents } from "@/lib/money";
 import type { CustomEventRecord } from "@/lib/eventsStore";
@@ -106,9 +107,14 @@ export default function EventManager({
                 {booked === 0 ? (
                   <form action={deleteEventAction}>
                     <input type="hidden" name="id" value={event.id} />
-                    <button type="submit" className="text-flame-ink rounded-full border border-flame-1/40 px-4 py-2 text-xs font-semibold tracking-wide uppercase hover:bg-flame-1/10">
+                    {/* Sat one stray click from Edit and Unpublish, and
+                        there is no undo behind it. */}
+                    <ConfirmSubmit
+                      question={`Delete "${event.title}"? This cannot be undone.`}
+                      className="text-flame-ink rounded-full border border-flame-1/40 px-4 py-2 text-xs font-semibold tracking-wide uppercase hover:bg-flame-1/10"
+                    >
                       Delete
-                    </button>
+                    </ConfirmSubmit>
                   </form>
                 ) : (
                   <span className="text-xs text-muted">{booked} booked, so it cannot be deleted</span>

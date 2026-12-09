@@ -1,5 +1,5 @@
 import AmbassadorTab from "@/components/dashboard/tabs/AmbassadorTab";
-import MediaLibrary from "@/components/portal/MediaLibrary";
+import MediaManager from "@/components/portal/MediaManager";
 import PortalNotices, { flag, text, type PortalSearchParams } from "@/components/portal/PortalNotices";
 import { allowedKinds, listMedia } from "@/lib/media";
 import { getSiteOrigin } from "@/lib/site";
@@ -35,7 +35,7 @@ export default async function PortalAmbassadorPage(props: PageProps<"/portal/amb
         codeError={text(params, "codeError")}
       />
       {allowedKinds(account.permissions).includes("ambassador") && (
-        <MediaLibrary code={account.code} kind="ambassador" items={media} />
+        <MediaManager code={account.code} kind="ambassador" items={media} />
       )}
     </>
   );

@@ -1,5 +1,5 @@
 import SettingsTab from "@/components/dashboard/tabs/SettingsTab";
-import MediaLibrary from "@/components/portal/MediaLibrary";
+import MediaManager from "@/components/portal/MediaManager";
 import PortalNotices, { flag, text, type PortalSearchParams } from "@/components/portal/PortalNotices";
 import { allowedKinds, listMedia } from "@/lib/media";
 import { requirePortalTab } from "@/lib/portalAccess";
@@ -23,7 +23,7 @@ export default async function PortalSettingsPage(props: PageProps<"/portal/setti
         emailPrefsSaved={flag(params, "emailPrefsSaved")}
       />
       {allowedKinds(account.permissions).includes("profile") && (
-        <MediaLibrary code={account.code} kind="profile" items={media} />
+        <MediaManager code={account.code} kind="profile" items={media} />
       )}
     </>
   );
