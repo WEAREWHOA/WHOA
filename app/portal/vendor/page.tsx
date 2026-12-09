@@ -1,5 +1,5 @@
 import VendorTab from "@/components/dashboard/tabs/VendorTab";
-import MediaLibrary from "@/components/portal/MediaLibrary";
+import MediaManager from "@/components/portal/MediaManager";
 import PortalNotices, { flag, text, type PortalSearchParams } from "@/components/portal/PortalNotices";
 import { getArtist } from "@/lib/artists";
 import { canSubmitProducts, getProductsForAccount } from "@/lib/artCollective";
@@ -34,7 +34,7 @@ export default async function PortalVendorPage(props: PageProps<"/portal/vendor"
         photoError={flag(params, "artPhotoError")}
       />
       {allowedKinds(account.permissions).includes("vendor") && (
-        <MediaLibrary code={account.code} kind="vendor" items={media} />
+        <MediaManager code={account.code} kind="vendor" items={media} />
       )}
     </>
   );

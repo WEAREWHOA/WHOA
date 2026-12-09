@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { submitArtProductsAction } from "@/lib/actions";
-import { ART_SIZES } from "@/lib/artCollective";
+import { ART_SIZES } from "@/lib/artSizes";
 
 const MAX_PRODUCTS = 5;
 

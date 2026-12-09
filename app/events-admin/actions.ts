@@ -85,57 +85,83 @@ function cents(formData: FormData, name: string): number | null {
   return Math.round(dollars * 100);
 }
 
-export async function saveEventAction(formData: FormData) {
+/**
+ * Saving an event, reporting back rather than walking away.
+ *
+ * WHY THIS SHAPE. The editor is a form of about thirty fields and a
+ * rejected save used to redirect to the events list with the reason in
+ * a query string, which threw every one of those fields away: the
+ * punishment for a bad date was retyping the lineup. Returning the
+ * error leaves the form exactly as it was, with the message above it
+ * and the cursor still in the thing that needs fixing.
+ *
+ * A successful save still redirects, which is right, because then the
+ * form is finished with.
+ *
+ * Still works with no JavaScript: React wires a `useActionState` form's
+ * action to the server function and re-renders the page with whatever
+ * this returns, so a refusal shows up either way.
+ *
+ * `useActionState` hands the previous state in as the first argument.
+ * It is unused: the only state this keeps is the last error, which is
+ * whatever this call decides it is.
+ */
+export async function saveEventInline(
+  _previous: { error: string | null },
+  formData: FormData,
+): Promise<{ error: string | null }> {
   const account = await requireEventsAdmin();
 
   const id = String(formData.get("id") || "").trim() || undefined;
   const intent = String(formData.get("intent") || "draft");
 
   try {
-    const result = await saveCustomEvent({
-      id,
-      title: String(formData.get("title") || ""),
-      slug: String(formData.get("slug") || ""),
-      dateLabel: String(formData.get("dateLabel") || ""),
-      timeLabel: String(formData.get("timeLabel") || ""),
-      venue: String(formData.get("venue") || ""),
-      location: String(formData.get("location") || ""),
-      category: String(formData.get("category") || "shows"),
-      startDate: String(formData.get("startDate") || "").trim(),
-      endDate: String(formData.get("endDate") || "").trim() || null,
-      lineup: lines(formData, "lineup"),
-      details: lines(formData, "details"),
-      tags: String(formData.get("tags") || "").split(",").map((t) => t.trim()).filter(Boolean),
-      accent: String(formData.get("accent") || ""),
-      gradient: [
-        String(formData.get("gradient1") || ""),
-        String(formData.get("gradient2") || ""),
-        String(formData.get("gradient3") || ""),
-      ].filter(Boolean),
-      imageUrl: String(formData.get("imageUrl") || "").trim() || null,
-      href: String(formData.get("href") || "").trim() || null,
-      rotate: Number(formData.get("rotate") || 0),
-      priceCents: cents(formData, "price"),
-      earlyBirdPriceCents: cents(formData, "earlyBirdPrice"),
-      capacity: Number(formData.get("capacity") || 0) || null,
-      // An unchecked checkbox sends nothing at all, so presence is the
-      // state. Comparing a value would make every unticked box look like
-      // a field that was never rendered.
-      published: intent === "publish",
-      createdBy: account.code,
-    });
-
-    if (!result.ok) {
-      redirect(portalPath("events-admin", `eventError=${encodeURIComponent(result.error ?? "server")}`));
-    }
+    const result = await saveCustomEvent(readEvent(formData, account.code, intent === "publish", id));
+    if (!result.ok) return { error: result.error ?? "That didn't save. Check the fields above." };
     refreshEvents();
   } catch (err) {
     unstable_rethrow(err);
-    console.error("saveEventAction failed:", err);
-    redirect(portalPath("events-admin", "eventError=server"));
+    console.error("saveEventInline failed:", err);
+    return { error: "Something went wrong saving that. Try again." };
   }
 
   redirect(portalPath("events-admin", intent === "publish" ? "eventPublished=1" : "eventSaved=1"));
+}
+
+/** The form, read into the shape saveCustomEvent wants. */
+function readEvent(formData: FormData, createdBy: string, published: boolean, id?: string) {
+  return {
+    id,
+    title: String(formData.get("title") || ""),
+    slug: String(formData.get("slug") || ""),
+    dateLabel: String(formData.get("dateLabel") || ""),
+    timeLabel: String(formData.get("timeLabel") || ""),
+    venue: String(formData.get("venue") || ""),
+    location: String(formData.get("location") || ""),
+    category: String(formData.get("category") || "shows"),
+    startDate: String(formData.get("startDate") || "").trim(),
+    endDate: String(formData.get("endDate") || "").trim() || null,
+    lineup: lines(formData, "lineup"),
+    details: lines(formData, "details"),
+    tags: String(formData.get("tags") || "").split(",").map((t) => t.trim()).filter(Boolean),
+    accent: String(formData.get("accent") || ""),
+    gradient: [
+      String(formData.get("gradient1") || ""),
+      String(formData.get("gradient2") || ""),
+      String(formData.get("gradient3") || ""),
+    ].filter(Boolean),
+    imageUrl: String(formData.get("imageUrl") || "").trim() || null,
+    href: String(formData.get("href") || "").trim() || null,
+    rotate: Number(formData.get("rotate") || 0),
+    priceCents: cents(formData, "price"),
+    earlyBirdPriceCents: cents(formData, "earlyBirdPrice"),
+    capacity: Number(formData.get("capacity") || 0) || null,
+    // An unchecked checkbox sends nothing at all, so presence is the
+    // state. Comparing a value would make every unticked box look like
+    // a field that was never rendered.
+    published,
+    createdBy,
+  };
 }
 
 /** Take it off the public site without losing it or its guest list. */

@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
-import { saveEventAction } from "@/app/events-admin/actions";
+import { useActionState } from "react";
+import { saveEventInline } from "@/app/events-admin/actions";
 import { EVENT_CATEGORIES } from "@/lib/events";
 import type { CustomEventRecord } from "@/lib/eventsStore";
-import type { MediaItem } from "@/lib/media";
+import type { MediaItem } from "@/lib/mediaKinds";
 import FlyerPicker from "./FlyerPicker";
 import { portalPath } from "@/lib/portalNav";
 
@@ -12,6 +15,14 @@ import { portalPath } from "@/lib/portalNav";
  * A page rather than a modal, because this is a long form and losing it
  * to a stray click outside would be unforgivable. Same shape as the blog
  * editor next door, for the same reason.
+ *
+ * That reasoning applies to a rejected save too, which it did not used
+ * to. A bad date sent the whole thing back to the events list with the
+ * reason in a banner and thirty filled-in fields gone. Through
+ * useActionState the form is never replaced, so a refusal arrives above
+ * inputs that still hold everything typed into them. `action` is still
+ * wired to the redirecting version underneath, so it degrades to the
+ * old behaviour rather than to no behaviour.
  */
 
 const FIELD =
@@ -29,6 +40,8 @@ export default function EventEditor({
   event: CustomEventRecord | null;
   media: MediaItem[];
 }) {
+  const [state, formAction, pending] = useActionState(saveEventInline, { error: null });
+
   return (
     <div className="card-surface rounded-xl p-6">
       <h3 className="font-semibold">{event ? "Edit event" : "New event"}</h3>
@@ -37,7 +50,13 @@ export default function EventEditor({
         here, so an event can be built over a few days before it is announced.
       </p>
 
-      <form action={saveEventAction} className="mt-5 flex flex-col gap-5">
+      {state.error && (
+        <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-lg border px-4 py-3 text-sm">
+          {state.error}
+        </p>
+      )}
+
+      <form action={formAction} className="mt-5 flex flex-col gap-5">
         {event && <input type="hidden" name="id" value={event.id} />}
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -188,11 +207,11 @@ export default function EventEditor({
         </details>
 
         <div className="flex flex-wrap gap-3">
-          <button type="submit" name="intent" value="draft" className="rounded-full border border-border-strong px-6 py-2.5 text-sm font-semibold tracking-wide uppercase hover:border-flame-2/50">
-            Save draft
+          <button type="submit" name="intent" value="draft" disabled={pending} className="rounded-full border border-border-strong px-6 py-2.5 text-sm font-semibold tracking-wide uppercase hover:border-flame-2/50 disabled:opacity-40">
+            {pending ? "Saving…" : "Save draft"}
           </button>
-          <button type="submit" name="intent" value="publish" className="btn-flame rounded-full px-6 py-2.5 text-sm font-semibold tracking-wide uppercase">
-            {event?.published ? "Update live event" : "Publish"}
+          <button type="submit" name="intent" value="publish" disabled={pending} className="btn-flame rounded-full px-6 py-2.5 text-sm font-semibold tracking-wide uppercase disabled:opacity-40">
+            {pending ? "Saving…" : event?.published ? "Update live event" : "Publish"}
           </button>
           <Link href={portalPath("events-admin")} className="self-center text-sm text-muted hover:text-foreground">
             Cancel

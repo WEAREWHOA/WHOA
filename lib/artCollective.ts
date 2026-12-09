@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { getSupabase } from "./supabase";
 import { uploadMedia } from "./media";
+import { ART_SIZES, type ArtSize, type ArtSizeStock } from "./artSizes";
 import { getSquare, getSquareLocationId } from "./square";
 import { getOnlineStoreChannelId, getOrCreateArtCollectiveCategoryId, getOrCreateArtistCategoryId } from "./catalog";
 import { matchesArtistName } from "./vendorMatch";
@@ -147,27 +148,12 @@ export async function uploadArtPhoto(folder: "products" | "profile", code: strin
 }
 
 /**
- * The size ladder offered on the submission form, in the order it's shown.
- * Apparel-shaped because that's what the collective sells most of; a
- * one-off piece just leaves the whole grid blank and uses the free-text
- * size instead.
+ * Re-exported from ./artSizes, which holds no server imports so a
+ * client form can read the ladder without pulling this module in. See
+ * the note at the top of that file.
  */
-export const ART_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"] as const;
-
-export type ArtSize = (typeof ART_SIZES)[number];
-
-/**
- * How many the artist has of each size. Only sizes they actually stock
- * appear, so `{}` means "no size breakdown" rather than "none of
- * everything".
- */
-export type ArtSizeStock = Partial<Record<ArtSize, number>>;
-
-/** Total units across every size, for display and for "is this stocked". */
-export function totalSizeStock(stock: ArtSizeStock | null | undefined): number {
-  if (!stock) return 0;
-  return Object.values(stock).reduce((sum, n) => sum + (Number(n) || 0), 0);
-}
+export { ART_SIZES, totalSizeStock } from "./artSizes";
+export type { ArtSize, ArtSizeStock } from "./artSizes";
 
 /**
  * "removed" is a status of its own rather than a flavour of declined: the

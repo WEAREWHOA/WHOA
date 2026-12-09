@@ -1,5 +1,5 @@
 import MusicTab from "@/components/dashboard/tabs/MusicTab";
-import MediaLibrary from "@/components/portal/MediaLibrary";
+import MediaManager from "@/components/portal/MediaManager";
 import PortalNotices, { flag, text, type PortalSearchParams } from "@/components/portal/PortalNotices";
 import { canSubmitProducts, getProductsForAccount } from "@/lib/artCollective";
 import { allowedKinds, listMedia } from "@/lib/media";
@@ -31,7 +31,7 @@ export default async function PortalMusicPage(props: PageProps<"/portal/music">)
         photoError={flag(params, "artPhotoError")}
       />
       {allowedKinds(account.permissions).includes("music") && (
-        <MediaLibrary code={account.code} kind="music" items={media} />
+        <MediaManager code={account.code} kind="music" items={media} />
       )}
     </>
   );

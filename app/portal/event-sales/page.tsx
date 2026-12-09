@@ -1,5 +1,5 @@
 import EventSalesTab from "@/components/dashboard/tabs/EventSalesTab";
-import MediaLibrary from "@/components/portal/MediaLibrary";
+import MediaManager from "@/components/portal/MediaManager";
 import PortalNotices, { text, type PortalSearchParams } from "@/components/portal/PortalNotices";
 import { getAllEvents } from "@/lib/eventsStore";
 import { getScheduleForAccount, getSignupsForAccount } from "@/lib/eventSales";
@@ -37,7 +37,7 @@ export default async function PortalEventSalesPage(props: PageProps<"/portal/eve
         workSignup={text(params, "workSignup")}
       />
       {allowedKinds(account.permissions).includes("eventSales") && (
-        <MediaLibrary code={account.code} kind="eventSales" items={media} />
+        <MediaManager code={account.code} kind="eventSales" items={media} />
       )}
     </>
   );

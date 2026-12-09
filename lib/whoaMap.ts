@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { getSupabase } from "./supabase";
 import { ensureMediaBucket, MediaError, MEDIA_BUCKET, prepareImage } from "./media";
+import { isPinKind, type LocatedBy, type MapPin, type PinKind, type PinStatus } from "./whoaMapKinds";
 import { SITE_URL } from "./siteUrl";
 
 /**
@@ -16,40 +17,11 @@ import { SITE_URL } from "./siteUrl";
  * stickers. Every write here lands as pending.
  */
 
-export const PIN_KINDS = ["sticker", "apparel"] as const;
-export type PinKind = (typeof PIN_KINDS)[number];
-
-export const PIN_KIND_LABELS: Record<PinKind, string> = {
-  sticker: "STICKER",
-  apparel: "APPAREL",
-};
-
-export type PinStatus = "pending" | "approved" | "rejected";
-
-export interface MapPin {
-  id: string;
-  kind: PinKind;
-  city: string;
-  region: string | null;
-  country: string;
-  latitude: number | null;
-  longitude: number | null;
-  uploadedBy: string;
-  photoUrl: string;
-  status: PinStatus;
-  submittedAt: string;
-  /** How it got its position, for the screen that reviews it. */
-  locatedBy: LocatedBy | null;
-}
-
-/** What the pin's label reads, with the parts we actually have. */
-export function placeLabel(pin: Pick<MapPin, "city" | "region" | "country">): string {
-  return [pin.city, pin.region, pin.country].filter(Boolean).join(", ");
-}
-
-export function isPinKind(value: string): value is PinKind {
-  return (PIN_KINDS as readonly string[]).includes(value);
-}
+// Re-exported from ./whoaMapKinds, which has no server imports, so the
+// map and the public submission form can read them without pulling
+// this module (and, through lib/media.ts, a HEIC decoder) in with them.
+export { PIN_KINDS, PIN_KIND_LABELS, placeLabel, isPinKind } from "./whoaMapKinds";
+export type { PinKind, PinStatus, LocatedBy, MapPin } from "./whoaMapKinds";
 
 /**
  * Trimmed, collapsed and cut to length.
@@ -66,8 +38,6 @@ function clean(value: unknown, max: number): string {
 }
 
 const LIMITS = { city: 80, region: 80, country: 80, uploadedBy: 60 };
-
-export type LocatedBy = "pin" | "device" | "geocode";
 
 export interface PinSubmission {
   kind: string;

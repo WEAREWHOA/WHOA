@@ -1,5 +1,5 @@
 import ArtTab from "@/components/dashboard/tabs/ArtTab";
-import MediaLibrary from "@/components/portal/MediaLibrary";
+import MediaManager from "@/components/portal/MediaManager";
 import PortalNotices, { flag, text, type PortalSearchParams } from "@/components/portal/PortalNotices";
 import {
   canSubmitProducts,
@@ -40,7 +40,7 @@ export default async function PortalArtPage(props: PageProps<"/portal/art">) {
         photoError={flag(params, "artPhotoError")}
       />
       {allowedKinds(account.permissions).includes("art") && (
-        <MediaLibrary code={account.code} kind="art" items={media} />
+        <MediaManager code={account.code} kind="art" items={media} />
       )}
     </>
   );

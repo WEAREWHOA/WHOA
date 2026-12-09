@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import type { MediaItem } from "@/lib/media";
+import { useEffect, useState } from "react";
+import type { MediaItem } from "@/lib/mediaKinds";
+import { MEDIA_CHANGED_EVENT, type MediaChangedDetail } from "@/lib/mediaEvents";
 
 /**
  * Choosing the flyer, instead of copying a URL between two panels.
@@ -32,6 +33,42 @@ export default function FlyerPicker({
   // than carrying a failure over to a picture that is fine.
   const [failed, setFailed] = useState<string | null>(null);
 
+  // Flyers only. This was handed every image the account had ever
+  // uploaded, so an artist who also runs events was picking their flyer
+  // out of a wall of product shots. MediaManager filters its own grid
+  // the same way; this one never did.
+  const [uploads, setUploads] = useState<MediaItem[]>(() =>
+    media.filter((item) => item.kind === "event"),
+  );
+
+  // The uploads panel sits below this form and no longer reloads the
+  // page, so this is how a flyer uploaded a moment ago turns up here to
+  // be picked. See lib/mediaEvents.ts.
+  useEffect(() => {
+    function onChanged(event: Event) {
+      const detail = (event as CustomEvent<MediaChangedDetail>).detail;
+      if (!detail || detail.kind !== "event") return;
+
+      if (detail.added?.length) {
+        const added = detail.added;
+        setUploads((current) => [...added, ...current]);
+        // Nothing picked yet and one flyer just arrived: that is the
+        // one they meant. Never overrides a choice already made.
+        setValue((current) => (current.trim() === "" && added.length === 1 ? added[0].publicUrl : current));
+      }
+
+      if (detail.removedUrl) {
+        setUploads((current) => current.filter((item) => item.publicUrl !== detail.removedUrl));
+        // Clear the field if it pointed at the file just deleted,
+        // rather than saving an event against a URL that 404s.
+        setValue((current) => (current.trim() === detail.removedUrl ? "" : current));
+      }
+    }
+
+    window.addEventListener(MEDIA_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(MEDIA_CHANGED_EVENT, onChanged);
+  }, []);
+
   const trimmed = value.trim();
   const showPreview = trimmed.length > 0;
 
@@ -53,13 +90,13 @@ export default function FlyerPicker({
         className="border-border-strong bg-surface-raised mt-2 w-full rounded-lg border px-4 py-3 text-sm outline-none focus:border-flame-2"
       />
 
-      {media.length > 0 ? (
+      {uploads.length > 0 ? (
         <>
           <p className="mt-3 text-xs text-muted">
             Tap one of your uploads to use it, or paste a URL above.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {media.map((item) => {
+            {uploads.map((item) => {
               const chosen = item.publicUrl === trimmed;
               return (
                 <button
@@ -88,8 +125,8 @@ export default function FlyerPicker({
         </>
       ) : (
         <p className="mt-2 text-xs text-muted">
-          Nothing uploaded yet. Use the Images panel below, and what you add appears here to pick
-          from.
+          No flyers uploaded yet. Use the Event flyers panel below and what you add appears here
+          straight away, without losing anything you have typed.
         </p>
       )}
 
