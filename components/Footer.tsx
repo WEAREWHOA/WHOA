@@ -71,6 +71,19 @@ export default function Footer() {
           <Link href="/join" className="transition-colors hover:text-foreground">
             Apply
           </Link>
+          {/* Staff only, and PIN-gated, but in the footer because that
+              is the one place reachable from any page without putting
+              a register link in the shopper's navigation. It opens the
+              draft (showcase data, nothing real); the live register is
+              at /pos and is not linked from anywhere. */}
+          <Link
+            href="/pos/draft"
+            rel="nofollow"
+            className="transition-colors hover:text-foreground"
+            title="Staff register · PIN required"
+          >
+            POS
+          </Link>
           {/* Site Concept is still live at /site-concept for anyone with
               the link — it's just not something the footer offers a
               shopper. The Oasis catalogue has been taken down entirely. */}
