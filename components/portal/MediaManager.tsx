@@ -57,10 +57,20 @@ export default function MediaManager({
   code,
   kind,
   items,
+  returnTo,
 }: {
   code: string;
   kind: MediaKind;
   items: MediaItem[];
+  /**
+   * Where the no-JavaScript fallback should land.
+   *
+   * Only needed when the panel is somewhere other than the tab its
+   * kind maps to in tabForMediaKind: the art panel sits on
+   * /portal/art/settings, not on the ART tab. With JavaScript nothing
+   * navigates at all and this is never used.
+   */
+  returnTo?: string;
 }) {
   const meta = MEDIA_KINDS[kind];
   const [mine, setMine] = useState<MediaItem[]>(() => items.filter((i) => i.kind === kind));
@@ -193,6 +203,7 @@ export default function MediaManager({
       >
         <input type="hidden" name="code" value={code} />
         <input type="hidden" name="kind" value={kind} />
+        {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
         <input
           ref={fileInput}
           type="file"
@@ -256,6 +267,7 @@ export default function MediaManager({
                 <form action={deleteMediaAction} onSubmit={(e) => onDelete(e, item)}>
                   <input type="hidden" name="code" value={code} />
                   <input type="hidden" name="kind" value={kind} />
+                  {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
                   <input type="hidden" name="mediaId" value={item.id} />
                   <button
                     type="submit"

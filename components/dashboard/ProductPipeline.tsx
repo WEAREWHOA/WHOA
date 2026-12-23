@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { formatCents } from "@/lib/money";
 import ArtProductRequest from "@/components/dashboard/tabs/ArtProductRequest";
 import ArtProductSubmitForm from "@/components/artCollective/ArtProductSubmitForm";
@@ -47,7 +46,7 @@ export default function ProductPipeline({
   submitted,
   error,
   photoError,
-  wizardHref,
+  showSubmitForm = true,
 }: {
   code: string;
   products: ArtProduct[];
@@ -58,61 +57,56 @@ export default function ProductPipeline({
   /** A photo didn't make it to storage, even though the rest saved. */
   photoError?: boolean;
   /**
-   * Where the guided wizard lives, for the tabs that have one.
+   * Whether to show the five-product form.
    *
-   * Optional so only ART gets the button: music and vendor still submit
-   * through the five-product form below and are untouched by it.
+   * ART turns it off: that tab has an Add products button to the wizard
+   * instead, which asks the right questions for what is actually being
+   * listed. Music and vendor keep it, because they have no wizard yet,
+   * which is why this is a flag rather than a deletion.
    */
-  wizardHref?: string;
+  showSubmitForm?: boolean;
 }) {
   const errorMessage = error
     ? (PRODUCT_ERROR_MESSAGES[error] ?? PRODUCT_ERROR_MESSAGES.server)
     : null;
 
-  return (
-    <div className="flex flex-col gap-6">
-      {wizardHref && (
-        <div className="card-surface flex flex-wrap items-center justify-between gap-4 rounded-xl p-6">
-          <div>
-            <h3 className="font-semibold">Add a product</h3>
-            <p className="mt-1 text-sm text-muted">
-              The guided version: it only asks what applies to what you are listing, shows you the
-              buyer&apos;s view before you send it, and takes about five minutes.
-            </p>
-          </div>
-          <Link
-            href={wizardHref}
-            className="btn-flame shrink-0 rounded-full px-6 py-2.5 text-xs font-bold tracking-wide uppercase"
-          >
-            Add product
-          </Link>
+  // OUTSIDE THE FORM BOX, deliberately. These used to live inside it,
+  // which meant turning the box off would have silently swallowed the
+  // "submitted" and the error notices: the wizard redirects back here
+  // carrying exactly those, and an artist would have submitted into
+  // apparent silence.
+  const notices = (
+    <>
+      {submitted && (
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink rounded-lg border px-4 py-2 text-sm">
+          Submitted — we&apos;ll email you once it&apos;s reviewed.
+        </p>
+      )}
+      {submitted && photoError && (
+        <div className="border-flame-1/40 bg-flame-1/10 text-flame-ink rounded-xl border px-5 py-4 text-sm">
+          Your details saved, but an image couldn&apos;t be uploaded. Try again with a smaller JPG
+          or PNG — if it keeps failing, tell us at info@wearewhoa.com and we&apos;ll sort it out.
         </div>
       )}
+      {errorMessage && (
+        <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink rounded-lg border px-4 py-3 text-sm">
+          {errorMessage}
+        </p>
+      )}
+    </>
+  );
 
-      <div className="card-surface rounded-xl p-6">
-        <h3 className="font-semibold">Submit products</h3>
-        <p className="mt-1 text-sm text-muted">{blurb}</p>
+  return (
+    <div className="flex flex-col gap-6">
+      {notices}
 
-        {submitted && (
-          <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink mt-4 rounded-lg border px-4 py-2 text-sm">
-            Submitted — we&apos;ll email you once it&apos;s reviewed.
-          </p>
-        )}
-        {submitted && photoError && (
-          <div className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-xl border px-5 py-4 text-sm">
-            Your details saved, but an image couldn&apos;t be uploaded. Try
-            again with a smaller JPG or PNG — if it keeps failing, tell us at
-            info@wearewhoa.com and we&apos;ll sort it out.
-          </div>
-        )}
-        {errorMessage && (
-          <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-lg border px-4 py-3 text-sm">
-            {errorMessage}
-          </p>
-        )}
-
-        <ArtProductSubmitForm code={code} />
-      </div>
+      {showSubmitForm && (
+        <div className="card-surface rounded-xl p-6">
+          <h3 className="font-semibold">Submit products</h3>
+          <p className="mt-1 text-sm text-muted">{blurb}</p>
+          <ArtProductSubmitForm code={code} />
+        </div>
+      )}
 
       {products.length > 0 && (
         <div>
