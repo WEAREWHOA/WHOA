@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { formatCents } from "@/lib/money";
-import { saveArtProfileAction } from "@/lib/actions";
 import ProductPipeline from "@/components/dashboard/ProductPipeline";
 import type {
   ArtInventoryItem,
@@ -9,13 +8,16 @@ import type {
   ArtStats,
 } from "@/lib/artCollective";
 
-const ERROR_MESSAGES: Record<string, string> = {
-  missing: "Artist name is required.",
-  server: "Something went wrong saving your profile — try again.",
-};
-
-const LINK_LABELS = ["Instagram", "Etsy", "Website", "TikTok"] as const;
-
+/**
+ * The artist's own tab.
+ *
+ * TWO BUTTONS, NOT TWO FORMS. This used to open with the whole profile
+ * form and close with the five-product submit form, which put the two
+ * things an artist does rarely either side of the two things they
+ * actually come here for: what sold, and what is in the queue. Both
+ * forms now live behind a button on their own page, and the tab is the
+ * figures and the work.
+ */
 export default function ArtTab({
   code,
   hasArtAccess,
@@ -23,8 +25,6 @@ export default function ArtTab({
   stats,
   inventory,
   products,
-  saved,
-  error,
   productSubmitted,
   productError,
   photoError,
@@ -35,8 +35,6 @@ export default function ArtTab({
   stats: ArtStats;
   inventory: ArtInventoryItem[];
   products: ArtProduct[];
-  saved?: boolean;
-  error?: string;
   productSubmitted?: boolean;
   productError?: string;
   /** A photo didn't make it to storage, even though the rest saved. */
@@ -71,25 +69,26 @@ export default function ArtTab({
     );
   }
 
-  const errorMessage = error
-    ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.server)
-    : null;
-  const linkByLabel = new Map(
-    (profile?.links ?? []).map((link) => [link.label, link.url]),
-  );
-
-  // Shown alongside the success notice, not instead of it: the text saved,
-  // the image didn't, and saying only "saved" would be a lie.
-  const photoWarning = photoError ? (
-    <div className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-xl border px-5 py-4 text-sm">
-      Your details saved, but the image couldn&apos;t be uploaded. Try again
-      with a smaller JPG or PNG — if it keeps failing, tell us at
-      info@wearewhoa.com and we&apos;ll sort it out.
-    </div>
-  ) : null;
-
   return (
     <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href="/portal/art/new"
+          className="btn-flame rounded-full px-7 py-3 text-sm font-bold tracking-wide uppercase"
+        >
+          Add products
+        </Link>
+        <Link
+          href="/portal/art/settings"
+          className="border-border-strong rounded-full border px-7 py-3 text-sm font-bold tracking-wide uppercase transition-colors hover:border-flame-2/60"
+        >
+          Settings
+        </Link>
+        {profile?.artistName && (
+          <span className="text-sm text-muted">{profile.artistName}</span>
+        )}
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="card-surface rounded-xl border border-border p-5">
           <p className="text-xs text-muted uppercase">Total sales</p>
@@ -146,144 +145,15 @@ export default function ArtTab({
         )}
       </div>
 
-      <div className="card-surface rounded-xl p-6">
-        <h3 className="font-semibold">Your Art Collective profile</h3>
-        <p className="mt-1 text-sm text-muted">
-          This is what shows on your artist page — keep it up to date any time.
-        </p>
-
-        {saved && (
-          <p className="mt-4 rounded-lg border border-flame-2/40 bg-flame-2/10 px-4 py-2 text-sm text-flame-ink">
-            Profile saved.
-          </p>
-        )}
-        {saved && photoWarning}
-        {errorMessage && (
-          <p className="mt-4 rounded-lg border border-flame-1/40 bg-flame-1/10 px-4 py-3 text-sm text-flame-ink">
-            {errorMessage}
-          </p>
-        )}
-
-        <form
-          action={saveArtProfileAction}
-          className="mt-4 flex flex-col gap-4"
-        >
-          <input type="hidden" name="code" value={code} />
-
-          {profile?.profileImageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={profile.profileImageUrl}
-              alt=""
-              className="h-20 w-20 rounded-full border border-border-strong object-cover"
-            />
-          )}
-
-          <div>
-            <label htmlFor="profileImage" className="text-sm font-medium">
-              Profile photo{" "}
-              <span className="font-normal text-muted">(optional)</span>
-            </label>
-            <input
-              id="profileImage"
-              name="profileImage"
-              type="file"
-              accept="image/*"
-              className="mt-2 w-full text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-surface-raised file:px-4 file:py-2 file:text-sm file:font-medium file:text-foreground"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="artistName" className="text-sm font-medium">
-              Artist name
-            </label>
-            <input
-              id="artistName"
-              name="artistName"
-              type="text"
-              required
-              defaultValue={profile?.artistName ?? ""}
-              className="mt-2 w-full rounded-lg border border-border-strong bg-surface-raised px-4 py-3 text-sm outline-none focus:border-flame-2"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="medium" className="text-sm font-medium">
-              Medium <span className="font-normal text-muted">(optional)</span>
-            </label>
-            <input
-              id="medium"
-              name="medium"
-              type="text"
-              defaultValue={profile?.medium ?? ""}
-              className="mt-2 w-full rounded-lg border border-border-strong bg-surface-raised px-4 py-3 text-sm outline-none focus:border-flame-2"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="tagline" className="text-sm font-medium">
-              Tagline <span className="font-normal text-muted">(optional)</span>
-            </label>
-            <input
-              id="tagline"
-              name="tagline"
-              type="text"
-              defaultValue={profile?.tagline ?? ""}
-              className="mt-2 w-full rounded-lg border border-border-strong bg-surface-raised px-4 py-3 text-sm outline-none focus:border-flame-2"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="bio" className="text-sm font-medium">
-              Bio
-            </label>
-            <textarea
-              id="bio"
-              name="bio"
-              rows={4}
-              defaultValue={profile?.bio ?? ""}
-              className="mt-2 w-full resize-none rounded-lg border border-border-strong bg-surface-raised px-4 py-3 text-sm outline-none focus:border-flame-2"
-            />
-          </div>
-
-          <div>
-            <span className="text-sm font-medium">Links</span>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              {LINK_LABELS.map((label) => (
-                <div key={label}>
-                  <label
-                    htmlFor={`link${label}`}
-                    className="text-xs text-muted"
-                  >
-                    {label}
-                  </label>
-                  <input
-                    id={`link${label}`}
-                    name={`link${label}`}
-                    type="url"
-                    placeholder="https://"
-                    defaultValue={linkByLabel.get(label) ?? ""}
-                    className="mt-1 w-full rounded-lg border border-border-strong bg-surface-raised px-4 py-2.5 text-sm outline-none focus:border-flame-2"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="self-start rounded-full border border-border-strong px-6 py-2.5 text-sm font-medium transition-colors hover:bg-surface"
-          >
-            Save profile
-          </button>
-        </form>
-      </div>
-
+      {/* The submissions list only. The five-product form is gone from
+          this tab: the Add products button at the top opens the wizard,
+          which asks the right questions for what is being listed. Music
+          and vendor still get the form, because they have no wizard. */}
       <ProductPipeline
         code={code}
         products={products}
-        wizardHref="/portal/art/new"
-        blurb="Submit up to 5 at once. Each one goes to WHOA for review before it shows in the shop."
+        showSubmitForm={false}
+        blurb=""
         submitted={productSubmitted}
         error={productError}
         photoError={photoError}

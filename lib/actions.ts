@@ -504,7 +504,17 @@ const ART_LINK_FIELDS: { label: string; field: string }[] = [
   { label: "TikTok", field: "linkTikTok" },
 ];
 
-// Backs the ART tab's profile form — same shape as
+/**
+ * Where the artist's profile form lives, and so where saving it goes
+ * back to.
+ *
+ * Its own page rather than the ART tab: the form was a tall thing in
+ * the middle of the tab, and the tab now has a SETTINGS button that
+ * opens this instead.
+ */
+const ART_SETTINGS_PATH = "/portal/art/settings";
+
+// Backs the Art Collective settings page's profile form — same shape as
 // saveMusicianProfileAction, plus an optional profile photo upload. A
 // re-save without a new photo keeps whatever's already on file.
 export async function saveArtProfileAction(formData: FormData) {
@@ -518,7 +528,7 @@ export async function saveArtProfileAction(formData: FormData) {
   if (!account?.permissions.art) redirect("/portal");
 
   const artistName = String(formData.get("artistName") || "").trim();
-  if (!artistName) redirect(portalPath("art", "artError=missing"));
+  if (!artistName) redirect(`${ART_SETTINGS_PATH}?artError=missing`);
 
   const medium = String(formData.get("medium") || "").trim();
   const tagline = String(formData.get("tagline") || "").trim();
@@ -557,10 +567,10 @@ export async function saveArtProfileAction(formData: FormData) {
   } catch (err) {
     unstable_rethrow(err);
     console.error("saveArtProfileAction failed:", err);
-    redirect(portalPath("art", "artError=server"));
+    redirect(`${ART_SETTINGS_PATH}?artError=server`);
   }
 
-  redirect(portalPath("art", `artSaved=1${photoFailed ? "&artPhotoError=1" : ""}`));
+  redirect(`${ART_SETTINGS_PATH}?artSaved=1${photoFailed ? "&artPhotoError=1" : ""}`);
 }
 
 const MAX_ART_PRODUCTS_PER_SUBMISSION = 5;
@@ -884,6 +894,28 @@ function intOrNull(value: FormDataEntryValue | null): number | null {
 // --- Account media library -------------------------------------------------
 
 /**
+ * Where a media upload or delete lands when it has to navigate.
+ *
+ * The kind's own tab, unless the form named somewhere else. A panel
+ * does not always sit on the tab its kind maps to: the Art Collective
+ * uploads moved to /portal/art/settings with the profile, and sending
+ * somebody to the ART tab from there is the same small wrongness that
+ * used to drop flyer uploads on SETTINGS.
+ *
+ * safeReturnTo because this arrives in a form field and anybody can
+ * put anything in one. Without it this is an open redirect.
+ */
+function mediaReturn(formData: FormData, kind: MediaKind): string {
+  const fallback = portalPath(tabForMediaKind(kind));
+  const asked = formData.get("returnTo");
+  if (typeof asked !== "string" || asked.trim() === "") return fallback;
+  const path = safeReturnTo(asked, fallback);
+  // Media panels only ever live under the portal, so anything else is
+  // either a mistake or somebody trying it on.
+  return path.startsWith("/portal") ? path : fallback;
+}
+
+/**
  * Uploads one file into the signed-in account's own media folder.
  *
  * Both halves of "who is allowed to do this" are re-checked server-side and
@@ -907,10 +939,16 @@ export async function uploadMediaAction(formData: FormData) {
   }
   const kind = kindValue as MediaKind;
 
+  // Where to land afterwards. The kind's own tab unless the form named
+  // somewhere else, because a panel does not always sit on the tab its
+  // kind maps to: the art one is on /portal/art/settings. Validated
+  // rather than trusted, since it arrives in a form field.
+  const back = mediaReturn(formData, kind);
+
   const files = formData
     .getAll("media")
     .filter((f): f is File => f instanceof File && f.size > 0);
-  if (files.length === 0) redirect(portalPath(tabForMediaKind(kind), "mediaError=empty"));
+  if (files.length === 0) redirect(`${back}?mediaError=empty`);
 
   let uploaded = 0;
   let firstProblem: string | null = null;
@@ -931,16 +969,13 @@ export async function uploadMediaAction(formData: FormData) {
   }
 
   if (uploaded === 0) {
-    redirect(portalPath(tabForMediaKind(kind), `mediaError=${encodeURIComponent(firstProblem ?? "server")}`));
+    redirect(`${back}?mediaError=${encodeURIComponent(firstProblem ?? "server")}`);
   }
 
   redirect(
-    portalPath(
-      tabForMediaKind(kind),
-      `mediaUploaded=${uploaded}${
-        firstProblem ? `&mediaError=${encodeURIComponent(firstProblem)}` : ""
-      }`,
-    ),
+    `${back}?mediaUploaded=${uploaded}${
+      firstProblem ? `&mediaError=${encodeURIComponent(firstProblem)}` : ""
+    }`,
   );
 }
 
@@ -958,23 +993,23 @@ export async function deleteMediaAction(formData: FormData) {
   // flyer from EVENTS ADMIN dropped you on a different tab with your
   // event half-edited and gone.
   const kindValue = String(formData.get("kind") || "");
-  const back = isMediaKind(kindValue) ? tabForMediaKind(kindValue) : "settings";
+  const back = mediaReturn(formData, isMediaKind(kindValue) ? kindValue : "profile");
 
   const mediaId = String(formData.get("mediaId") || "").trim();
-  if (!mediaId) redirect(portalPath(back, "mediaError=missing"));
+  if (!mediaId) redirect(`${back}?mediaError=missing`);
 
   try {
     // deleteMedia scopes to the owner in its own query too, so this can't
     // reach another account's row even if the id is guessed.
     const removed = await deleteMedia(code, mediaId);
-    if (!removed) redirect(portalPath(back, "mediaError=missing"));
+    if (!removed) redirect(`${back}?mediaError=missing`);
   } catch (err) {
     unstable_rethrow(err);
     console.error("deleteMediaAction failed:", err);
-    redirect(portalPath(back, "mediaError=server"));
+    redirect(`${back}?mediaError=server`);
   }
 
-  redirect(portalPath(back, "mediaDeleted=1"));
+  redirect(`${back}?mediaDeleted=1`);
 }
 
 /**
