@@ -13,7 +13,7 @@ import {
   artProductType,
   type ArtProductTypeId,
 } from "@/lib/artProductTypes";
-import { preparePhotos } from "@/lib/imageCrop";
+import { isLowResolution, preparePhotos } from "@/lib/imageCrop";
 import ChecksList from "@/components/artCollective/ChecksList";
 import { formatCents } from "@/lib/money";
 import {
@@ -510,12 +510,14 @@ function Photos({
   return (
     <>
       <p className="text-sm text-muted">
-        At least {MIN_PHOTOS}, each {MIN_PHOTO_LONG_EDGE}px or more on the long side. The first is
-        the clean product shot. Mark one that shows it in use or next to something for scale.
+        At least {MIN_PHOTOS}. The first is the clean product shot. Mark one that shows it in use
+        or next to something for scale.
       </p>
       <p className="mt-2 text-xs text-muted">
-        They are cropped to the shop&rsquo;s 4:5 and compressed here in your browser, so a photo
-        straight off a phone is fine.
+        Any size, any shape. They are cropped to the shop&rsquo;s 4:5 from the middle and
+        compressed here in your browser, so a photo straight off a phone, a square render or a
+        wide one are all fine. Anything under {MIN_PHOTO_LONG_EDGE}px on the long side still
+        works; it is flagged below so you can decide whether it looks good enough.
       </p>
 
       <label className={`${LABEL} mt-5 block`}>
@@ -553,6 +555,13 @@ function Photos({
               <p className="mt-2 text-[0.65rem] text-muted">
                 {i === 0 ? "Product shot" : `Photo ${i + 1}`} · {Math.round(p.bytes / 1024)}KB
               </p>
+              {/* Said per photo, not just once on the preview, so it is
+                  obvious WHICH one is soft while they can still swap it. */}
+              {isLowResolution(p.sourceLongEdge) && (
+                <p className="text-flame-ink mt-0.5 text-[0.65rem]">
+                  {p.sourceLongEdge}px · may look soft
+                </p>
+              )}
               <label className="mt-1 flex items-center gap-1.5 text-[0.65rem] text-muted">
                 <input
                   type="radio"
