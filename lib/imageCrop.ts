@@ -16,10 +16,18 @@
  * to a sane long edge, and compress until it fits. What reaches
  * uploadMedia is already small enough for the bucket's own limit.
  *
+ * ANY SIZE, ANY SHAPE. A square render, a phone panorama and a
+ * portrait photograph all come out as the same 4:5 the shop lays out
+ * on. Nothing is refused for being small: that used to be a hard stop
+ * and it was the wrong call, because "this photo is a bit soft" is a
+ * judgement for a person looking at it, not a rule the uploader should
+ * enforce on somebody holding the only picture they have.
+ *
  * WHAT IS DELIBERATELY NOT DONE: nothing is ever scaled UP. A photo
- * that arrives at 900px is rejected rather than stretched to 1500,
- * because the shop wants detail and an upscale is the same photo with
- * more pixels and no more detail. See MIN_PHOTO_LONG_EDGE.
+ * that arrives at 900px stays 900px of real detail, cropped. Stretching
+ * it to 1500 would be the same photo with more pixels and no more
+ * detail, and would hide from the reviewer that it was ever small.
+ * The original's size is reported instead, and the checks note it.
  */
 
 import { MIN_PHOTO_LONG_EDGE, PHOTO_ASPECT } from "@/lib/artProductTypes";
@@ -54,16 +62,9 @@ export interface PreparedPhoto {
   bytes: number;
 }
 
-export class PhotoTooSmallError extends Error {
-  readonly longEdge: number;
-  constructor(longEdge: number) {
-    super(
-      `That photo is ${longEdge}px on its long side. The shop needs at least ${MIN_PHOTO_LONG_EDGE}px, ` +
-        `and enlarging it would not add any detail.`,
-    );
-    this.name = "PhotoTooSmallError";
-    this.longEdge = longEdge;
-  }
+/** Below this the wizard says so, but still takes the photo. */
+export function isLowResolution(longEdge: number): boolean {
+  return longEdge > 0 && longEdge < MIN_PHOTO_LONG_EDGE;
 }
 
 async function decode(file: File): Promise<ImageBitmap> {
@@ -105,17 +106,21 @@ function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob 
 /**
  * One photo, ready to upload.
  *
- * Throws PhotoTooSmallError for anything under the minimum, so the
- * wizard can name the file and say why rather than failing the batch.
+ * TAKES ANY SIZE AND ANY SHAPE. It used to refuse anything under
+ * MIN_PHOTO_LONG_EDGE outright, which turned a judgement call into a
+ * locked door: an artist with a 1024px render of their own work could
+ * not list it at all, however good it looked. The resolution still
+ * matters and is still reported, but it is now a note on the listing
+ * (see the resolution check in lib/artProductChecks.ts) rather than a
+ * refusal at the gate. A human decides whether a small photo is good
+ * enough to sell from.
+ *
+ * `sourceLongEdge` is the original's, measured before the crop, so
+ * that check has something true to judge.
  */
 export async function preparePhoto(file: File): Promise<PreparedPhoto> {
   const bitmap = await decode(file);
   const sourceLongEdge = Math.max(bitmap.width, bitmap.height);
-
-  if (sourceLongEdge < MIN_PHOTO_LONG_EDGE) {
-    bitmap.close?.();
-    throw new PhotoTooSmallError(sourceLongEdge);
-  }
 
   const { sx, sy, sw, sh } = cropBox(bitmap.width, bitmap.height);
 
@@ -162,9 +167,10 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
 /**
  * A whole selection at once, keeping the good ones.
  *
- * One photo being too small should not throw away the two that were
- * fine, so failures come back alongside the successes and the wizard
- * lists them by name.
+ * `rejected` now only ever holds files that genuinely are not images,
+ * or that this browser could not decode. Being small is no longer a
+ * rejection: one unreadable file should not throw away the others, and
+ * nothing else gets turned away.
  */
 export async function preparePhotos(
   files: File[],

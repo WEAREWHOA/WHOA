@@ -93,16 +93,31 @@ export function runArtProductChecks(p: CheckableProduct): Check[] {
   // crops them. A file that was 1200px to begin with is still 1200px of
   // real detail after a crop to 4:5, and upscaling it would only hide
   // that.
+  //
+  // A WARNING, NOT A BLOCK, and that is a deliberate change. The
+  // uploader used to refuse anything under the minimum outright, which
+  // meant an artist with a 1024px render of their own work could not
+  // list it at all. Whether a soft photo is good enough to sell from is
+  // a judgement somebody should make while looking at it, so the photo
+  // goes through and both the artist and the reviewer are told. Same
+  // reasoning as the price band: see the note at the top of this file.
   const edges = p.photoLongEdges ?? [];
   const tooSmall = edges.filter((e) => e > 0 && e < MIN_PHOTO_LONG_EDGE);
-  add(
-    "resolution",
-    `Photos at least ${MIN_PHOTO_LONG_EDGE}px`,
-    tooSmall.length === 0,
-    tooSmall.length === 1
-      ? `One photo is only ${tooSmall[0]}px on its long side.`
-      : `${tooSmall.length} photos are under ${MIN_PHOTO_LONG_EDGE}px on the long side.`,
-  );
+  const smallest = tooSmall.length > 0 ? Math.min(...tooSmall) : 0;
+  checks.push({
+    id: "resolution",
+    label: `Photos at least ${MIN_PHOTO_LONG_EDGE}px`,
+    level: tooSmall.length === 0 ? "pass" : "warn",
+    ...(tooSmall.length === 0
+      ? {}
+      : {
+          detail:
+            (tooSmall.length === 1
+              ? `One photo is ${smallest}px on its long side`
+              : `${tooSmall.length} photos are under ${MIN_PHOTO_LONG_EDGE}px, the smallest ${smallest}px`) +
+            `. It will still list; it may just look soft at full width.`,
+        }),
+  });
 
   // --- Price and stock -------------------------------------------------
 
