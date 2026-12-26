@@ -124,7 +124,7 @@ function ProductRow({ product }: { product: PendingArtBatch["products"][number] 
                 }
               />
             )}
-            <Field label="Promos" value={product.promosOptIn ? "Opted in" : "Full price only"} />
+            <Field label="Sitewide sales" value={product.promosOptIn ? "Opted in" : "Full price only"} />
             {product.variants[0]?.sku && <Field label="SKU" value={product.variants[0].sku} />}
           </dl>
         </div>

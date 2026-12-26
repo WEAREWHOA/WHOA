@@ -464,8 +464,42 @@ export async function submitWizardProduct(
   };
 
   const { data, error } = await getSupabase().from("art_products").insert(row).select("*").single();
-  if (error) throw new Error(`Failed to submit product: ${error.message}`);
+  if (error) {
+    // The columns this writes are all from 0063. Until that has been
+    // run, every wizard submission fails here, and "something went
+    // wrong" sends somebody hunting through their own form for a
+    // mistake that is not in it. Say what it actually is.
+    if (looksLikeMissingWizardColumns(error)) {
+      throw new MissingWizardColumnsError();
+    }
+    throw new Error(`Failed to submit product: ${error.message}`);
+  }
   return mapProduct(data as ArtProductRow);
+}
+
+export const MISSING_WIZARD_COLUMNS_MESSAGE =
+  "The product wizard's columns aren't in the database yet. Run " +
+  "supabase/migrations/0063_art_product_wizard.sql, then submit again.";
+
+export class MissingWizardColumnsError extends Error {
+  constructor() {
+    super(MISSING_WIZARD_COLUMNS_MESSAGE);
+    this.name = "MissingWizardColumnsError";
+  }
+}
+
+/**
+ * PostgREST's way of saying a column is not there.
+ *
+ * It answers 42703 for an unknown column and PGRST204 when its own
+ * schema cache has no such field, and the message names it. Matching
+ * on any of the three rather than one, because which you get depends
+ * on whether the cache has been reloaded since the migration.
+ */
+function looksLikeMissingWizardColumns(error: { code?: string; message?: string }): boolean {
+  if (error.code === "42703" || error.code === "PGRST204") return true;
+  const message = (error.message ?? "").toLowerCase();
+  return /column .* does not exist|could not find the .* column|schema cache/.test(message);
 }
 
 /**

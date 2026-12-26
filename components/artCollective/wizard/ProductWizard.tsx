@@ -70,6 +70,8 @@ export default function ProductWizard({
   const [busy, setBusy] = useState(false);
   const [photoErrors, setPhotoErrors] = useState<{ name: string; reason: string }[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  /** Set when the submission itself failed, rather than a field being wrong. */
+  const [sendError, setSendError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   const steps = useMemo(() => activeSteps(draft), [draft]);
@@ -180,6 +182,7 @@ export default function ProductWizard({
     // Submit buttons below.
     if (step !== "preview" || !ready || submitting) return;
     setSubmitting(true);
+    setSendError(null);
 
     const fd = new FormData();
     fd.set("code", code);
@@ -217,7 +220,26 @@ export default function ProductWizard({
     draft.photos.forEach((p) => fd.append("photos", p.file));
     fd.set("scaleIndex", String(Math.max(0, draft.photos.findIndex((p) => p.showsScale))));
 
-    void submitArtProductWizardAction(fd);
+    // AWAITED AND CAUGHT, which it was not.
+    //
+    // This used to be `void submitArtProductWizardAction(fd)`: fired and
+    // forgotten. On success that is fine, because the action redirects
+    // and this component goes away. On ANY failure it was the worst
+    // possible behaviour: the rejection had nowhere to go, `submitting`
+    // stayed true, and the button sat on "Sending…" for ever with
+    // nothing on screen saying why. Five minutes of work and no way
+    // forward.
+    //
+    // A redirect arrives here as a rejection too, so it has to be let
+    // through rather than reported: see isRedirect below.
+    submitArtProductWizardAction(fd).catch((err: unknown) => {
+      if (isRedirect(err)) return;
+      console.error("Submitting the product failed:", err);
+      setSubmitting(false);
+      setSendError(
+        "That didn't go through, and nothing was saved. Try again, and if it keeps failing send this to info@wearewhoa.com.",
+      );
+    });
   }
 
   const type = artProductType(draft.type);
@@ -357,6 +379,12 @@ export default function ProductWizard({
             </span>
           )}
         </div>
+
+        {sendError && (
+          <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-lg border px-4 py-3 text-sm">
+            {sendError}
+          </p>
+        )}
       </div>
 
       {/* No article in front of the label: "a Original art" and "a
@@ -369,6 +397,21 @@ export default function ProductWizard({
       )}
     </form>
   );
+}
+
+/**
+ * Is this rejection just Next navigating?
+ *
+ * A Server Action that redirects does it by throwing, and that throw
+ * reaches a `.catch` on the client exactly like a real failure would.
+ * Reporting it would mean every successful submission flashed an error
+ * on its way out, so it is recognised and let past. The digest string
+ * is Next's own marker for a redirect.
+ */
+function isRedirect(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const digest = (err as { digest?: unknown }).digest;
+  return typeof digest === "string" && digest.startsWith("NEXT_REDIRECT");
 }
 
 /** One line per step, so somebody can see where they are and go back. */
@@ -931,16 +974,24 @@ function WhereItSells({ draft, set }: { draft: Draft; set: <K extends keyof Draf
 function Promos({ draft, set }: { draft: Draft; set: <K extends keyof Draft>(k: K, v: Draft[K]) => void }) {
   return (
     <>
+      {/*
+        DISCOUNTS ONLY. This used to ask about gift cards in the same
+        breath, which made it look as though opting out would stop
+        somebody paying with a gift card or store credit. It never did,
+        and it should not: those are ways of paying, not a reduction in
+        price, and the piece is sold for its full amount either way.
+        The only real question is whether it joins a sale.
+      */}
       <p className="text-sm text-muted">
-        WHOA runs sitewide sales and sells gift cards. Taking part means your piece can be
-        discounted or paid for with WHOA credit, and the difference comes out of your share.
+        WHOA runs sitewide sales now and then. Taking part means your piece can be discounted
+        during one, and the reduction comes out of your share.
       </p>
       <div className="mt-5 flex flex-col gap-4 sm:flex-row">
         <BigChoice
           on={draft.promosOptIn}
           onClick={() => set("promosOptIn", true)}
           title="Yes, include it"
-          blurb="Appears in sales and can be bought with a gift card."
+          blurb="It can be discounted when there is a sale on."
         />
         <BigChoice
           on={!draft.promosOptIn}
@@ -949,6 +1000,10 @@ function Promos({ draft, set }: { draft: Draft; set: <K extends keyof Draft>(k: 
           blurb="Never discounted. This is what most consignment work does."
         />
       </div>
+      <p className="mt-4 text-xs text-muted">
+        Either way it can be bought with a gift card or store credit. Those are just ways of
+        paying: you are paid the same.
+      </p>
     </>
   );
 }

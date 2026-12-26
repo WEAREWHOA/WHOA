@@ -19,6 +19,10 @@ const PRODUCT_ERROR_MESSAGES: Record<string, string> = {
   "wizard-invalid": "Something in that submission didn't come through — try the wizard again.",
   "wizard-checks": "Some of the checks on the last screen weren't passing — open the wizard and have another look.",
   "wizard-photos": "None of your photos made it to storage, so nothing was submitted. Try again, or email info@wearewhoa.com.",
+  // Not the artist's fault and not fixable by them, so it says what is
+  // actually wrong rather than asking them to try again.
+  "wizard-migration":
+    "The shop isn't ready to take wizard submissions yet — a database migration is still to be run. Nothing you entered was wrong. Tell us at info@wearewhoa.com.",
 };
 
 const STATUS_LABEL: Record<ArtProduct["status"], string> = {

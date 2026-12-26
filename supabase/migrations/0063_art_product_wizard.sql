@@ -104,10 +104,15 @@ alter table art_products
 alter table art_products
   add column if not exists sells_retail boolean not null default false;
 
--- Whether this piece takes part in WHOA discounts and gift-card spend.
--- Opt-in, and false by default, because the money comes out of the
--- artist's share: see lib/discountEligibility.ts, where consignment work
--- is excluded from sitewide sales for the same reason.
+-- Whether this piece takes part in WHOA sitewide discounts. Opt-in, and
+-- false by default, because the reduction comes out of the artist's
+-- share: see lib/discountEligibility.ts, where consignment work is
+-- excluded from sales for the same reason.
+--
+-- NOT about gift cards or store credit. Those are ways of paying, not a
+-- reduction in price, and they work on everything regardless of this
+-- column. The wizard used to ask about both in one question, which read
+-- as though opting out would stop somebody spending a gift card here.
 alter table art_products
   add column if not exists promos_opt_in boolean not null default false;
 

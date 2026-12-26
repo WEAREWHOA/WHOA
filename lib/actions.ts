@@ -33,6 +33,7 @@ import {
   cancelArtProductRequest,
   getArtProfile,
   canSubmitProducts,
+  MissingWizardColumnsError,
   requestArtProductChange,
   saveArtProfile,
   submitArtProducts,
@@ -879,6 +880,11 @@ export async function submitArtProductWizardAction(formData: FormData) {
   } catch (err) {
     unstable_rethrow(err);
     console.error("submitArtProductWizardAction failed:", err);
+    // The one failure with a known cause and a known fix, so it gets
+    // its own message rather than the generic one.
+    if (err instanceof MissingWizardColumnsError) {
+      redirect(portalPath("art", "artProductError=wizard-migration"));
+    }
     redirect(portalPath("art", "artProductError=server"));
   }
 

@@ -197,7 +197,7 @@ export const STEP_TITLES: Record<StepId, string> = {
   pricing: "Price and variants",
   shipping: "Shipping",
   where: "Where it sells",
-  promos: "Promos",
+  promos: "Sales",
   preview: "Preview",
 };
 
