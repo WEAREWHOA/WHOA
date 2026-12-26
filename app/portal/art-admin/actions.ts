@@ -5,13 +5,12 @@ import { revalidatePath } from "next/cache";
 import {
   approveForDropOff,
   declineForRetail,
-  markPrinted,
   receivePiece,
   shelvePiece,
   tagPiece,
   withdrawPiece,
-  type MintedLabel,
 } from "@/lib/artRetail";
+import type { MintedLabel } from "@/lib/productCodes";
 import { requirePortalTab } from "@/lib/portalAccess";
 
 /**
@@ -145,9 +144,4 @@ export async function withdrawAction(productId: string, note: string): Promise<I
   } catch (err) {
     return failed(err, "Could not withdraw that.");
   }
-}
-
-export async function markPrintedAction(codes: string[]): Promise<void> {
-  await staffOnly();
-  await markPrinted(codes);
 }
