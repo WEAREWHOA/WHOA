@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { submitArtProductWizardAction } from "@/lib/actions";
+import { fulfilledBy, fulfilmentSummary } from "@/lib/artFulfilment";
 import { checksPass, type Check } from "@/lib/artProductChecks";
 import {
   ART_PRODUCT_TYPES,
@@ -196,8 +197,11 @@ export default function ProductWizard({
     fd.set("sellsRetail", draft.sellsRetail ? "1" : "0");
     fd.set("fragile", draft.fragile ? "1" : "0");
     fd.set("promosOptIn", draft.promosOptIn ? "1" : "0");
-    fd.set("shipsFromArtist", draft.shipsFromArtist ? "1" : "0");
-    fd.set("requestConsignment", draft.requestConsignment ? "1" : "0");
+    // DERIVED, NOT ANSWERED. A piece going to the shop is a drop-off
+    // request by definition; one that is online only is posted by the
+    // artist. The server derives both again from the channels rather
+    // than trusting these, so a hand-built form cannot ask us to hold
+    // stock for something that is not sold in the shop.
     fd.set("consignmentNote", draft.consignmentNote.trim());
     fd.set("weightGrams", draft.weightGrams);
     fd.set("pkgL", draft.pkgL);
@@ -469,8 +473,6 @@ function whatIsMissing(draft: Draft, step: StepId): string {
       return "Every variant needs a price and a quantity.";
     case "shipping":
       return "Weight and box size are needed for a live postage rate.";
-    case "where":
-      return "Pick at least one.";
     default:
       return "";
   }
@@ -512,25 +514,32 @@ function BigChoice({
 }
 
 function Channels({ draft, set }: { draft: Draft; set: <K extends keyof Draft>(k: K, v: Draft[K]) => void }) {
+  const chosen = draft.sellsOnline || draft.sellsRetail;
   return (
     <>
       <p className="text-sm text-muted">
-        Where should this piece be sold? Pick one or both.
+        Where should this piece be sold? Pick one or both. Everything after this is the same
+        either way: the only thing that changes is what happens once it is approved.
       </p>
       <div className="mt-5 flex flex-col gap-4 sm:flex-row">
         <BigChoice
           on={draft.sellsRetail}
           onClick={() => set("sellsRetail", !draft.sellsRetail)}
           title="RETAIL"
-          blurb="In the WHOADEGA and at events, where somebody can pick it up."
+          blurb="In the WHOADEGA and at events. Approval means bring it in, and we tag it and shelve it."
         />
         <BigChoice
           on={draft.sellsOnline}
           onClick={() => set("sellsOnline", !draft.sellsOnline)}
           title="ONLINE"
-          blurb="On the shop, posted out. Needs a weight and a box size later."
+          blurb="On the shop, posted out. Live as soon as it is approved."
         />
       </div>
+      {chosen && (
+        <p className="mt-5 rounded-xl border border-border-strong bg-surface-raised p-4 text-sm">
+          {fulfilmentSummary(draft)}
+        </p>
+      )}
     </>
   );
 }
@@ -918,45 +927,71 @@ function Shipping({ draft, set }: { draft: Draft; set: <K extends keyof Draft>(k
   );
 }
 
+/**
+ * WHO POSTS IT, SAID RATHER THAN ASKED.
+ *
+ * This step used to be two checkboxes, "ships from me" and "request
+ * consignment", and they could disagree with the channels on screen
+ * one: a piece marked RETAIL and "ships from me" is a piece in two
+ * places at once, and the artist had no way to know which of their two
+ * answers the shop would act on. It follows from the channels, so it is
+ * now stated.
+ */
 function WhereItSells({ draft, set }: { draft: Draft; set: <K extends keyof Draft>(k: K, v: Draft[K]) => void }) {
+  const whoa = fulfilledBy(draft) === "WHOA";
   return (
     <>
-      <p className="text-sm text-muted">How does a buyer actually get it?</p>
-      <div className="mt-5 space-y-3">
-        <label className="flex items-start gap-3 rounded-xl border border-border-strong p-4">
-          <input
-            type="checkbox"
-            checked={draft.shipsFromArtist}
-            onChange={(e) => set("shipsFromArtist", e.target.checked)}
-            className="mt-0.5"
-          />
-          <span>
-            <span className="block text-sm font-semibold">Ships from me</span>
-            <span className="mt-1 block text-xs text-muted">
-              You keep the stock and post it when it sells.
-            </span>
-          </span>
-        </label>
+      <p className="text-sm text-muted">
+        This follows from where it sells, so there is nothing to pick here. It is worth reading
+        once, because it is how you get paid.
+      </p>
 
-        <label className="flex items-start gap-3 rounded-xl border border-border-strong p-4">
-          <input
-            type="checkbox"
-            checked={draft.requestConsignment}
-            onChange={(e) => set("requestConsignment", e.target.checked)}
-            className="mt-0.5"
-          />
-          <span>
-            <span className="block text-sm font-semibold">Request consignment at the WHOADEGA</span>
-            <span className="mt-1 block text-xs text-muted">
-              Starts a drop-off request. It does not put stock in the store: nothing is on a shelf
-              until you have handed it over and staff have logged it.
-            </span>
-          </span>
-        </label>
+      <div className="mt-5 rounded-xl border border-border-strong bg-surface-raised p-5">
+        <p className="font-display text-lg tracking-wide">
+          {whoa ? "We send it" : "You send it"}
+        </p>
+        <p className="mt-2 text-sm">{fulfilmentSummary(draft)}</p>
+        <ul className="mt-4 space-y-2 text-sm text-muted">
+          {whoa ? (
+            <>
+              <li>• Your stock sits in the WHOADEGA, so handing it over is all you do.</li>
+              {draft.sellsOnline ? (
+                <>
+                  <li>• We pack and post anything sold online, out of that same stock.</li>
+                  <li>
+                    • We buy the box and the postage, and we keep what the buyer paid for shipping.
+                  </li>
+                  <li>
+                    • You are paid your share of the piece itself, exactly as you would be on a sale
+                    over the counter. Nothing is deducted for this.
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li>• It is sold over the counter, so there is no postage involved at all.</li>
+                  <li>• You are paid your share of each one as it sells.</li>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <li>• You keep the stock and post it yourself when it sells.</li>
+              <li>• The shipping the buyer paid is passed on to you in full, on top of your share.</li>
+              <li>• That is why the last screen asked for a weight and a box: it is what we quote from.</li>
+            </>
+          )}
+        </ul>
+      </div>
 
-        {draft.requestConsignment && (
+      {draft.sellsRetail && (
+        <div className="mt-4 space-y-3">
+          <p className="text-sm text-muted">
+            Once this is approved you can bring it in whenever suits. We count it in, tag it with its
+            QR code and put it out. Nothing sits on a shelf before you have handed it over.
+          </p>
           <label className={LABEL}>
-            Anything staff should know <span className="text-muted">(optional)</span>
+            Anything staff should know about dropping it off{" "}
+            <span className="text-muted">(optional)</span>
             <input
               type="text"
               value={draft.consignmentNote}
@@ -965,8 +1000,8 @@ function WhereItSells({ draft, set }: { draft: Draft; set: <K extends keyof Draf
               placeholder="I can drop off most weekday afternoons"
             />
           </label>
-        )}
-      </div>
+        </div>
+      )}
     </>
   );
 }

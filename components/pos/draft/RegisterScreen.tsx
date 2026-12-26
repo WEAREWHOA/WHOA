@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { DEMO_CATEGORIES } from "@/lib/pos/demo";
 import { formatMoney } from "@/lib/pos/money";
 import type { PosItem, PosVariation } from "@/lib/pos/types";
+import ScanInput from "./ScanInput";
 import type { PosDraft } from "./usePosDraft";
 
 /**
@@ -63,7 +64,7 @@ export default function RegisterScreen({ pos, onCharge }: { pos: PosDraft; onCha
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search or scan a barcode"
+            placeholder="Search the catalogue"
             className="border-border-strong bg-surface-raised min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm outline-none focus:border-flame-2"
           />
           <button
@@ -73,6 +74,13 @@ export default function RegisterScreen({ pos, onCharge }: { pos: PosDraft; onCha
           >
             Custom
           </button>
+        </div>
+
+        {/* Scanning is its own thing, not the search box. A search box
+            that also takes scans has to guess which it is being given,
+            and a wedge scanner needs nothing focused at all. */}
+        <div className="border-border shrink-0 border-b p-3">
+          <ScanInput onScan={pos.scan} feedback={pos.lastScan} compact />
         </div>
 
         <div className="border-border flex shrink-0 gap-2 overflow-x-auto border-b p-3">

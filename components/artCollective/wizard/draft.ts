@@ -9,6 +9,7 @@
  * without rendering anything.
  */
 
+import { needsParcelDetails } from "@/lib/artFulfilment";
 import type { Check } from "@/lib/artProductChecks";
 import { runArtProductChecks } from "@/lib/artProductChecks";
 import {
@@ -58,9 +59,16 @@ export interface Draft {
   pkgH: string;
   processingDays: string;
   fragile: boolean;
-  /** Ships from the artist, and/or asks to leave stock at the shop. */
-  shipsFromArtist: boolean;
-  requestConsignment: boolean;
+  /**
+   * Anything the artist wants staff to know about bringing it in.
+   *
+   * There used to be two checkboxes here as well, "ships from me" and
+   * "request consignment", and they could contradict the channels the
+   * artist had already picked: a piece marked RETAIL and "ships from
+   * me" is a piece in two places at once. Who posts it is now derived
+   * from the channels (lib/artFulfilment.ts), so the only thing left to
+   * ask is this.
+   */
   consignmentNote: string;
   promosOptIn: boolean;
 }
@@ -84,8 +92,6 @@ export function emptyDraft(): Draft {
     pkgH: "",
     processingDays: "3",
     fragile: false,
-    shipsFromArtist: true,
-    requestConsignment: false,
     consignmentNote: "",
     promosOptIn: false,
   };
@@ -196,7 +202,7 @@ export const STEP_TITLES: Record<StepId, string> = {
   details: "Details",
   pricing: "Price and variants",
   shipping: "Shipping",
-  where: "Where it sells",
+  where: "Who sends it",
   promos: "Sales",
   preview: "Preview",
 };
@@ -222,12 +228,16 @@ export function stepComplete(draft: Draft, step: StepId): boolean {
       return rows.length > 0 && rows.every((v) => dollarsToCents(v.price) > 0 && toInt(v.quantity) > 0);
     }
     case "shipping":
-      // Only a thing that posts needs a box. A retail-only piece is
-      // handed over by hand and has nothing to weigh.
-      if (!draft.sellsOnline) return true;
+      // Only the person who will actually post it needs a box. See
+      // lib/artFulfilment.ts: anything on a WHOADEGA shelf is packed by
+      // us, out of stock we are holding, so the artist has nothing to
+      // weigh.
+      if (!needsParcelDetails(draft)) return true;
       return toInt(draft.weightGrams) > 0 && toInt(draft.pkgL) > 0 && toInt(draft.pkgW) > 0 && toInt(draft.pkgH) > 0;
     case "where":
-      return draft.shipsFromArtist || draft.requestConsignment;
+      // Nothing to answer: who posts it follows from the channels, and
+      // the step says so rather than asking again.
+      return true;
     case "promos":
       // A yes/no with a default is always answered.
       return true;
@@ -236,7 +246,14 @@ export function stepComplete(draft: Draft, step: StepId): boolean {
   }
 }
 
-/** Steps that apply to this draft. Shipping drops out for retail-only. */
+/**
+ * Steps that apply to this draft.
+ *
+ * Shipping drops out for anything WHOA is fulfilling, which is every
+ * piece that touches retail and not only the retail-only ones. It used
+ * to read `!draft.sellsOnline`, which asked an artist selling both ways
+ * for the packed weight of something they will never pack.
+ */
 export function activeSteps(draft: Draft): StepId[] {
-  return STEPS.filter((s) => !(s === "shipping" && !draft.sellsOnline));
+  return STEPS.filter((s) => !(s === "shipping" && !needsParcelDetails(draft)));
 }

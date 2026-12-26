@@ -19,6 +19,7 @@
  * Pricing somebody else's work for them is not this function's job.
  */
 
+import { needsParcelDetails } from "@/lib/artFulfilment";
 import {
   MIN_PHOTOS,
   MIN_PHOTO_LONG_EDGE,
@@ -179,10 +180,20 @@ export function runArtProductChecks(p: CheckableProduct): Check[] {
 
   // --- Posting it ------------------------------------------------------
 
-  // Only asked of something that actually ships. A piece the artist is
-  // bringing to the shop and nothing else never goes in a box, and
-  // demanding a weight for it is a question with no answer.
-  if (p.sellsOnline !== false) {
+  // ONLY ASKED OF THE PERSON WHO WILL ACTUALLY POST IT.
+  //
+  // Which, per lib/artFulfilment.ts, is the artist only when the piece
+  // is online and nowhere else. Anything that touches retail is posted
+  // by WHOA out of the WHOADEGA, where the box is packed by whoever is
+  // working and its weight is known at that moment. Asking the artist
+  // for the packed weight of a canvas that will sit on a shelf is a
+  // question with no answer, and it used to be a hard fail.
+  if (
+    needsParcelDetails({
+      sellsOnline: p.sellsOnline !== false,
+      sellsRetail: p.sellsRetail === true,
+    })
+  ) {
     add("weight", "Weight given", (p.weightGrams ?? 0) > 0, "A live shipping rate cannot be quoted without it.");
     const box = p.packageCm;
     add(
