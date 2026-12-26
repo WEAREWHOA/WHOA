@@ -4801,3 +4801,71 @@ a.whoa-gs-add {
   background-image: radial-gradient(circle at 36% 62%, var(--pk-path-2) 0 10%, transparent 11%);
 }
 
+
+/* ── Label sheet ───────────────────────────────────────────────────
+   Printing tags for the shop floor.
+
+   Everything in here only exists on paper. The page looks like the
+   rest of the portal on screen; when it is printed, the site chrome
+   goes away, the colours stop costing ink, and the grid becomes a
+   sheet of stickers.
+
+   WHY THE GRID CHANGES FOR PRINT. On screen the labels are laid out
+   to be looked at, two or three across whatever the window is. On
+   paper they have to land on a physical sticker, so the columns are
+   fixed and sized in inches against the common 2 x 4 inch sheet. A
+   percentage grid prints at whatever the paper happens to be and
+   lands between the perforations.                                   */
+@media print {
+  /* The portal shell: nav, tab bar, notices, footer. None of it is a
+     label and all of it is a page of wasted toner. */
+  body:has(.label-sheet) header,
+  body:has(.label-sheet) footer,
+  body:has(.label-sheet) nav,
+  .label-sheet .no-print {
+    display: none !important;
+  }
+
+  body:has(.label-sheet) {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .label-sheet .labels {
+    display: grid !important;
+    /* 2 inches wide, three to a row on US Letter with the default
+       margins. The browser lays the rest out down the page. */
+    grid-template-columns: repeat(3, 2in) !important;
+    gap: 0.25in !important;
+  }
+
+  .label-sheet .label {
+    /* A label split across a page boundary is a label nobody can use,
+       and it takes the sticker with it. */
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #000 !important;
+    background: #fff !important;
+    color: #000 !important;
+    width: 2in;
+    padding: 0.08in;
+  }
+
+  /* The quiet zone. A QR code printed flush to a border does not
+     scan: the standard asks for four modules of white around it, and
+     this is that, in a unit a printer respects. */
+  .label-sheet .qr {
+    width: 1.5in !important;
+    max-width: 1.5in !important;
+    height: 1.5in !important;
+    margin: 0 auto 0.04in auto !important;
+    padding: 0.06in;
+    background: #fff;
+  }
+
+  .label-sheet .qr svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+}

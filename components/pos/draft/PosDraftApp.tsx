@@ -38,8 +38,15 @@ const TABS: { id: PosScreen; label: string }[] = [
   { id: "guide", label: "Guide" },
 ];
 
-export default function PosDraftApp({ seedOrders }: { seedOrders: PosOrder[] }) {
-  const pos = usePosDraft(seedOrders);
+export default function PosDraftApp({
+  seedOrders,
+  incomingScan,
+}: {
+  seedOrders: PosOrder[];
+  /** A tag scanned on a phone, which sent staff here through /q/<code>. */
+  incomingScan?: string | null;
+}) {
+  const pos = usePosDraft(seedOrders, incomingScan);
   const [paying, setPaying] = useState(false);
   const [receipt, setReceipt] = useState<PosOrder | null>(null);
 

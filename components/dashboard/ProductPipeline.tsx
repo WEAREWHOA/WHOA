@@ -3,6 +3,7 @@ import ArtProductRequest from "@/components/dashboard/tabs/ArtProductRequest";
 import ArtProductSubmitForm from "@/components/artCollective/ArtProductSubmitForm";
 import { ART_SIZES, totalSizeStock } from "@/lib/artCollective";
 import type { ArtProduct } from "@/lib/artCollective";
+import { ARTIST_LABEL, artistNextStep } from "@/lib/artRetailFlow";
 
 const PRODUCT_ERROR_MESSAGES: Record<string, string> = {
   "missing-choice":
@@ -19,6 +20,10 @@ const PRODUCT_ERROR_MESSAGES: Record<string, string> = {
   "wizard-invalid": "Something in that submission didn't come through — try the wizard again.",
   "wizard-checks": "Some of the checks on the last screen weren't passing — open the wizard and have another look.",
   "wizard-photos": "None of your photos made it to storage, so nothing was submitted. Try again, or email info@wearewhoa.com.",
+  // Not the artist's fault and not fixable by them, so it says what is
+  // actually wrong rather than asking them to try again.
+  "wizard-migration":
+    "The shop isn't ready to take wizard submissions yet — a database migration is still to be run. Nothing you entered was wrong. Tell us at info@wearewhoa.com.",
 };
 
 const STATUS_LABEL: Record<ArtProduct["status"], string> = {
@@ -149,6 +154,31 @@ export default function ProductPipeline({
                     {STATUS_LABEL[product.status]}
                   </span>
                 </div>
+
+                {/* WHERE THE PHYSICAL ONE IS, which the status badge
+                    above cannot say. "Approved" on a piece going into
+                    the shop means we have agreed to take it, not that
+                    it is on a shelf: the thing is still with the
+                    artist until they bring it in. Said here so nobody
+                    reads a green badge as "it is selling". */}
+                {product.retailState !== "NOT_RETAIL" && (
+                  <div className="border-border mt-3 rounded-lg border px-4 py-3">
+                    <p className="text-xs font-semibold tracking-wide uppercase">
+                      In the shop: {ARTIST_LABEL[product.retailState]}
+                    </p>
+                    {artistNextStep(product.retailState) && (
+                      <p className="mt-1 text-xs text-muted">
+                        {artistNextStep(product.retailState)}
+                      </p>
+                    )}
+                    {product.retailUnitsReceived !== null && (
+                      <p className="mt-1 text-xs text-muted">
+                        {product.retailUnitsReceived} counted in
+                        {product.shelfLocation ? ` · ${product.shelfLocation}` : ""}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {/* Only a live listing can be changed or pulled. A pending
                     one is already in review, and a declined or removed one

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import ChecksList from "@/components/artCollective/ChecksList";
 import { formatCents } from "@/lib/money";
 import { ART_SIZES, totalSizeStock } from "@/lib/artCollective";
@@ -124,7 +126,7 @@ function ProductRow({ product }: { product: PendingArtBatch["products"][number] 
                 }
               />
             )}
-            <Field label="Promos" value={product.promosOptIn ? "Opted in" : "Full price only"} />
+            <Field label="Sitewide sales" value={product.promosOptIn ? "Opted in" : "Full price only"} />
             {product.variants[0]?.sku && <Field label="SKU" value={product.variants[0].sku} />}
           </dl>
         </div>
@@ -309,8 +311,19 @@ export default function ArtAdminTab({
       <h3 className="font-display mt-1 text-2xl">Product submissions</h3>
       <p className="mt-1 text-sm text-muted">
         Approving pushes a product straight into the Square Catalog — it shows in the online store
-        immediately.
+        immediately. For a piece that also sells in the shop, approving means{" "}
+        <em>bring it in</em>: it is not stock until somebody has counted it through the door.
       </p>
+
+      {/* The physical half of the job, which is a different screen
+          because it is a different place: this one is a desk, that one
+          is the counter with somebody holding four prints. */}
+      <Link
+        href="/portal/art-admin/intake"
+        className="border-border-strong mt-4 inline-block rounded-full border px-5 py-2.5 text-xs font-semibold tracking-wide uppercase hover:border-flame-2/60"
+      >
+        Drop-off intake
+      </Link>
 
       <div className="mt-6">
         {batches.length === 0 ? (

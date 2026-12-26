@@ -33,6 +33,7 @@ import {
   cancelArtProductRequest,
   getArtProfile,
   canSubmitProducts,
+  MissingWizardColumnsError,
   requestArtProductChange,
   saveArtProfile,
   submitArtProducts,
@@ -850,7 +851,15 @@ export async function submitArtProductWizardAction(formData: FormData) {
     // lib/artConsignment.ts. Best-effort on purpose: a failed request
     // should not throw away a submission that is already safely stored,
     // and staff can arrange a handover by other means.
-    if (formData.get("requestConsignment") === "1") {
+    //
+    // DERIVED FROM THE CHANNEL, not from a field. It used to read a
+    // `requestConsignment` checkbox the artist ticked separately, which
+    // could disagree with the channels they had picked: a RETAIL piece
+    // with the box unticked was approved and then never arrived, and an
+    // online-only piece with it ticked put a handover in the queue for
+    // something nobody was bringing in. Selling it in the shop IS the
+    // request.
+    if (sellsRetail) {
       try {
         await requestConsignment({
           productId: product.id,
@@ -879,6 +888,11 @@ export async function submitArtProductWizardAction(formData: FormData) {
   } catch (err) {
     unstable_rethrow(err);
     console.error("submitArtProductWizardAction failed:", err);
+    // The one failure with a known cause and a known fix, so it gets
+    // its own message rather than the generic one.
+    if (err instanceof MissingWizardColumnsError) {
+      redirect(portalPath("art", "artProductError=wizard-migration"));
+    }
     redirect(portalPath("art", "artProductError=server"));
   }
 

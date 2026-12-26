@@ -7,11 +7,13 @@ import {
   DEMO_CUSTOMERS,
   DEMO_DISCOUNTS,
   DEMO_ITEMS,
+  DEMO_QR_CODES,
   DEMO_SERVICE_CHARGES,
   DEMO_TAXES,
   DEMO_TEAM,
 } from "@/lib/pos/demo";
 import { priceTicket } from "@/lib/pos/pricing";
+import { resolveScan, scanMessage, type ScanFeedback } from "@/lib/pos/scan";
 import { commitReturn, quoteReturn, type ReturnRequest } from "@/lib/pos/returns";
 import {
   addCustomAmount,
@@ -60,6 +62,30 @@ import type {
 
 export type PosScreen = "register" | "orders" | "reports" | "drawer" | "items" | "guide";
 
+/**
+ * The ticket the register opens with.
+ *
+ * Normally empty. When staff arrive from a scanned tag the item is
+ * already on it, and the flash says which, so the first thing they see
+ * is the sale rather than a blank till they have to scan into again.
+ */
+function openingTicket(incomingScan?: string | null): {
+  ticket: Ticket;
+  feedback: ScanFeedback | null;
+} {
+  const base = emptyTicket(now(), DEMO_TEAM[0].id);
+  if (!incomingScan) return { ticket: base, feedback: null };
+
+  const match = resolveScan(incomingScan, DEMO_ITEMS, DEMO_QR_CODES);
+  if (match.kind !== "item") {
+    return { ticket: base, feedback: { tone: "bad", text: scanMessage(match) } };
+  }
+  return {
+    ticket: addItem(base, match.item, match.variation, now(), { quantity: 1 }),
+    feedback: { tone: "ok", text: `Scanned in: ${scanMessage(match)}` },
+  };
+}
+
 export interface PosDraftState {
   screen: PosScreen;
   ticket: Ticket;
@@ -85,10 +111,18 @@ function now(): string {
   return new Date(CLOCK_START + clockTick * 37_000).toISOString();
 }
 
-export function usePosDraft(seedOrders: PosOrder[]) {
+/**
+ * @param incomingScan A code scanned somewhere else and handed to the
+ * register through the URL: staff pointing a phone camera at a tag land
+ * on /q/<code>, which sends them here. Applied to the opening ticket
+ * rather than in an effect, so the register's first paint already has
+ * the line on it and there is no frame where the till looks empty.
+ */
+export function usePosDraft(seedOrders: PosOrder[], incomingScan?: string | null) {
   const [screen, setScreen] = useState<PosScreen>("register");
   const [cashierId, setCashierId] = useState(DEMO_TEAM[0].id);
-  const [ticket, setTicket] = useState<Ticket>(() => emptyTicket(now(), DEMO_TEAM[0].id));
+  const opening = useState(() => openingTicket(incomingScan))[0];
+  const [ticket, setTicket] = useState<Ticket>(opening.ticket);
   const [parked, setParked] = useState<Ticket[]>([]);
   const [orders, setOrders] = useState<PosOrder[]>(seedOrders);
   const [shift, setShift] = useState<DrawerShift>(() =>
@@ -97,6 +131,8 @@ export function usePosDraft(seedOrders: PosOrder[]) {
   /** The sale just completed, for the receipt screen. */
   const [lastOrder, setLastOrder] = useState<PosOrder | null>(null);
   const [tipCents, setTipCents] = useState(0);
+  /** What the register made of the last scan, for the flash on screen. */
+  const [lastScan, setLastScan] = useState<ScanFeedback | null>(opening.feedback);
 
   const priced = useMemo(
     () => priceTicket(ticket, { taxes: DEMO_TAXES, tipCents }),
@@ -111,6 +147,30 @@ export function usePosDraft(seedOrders: PosOrder[]) {
 
   const addCustom = useCallback((amountCents: number, name?: string) => {
     setTicket((t) => addCustomAmount(t, amountCents, now(), { name }));
+  }, []);
+
+  /**
+   * A scanned tag, SKU or barcode.
+   *
+   * IT ADDS A LINE AND NOTHING ELSE HAPPENS. No navigation, no tab, no
+   * leaving the ticket: see components/pos/draft/ScanInput.tsx and
+   * lib/pos/scan.ts for why that is the requirement rather than a
+   * preference. The same QR tag opened on a phone goes to /q/<code>
+   * instead, and the server decides what that means; the register never
+   * follows the URL it just read.
+   *
+   * A fresh feedback object every time, even for the same result, so
+   * scanning the same thing twice flashes twice rather than looking
+   * like a dead scanner.
+   */
+  const scan = useCallback((text: string) => {
+    const match = resolveScan(text, DEMO_ITEMS, DEMO_QR_CODES);
+    if (match.kind === "item") {
+      setTicket((t) => addItem(t, match.item, match.variation, now(), { quantity: 1 }));
+      setLastScan({ tone: "ok", text: `Added ${scanMessage(match)}` });
+      return;
+    }
+    setLastScan({ tone: "bad", text: scanMessage(match) });
   }, []);
 
   const setQty = useCallback((lineUid: string, quantity: number) => {
@@ -308,6 +368,7 @@ export function usePosDraft(seedOrders: PosOrder[]) {
     setLastOrder,
     tipCents,
     setTipCents,
+    lastScan,
     // reference data
     items: DEMO_ITEMS,
     discounts: DEMO_DISCOUNTS,
@@ -318,6 +379,7 @@ export function usePosDraft(seedOrders: PosOrder[]) {
     // actions
     add,
     addCustom,
+    scan,
     setQty,
     remove,
     discountOrder,

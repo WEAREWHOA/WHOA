@@ -1,3 +1,4 @@
+import { mintCode } from "@/lib/artQr";
 import { priceTicket } from "./pricing";
 import { exactTender, cashTender } from "./tenders";
 import { addItem, applied, addOrderDiscount, emptyTicket } from "./ticket";
@@ -200,6 +201,54 @@ export const DEMO_CUSTOMERS: PosCustomer[] = [
 export function findItem(id: string): PosItem | undefined {
   return DEMO_ITEMS.find((i) => i.id === id);
 }
+
+/**
+ * A QR tag for every variation in the showcase shop.
+ *
+ * The real register loads this from product_qr_codes, where a code is
+ * minted when a piece is tagged at the counter. The showcase has no
+ * table, so it mints one per variation from a fixed seed: the codes are
+ * the same every time the page is opened, which means the Guide can
+ * print real, scannable tags and somebody can hold a phone up to the
+ * screen and watch the register ring one up. A random code per load
+ * would make that demonstration impossible.
+ *
+ * Deliberately NOT derived from the variation id by a formula. The real
+ * codes are random and cannot be computed from the thing they point at
+ * (a sticker whose code reveals the SKU is a sticker somebody can
+ * guess), so the showcase behaves the same way: an index, and a lookup.
+ */
+function demoCodes(): { byCode: Map<string, string>; byVariation: Map<string, string> } {
+  let seed = 0x5f3a_c71d;
+  const next = () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  const byCode = new Map<string, string>();
+  const byVariation = new Map<string, string>();
+  for (const item of DEMO_ITEMS) {
+    for (const variation of item.variations) {
+      let code = mintCode(next);
+      // Vanishingly unlikely at 32^8, and cheap to rule out entirely.
+      while (byCode.has(code)) code = mintCode(next);
+      byCode.set(code, variation.id);
+      byVariation.set(variation.id, code);
+    }
+  }
+  return { byCode, byVariation };
+}
+
+const DEMO_CODE_MAPS = demoCodes();
+
+/** Scanned code to variation id, as the register reads it. */
+export const DEMO_QR_CODES: ReadonlyMap<string, string> = DEMO_CODE_MAPS.byCode;
+
+/** Variation id to its code, for printing a label or showing one. */
+export const DEMO_CODE_FOR_VARIATION: ReadonlyMap<string, string> = DEMO_CODE_MAPS.byVariation;
 
 /**
  * A day's trading, generated the same way a real one would be: build a

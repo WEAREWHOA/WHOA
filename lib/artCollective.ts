@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { initialState, type RetailState } from "./artRetailFlow";
 import { getSupabase } from "./supabase";
 import { uploadMedia } from "./media";
 import { ART_SIZES, type ArtSize, type ArtSizeStock } from "./artSizes";
@@ -245,6 +246,15 @@ export interface ArtProduct {
   sellsRetail: boolean;
   promosOptIn: boolean;
   skuSeq: number | null;
+  /**
+   * Where a consignment piece is between "yes, bring it in" and a
+   * shelf. NOT_RETAIL for anything sold online only, which never
+   * enters that track. See lib/artRetailFlow.ts and 0064.
+   */
+  retailState: RetailState;
+  /** How many were counted in at the counter. Null until it arrives. */
+  retailUnitsReceived: number | null;
+  shelfLocation: string | null;
   /** An open request from the artist, waiting on staff. Null if none. */
   pendingAction: ArtProductAction | null;
   pendingChanges: ArtProductChanges | null;
@@ -287,6 +297,9 @@ interface ArtProductRow {
   sells_retail: boolean | null;
   promos_opt_in: boolean | null;
   sku_seq: number | null;
+  retail_state: RetailState | null;
+  retail_units_received: number | null;
+  shelf_location: string | null;
 }
 
 function mapProduct(row: ArtProductRow): ArtProduct {
@@ -329,6 +342,13 @@ function mapProduct(row: ArtProductRow): ArtProduct {
     sellsRetail: row.sells_retail ?? row.also_retail_events ?? false,
     promosOptIn: row.promos_opt_in ?? false,
     skuSeq: row.sku_seq ?? null,
+    // A row from before 0064 reads as NOT_RETAIL rather than being
+    // guessed at from sells_retail: the migration already decided what
+    // the existing rows should be, and re-deciding it here on every
+    // read would disagree with it the moment staff move one.
+    retailState: row.retail_state ?? "NOT_RETAIL",
+    retailUnitsReceived: row.retail_units_received ?? null,
+    shelfLocation: row.shelf_location ?? null,
   };
 }
 
@@ -461,11 +481,52 @@ export async function submitWizardProduct(
     sells_retail: extras.sellsRetail,
     promos_opt_in: extras.promosOptIn,
     sku_seq: seq,
+    // The intake track, for the half of the submission that only
+    // applies to a piece going into the shop. SUBMITTED means waiting on
+    // a yes or a no; NOT_RETAIL means this one never enters the track at
+    // all. See lib/artRetailFlow.ts for why those are different things
+    // rather than one of them being null.
+    retail_state: initialState(extras.sellsRetail),
   };
 
   const { data, error } = await getSupabase().from("art_products").insert(row).select("*").single();
-  if (error) throw new Error(`Failed to submit product: ${error.message}`);
+  if (error) {
+    // The columns this writes are all from 0063. Until that has been
+    // run, every wizard submission fails here, and "something went
+    // wrong" sends somebody hunting through their own form for a
+    // mistake that is not in it. Say what it actually is.
+    if (looksLikeMissingWizardColumns(error)) {
+      throw new MissingWizardColumnsError();
+    }
+    throw new Error(`Failed to submit product: ${error.message}`);
+  }
   return mapProduct(data as ArtProductRow);
+}
+
+export const MISSING_WIZARD_COLUMNS_MESSAGE =
+  "The product wizard's columns aren't in the database yet. Run " +
+  "supabase/migrations/0063_art_product_wizard.sql and " +
+  "0064_art_retail_intake.sql, then submit again.";
+
+export class MissingWizardColumnsError extends Error {
+  constructor() {
+    super(MISSING_WIZARD_COLUMNS_MESSAGE);
+    this.name = "MissingWizardColumnsError";
+  }
+}
+
+/**
+ * PostgREST's way of saying a column is not there.
+ *
+ * It answers 42703 for an unknown column and PGRST204 when its own
+ * schema cache has no such field, and the message names it. Matching
+ * on any of the three rather than one, because which you get depends
+ * on whether the cache has been reloaded since the migration.
+ */
+function looksLikeMissingWizardColumns(error: { code?: string; message?: string }): boolean {
+  if (error.code === "42703" || error.code === "PGRST204") return true;
+  const message = (error.message ?? "").toLowerCase();
+  return /column .* does not exist|could not find the .* column|schema cache/.test(message);
 }
 
 /**
@@ -541,7 +602,7 @@ export async function getProductsForAccount(code: string): Promise<ArtProduct[]>
   return (data ?? []).map((row) => mapProduct(row as ArtProductRow));
 }
 
-async function getArtProductById(id: string): Promise<ArtProduct | undefined> {
+export async function getArtProductById(id: string): Promise<ArtProduct | undefined> {
   const { data, error } = await getSupabase().from("art_products").select("*").eq("id", id).maybeSingle();
   if (error) throw new Error(`Failed to load product: ${error.message}`);
   return data ? mapProduct(data as ArtProductRow) : undefined;
@@ -893,7 +954,14 @@ export async function reviewArtProduct(id: string, decision: "approved" | "decli
   if (decision === "declined") {
     const { error } = await getSupabase()
       .from("art_products")
-      .update({ status: "declined", reviewed_at: new Date().toISOString() })
+      .update({
+        status: "declined",
+        reviewed_at: new Date().toISOString(),
+        // Taken out of the intake queue in the same write, so a
+        // declined piece does not sit under "waiting for drop-off"
+        // waiting for something nobody is bringing.
+        ...(product?.sellsRetail ? { retail_state: "DECLINED" } : {}),
+      })
       .eq("id", id);
     if (error) throw new Error(`Failed to decline product: ${error.message}`);
     if (product) await notifySellerOfDecision(product, "declined", "submission");
@@ -909,7 +977,16 @@ export async function reviewArtProduct(id: string, decision: "approved" | "decli
 
   const { error } = await getSupabase()
     .from("art_products")
-    .update({ status: "approved", reviewed_at: new Date().toISOString(), square_catalog_object_id: squareCatalogObjectId })
+    .update({
+      status: "approved",
+      reviewed_at: new Date().toISOString(),
+      square_catalog_object_id: squareCatalogObjectId,
+      // APPROVED IS NOT ON A SHELF. For a piece that sells in the shop,
+      // approving it means "yes, bring it in": the thing is still in the
+      // artist's car and does not become stock until somebody carries it
+      // through the door and counts it. See 0064 and lib/artRetailFlow.ts.
+      ...(product.sellsRetail ? { retail_state: "APPROVED" } : {}),
+    })
     .eq("id", id);
   if (error) throw new Error(`Failed to mark product approved: ${error.message}`);
 

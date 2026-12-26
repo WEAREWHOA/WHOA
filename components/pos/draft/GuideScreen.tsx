@@ -1,6 +1,7 @@
 "use client";
 
-import { DEMO_LOCATION } from "@/lib/pos/demo";
+import { DEMO_CODE_FOR_VARIATION, DEMO_LOCATION } from "@/lib/pos/demo";
+import DemoTag from "./DemoTag";
 import type { PosDraft } from "./usePosDraft";
 
 /**
@@ -13,6 +14,18 @@ import type { PosDraft } from "./usePosDraft";
  * than implied.
  */
 export default function GuideScreen({ pos }: { pos: PosDraft }) {
+  // A real one from the showcase shop, so the square on screen scans to
+  // something this register can actually ring up. The painting, because
+  // a one-of-one is the case consignment tagging exists for.
+  const demoTag = (() => {
+    const item = pos.items.find((i) => i.id === "art-lowtide") ?? pos.items[0];
+    const variation = item.variations[0];
+    return {
+      code: DEMO_CODE_FOR_VARIATION.get(variation.id) ?? "",
+      label: `${item.name}${variation.name === "Regular" ? "" : ` · ${variation.name}`}`,
+    };
+  })();
+
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4">
       <div className="mx-auto w-full max-w-2xl">
@@ -44,6 +57,40 @@ export default function GuideScreen({ pos }: { pos: PosDraft }) {
             Reports shows the day. Drawer shows whether the cash balances, with a count sheet that
             hides the expected figure until you close.
           </Step>
+        </Section>
+
+        <Section title="Scanning a tag">
+          <p className="text-sm leading-relaxed text-muted">
+            Every tagged piece in the WHOADEGA carries one QR code, and what it does depends
+            entirely on who reads it. Not three codes: one code, read three ways.
+          </p>
+          <ol className="mt-3 space-y-2 text-sm text-muted">
+            <li>
+              <span className="font-semibold text-foreground">This register reads it itself.</span>{" "}
+              The Camera button on the Register decodes it on the device and puts the line on the
+              ticket. Nothing opens, nothing navigates, and the sale in progress is untouched. A
+              hardware scanner does the same with nothing focused: it types the code and presses
+              Enter.
+            </li>
+            <li>
+              <span className="font-semibold text-foreground">Staff scan it with a phone.</span> A
+              phone camera always opens the link, so something has to open: the link goes to the
+              register with the item already on the ticket.
+            </li>
+            <li>
+              <span className="font-semibold text-foreground">A shopper scans it.</span> The same
+              link gives them the product page for that piece.
+            </li>
+          </ol>
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            The one thing that is not possible, said plainly: a code printed on paper cannot know
+            who is pointing a camera at it before something opens. So the split is in the two
+            readers, not in the code. The till decodes it without following the link; for everybody
+            else the server decides what the link means at the moment it is opened.
+          </p>
+          <div className="mt-4">
+            <DemoTag code={demoTag.code} label={demoTag.label} />
+          </div>
         </Section>
 
         <Section title="What is real here">
