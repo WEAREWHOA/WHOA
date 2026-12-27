@@ -35,6 +35,8 @@ import type { Product, ProductCategory, ProductOption, ProductVariation } from "
  * Square hardware. Nothing on the request path touches it.
  */
 
+import { listProductsFromSquare } from "./squareCatalog";
+
 export {
   ART_COLLECTIVE_CATEGORY_DISPLAY_NAME,
   getOnlineStoreChannelId,
@@ -146,9 +148,99 @@ async function categoriesFor(productIds: string[]): Promise<Map<string, ProductC
   return out;
 }
 
+// ── The cutover ───────────────────────────────────────────────────
+
+/**
+ * Have we actually got a catalogue yet?
+ *
+ * WHY THIS EXISTS. The migration creates these tables empty and the
+ * import fills them, which leaves a window: deploy this code before
+ * running the import and the shop has nothing to show. That window is
+ * only as long as it takes somebody to press a button, but "only a
+ * few minutes" is still a shop with no products in it, and the person
+ * pressing the button should not have to race a deploy.
+ *
+ * So an EMPTY catalogue means the move has not happened yet, and the
+ * shop keeps reading Square until it has. Empty, exactly: not "small",
+ * not "fewer than expected". Zero rows is the one state that
+ * unambiguously means "not imported", and anything looser would be a
+ * fallback that hides a half-finished import instead of a cutover.
+ *
+ * It is loud about it. A shop quietly serving from Square months after
+ * everyone believes it moved is worse than the empty window this
+ * avoids.
+ *
+ * ONE CHECK PER PROCESS once it passes. The table can only go from
+ * empty to filled during a cutover, never back, so the answer is worth
+ * remembering; before that it is re-asked, which is what lets the
+ * import take effect without a restart.
+ */
+let catalogueReady = false;
+
+async function ourCatalogueIsReady(): Promise<boolean> {
+  if (catalogueReady) return true;
+
+  const { count, error } = await getSupabase()
+    .from("products")
+    .select("id", { count: "exact", head: true });
+
+  if (error) {
+    // Our own table is unreachable. Square is the only chance of a
+    // shop at all, so take it and say so.
+    console.error("Couldn't check our catalogue; falling back to Square:", error.message);
+    return false;
+  }
+
+  if ((count ?? 0) > 0) {
+    catalogueReady = true;
+    return true;
+  }
+
+  console.warn(
+    "Our catalogue is empty, so the shop is still reading Square. " +
+      "Run the import from the INVENTORY tab.",
+  );
+  return false;
+}
+
+/**
+ * The shop, straight from Square, while the catalogue is empty.
+ *
+ * Transitional and marked as such: this whole function goes when the
+ * import has run everywhere and ourCatalogueIsReady can be deleted
+ * with it. It is deliberately the slow path, because the fast path is
+ * to run the import.
+ *
+ * It reconstructs the one thing our tables hold and Square does not:
+ * a product's own visibility, which Square expresses as channels.
+ */
+async function listFromSquare(options?: { onlineOnly?: boolean }): Promise<Product[]> {
+  const live = await listProductsFromSquare();
+  const visible = options?.onlineOnly ? live.filter((p) => p.sellsOnline) : live;
+  // sellsOnline is Square's way of saying it; our own tables have a
+  // column for it, and Product never carried it.
+  return visible.map((p) => {
+    const product: Product = {
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      imageUrl: p.imageUrl,
+      imageUrls: p.imageUrls,
+      variations: p.variations,
+      categories: p.categories,
+      options: p.options,
+      slug: p.slug,
+      updatedAt: p.updatedAt,
+    };
+    return product;
+  });
+}
+
 // ── Reads ─────────────────────────────────────────────────────────
 
 async function listProductsUncached(options?: { onlineOnly?: boolean }): Promise<Product[]> {
+  if (!(await ourCatalogueIsReady())) return listFromSquare(options);
+
   const supabase = getSupabase();
 
   // ONE QUERY FOR THE CATALOGUE, not one per product and not a page
@@ -203,6 +295,10 @@ async function listProductsUncached(options?: { onlineOnly?: boolean }): Promise
  * still the right query, and the route is rendered on demand.
  */
 export async function getProduct(itemId: string): Promise<Product | undefined> {
+  if (!(await ourCatalogueIsReady())) {
+    return (await listFromSquare({ onlineOnly: true })).find((p) => p.id === itemId);
+  }
+
   const supabase = getSupabase();
 
   const { data, error } = await supabase
@@ -280,6 +376,16 @@ export async function getDiscountIneligibleProductIds(productIds: string[]): Pro
   const result = new Set<string>();
   if (productIds.length === 0) return result;
 
+  if (!(await ourCatalogueIsReady())) {
+    const live = await listFromSquare();
+    const byId = new Map(live.map((p) => [p.id, p]));
+    for (const id of productIds) {
+      const product = byId.get(id);
+      if (!product || !isDiscountEligible(product.description)) result.add(id);
+    }
+    return result;
+  }
+
   const { data, error } = await getSupabase()
     .from("products")
     .select("id, description")
@@ -304,6 +410,10 @@ export async function getDiscountIneligibleProductIds(productIds: string[]): Pro
  * The cheap half of listProducts, and what the slug map is built from.
  */
 async function listCatalogNamesUncached(options?: { onlineOnly?: boolean }) {
+  if (!(await ourCatalogueIsReady())) {
+    return (await listFromSquare(options)).map((p) => ({ id: p.id, name: p.name, slug: p.slug }));
+  }
+
   let query = getSupabase().from("products").select("id, name, slug").eq("active", true);
   if (options?.onlineOnly) query = query.eq("sells_online", true);
 
