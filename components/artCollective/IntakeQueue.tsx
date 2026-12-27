@@ -82,7 +82,7 @@ export default function IntakeQueue({ pieces }: { pieces: RetailPiece[] }) {
           <p>{result.message}</p>
           {labels.length > 0 && (
             <Link
-              href={`/portal/art-admin/labels?codes=${labels.join(",")}`}
+              href={`/portal/labels?codes=${labels.join(",")}&back=/portal/art-admin/intake`}
               className="btn-flame mt-3 inline-block rounded-full px-5 py-2 text-xs font-semibold tracking-wide uppercase"
             >
               Print {labels.length === 1 ? "the label" : `${labels.length} labels`}

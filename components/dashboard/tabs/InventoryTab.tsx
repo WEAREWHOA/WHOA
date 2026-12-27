@@ -2,6 +2,15 @@ import Link from "next/link";
 
 import { adjustStockAction, seedStockAction, setStockAction } from "@/app/inventory/actions";
 import type { StockLine, StockMovement } from "@/lib/inventoryAdmin";
+import {
+  FILTERS,
+  LOW_STOCK,
+  countFor,
+  isLow,
+  isOut,
+  type StockFilter,
+  type StockSummary,
+} from "@/lib/inventoryFilters";
 import type { stuckPushes } from "@/lib/channelSync";
 
 /**
@@ -11,12 +20,21 @@ import type { stuckPushes } from "@/lib/channelSync";
  * corrected now, and the ledger beside it is the thing Square used to
  * provide: without it the only answer to "why does this say three" is
  * a shrug, and that gets asked the first time a number looks wrong.
+ *
+ * PLAIN FORMS, NO CLIENT STATE, on purpose. This is read in a
+ * stockroom on a phone with one bar of signal, so every control here
+ * is a form or a link and works with the JavaScript still loading.
+ * That is also why the label checkboxes carry `form="labelForm"`:
+ * ticking boxes needs them in one form, and a form cannot be nested
+ * inside the per-row forms that already set the counts.
  */
 
 const ERRORS: Record<string, string> = {
   invalid: "That didn't come through — try again.",
   quantity: "A count has to be a whole number, zero or more.",
   short: "There isn't enough on the shelf to take that off it.",
+  "nothing-ticked": "Tick the lines you want labels for first.",
+  labels: "Couldn't make those labels — try again.",
   server: "Something went wrong saving that — try again.",
 };
 
@@ -32,11 +50,26 @@ function when(iso: string): string {
 
 const PAGE = 200;
 
+/** Keep the search and the filter when a link changes one of them. */
+function withParams(current: { q: string; filter: StockFilter; history: string }, patch: Partial<{ q: string; filter: StockFilter; history: string }>): string {
+  const next = { ...current, ...patch };
+  const search = new URLSearchParams();
+  if (next.q) search.set("q", next.q);
+  if (next.filter !== "all") search.set("filter", next.filter);
+  if (next.history) search.set("history", next.history);
+  const qs = search.toString();
+  return qs ? `/portal/inventory?${qs}` : "/portal/inventory";
+}
+
 export default function InventoryTab({
   lines,
   total,
+  summary,
+  labels,
   movements,
   query,
+  filter,
+  history,
   stuck,
   saved,
   seeded,
@@ -44,20 +77,27 @@ export default function InventoryTab({
 }: {
   lines: StockLine[];
   total: number;
+  summary: StockSummary;
+  /** Variation id to its live code, for the lines that carry one. */
+  labels: Record<string, string>;
   movements: StockMovement[];
   query: string;
+  filter: StockFilter;
+  /** A variation id when the ledger below is one line's rather than the shop's. */
+  history: string;
   stuck: Awaited<ReturnType<typeof stuckPushes>>;
   saved?: boolean;
   seeded?: string;
   error?: string;
 }) {
-  const counted = lines.filter((l) => !l.unseen).length;
-  const unseen = lines.length - counted;
   // The whole catalogue is three forms a row, which is a lot of page on
   // a phone in a stockroom. Show the first screenful and let the search
-  // reach the rest, rather than making everyone wait for everything.
+  // and the filters reach the rest, rather than making everyone wait
+  // for everything.
   const shown = lines.slice(0, PAGE);
   const names = new Map(lines.map((l) => [l.variationId, `${l.productName} · ${l.variationName}`]));
+  const here = { q: query, filter, history };
+  const historyName = history ? (names.get(history) ?? history) : null;
 
   return (
     <div>
@@ -109,22 +149,62 @@ export default function InventoryTab({
           aria-label="Search the catalogue"
           className="border-border-strong bg-surface-raised min-w-0 flex-1 rounded-lg border px-4 py-2 text-sm outline-none focus:border-flame-2"
         />
+        {/* Searching keeps the filter you are already in, rather than
+            quietly dropping you back into the whole catalogue. */}
+        {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
         <button type="submit" className="ba-btn">
           SEARCH
         </button>
         {query && (
-          <Link href="/portal/inventory" className="text-sm text-muted hover:text-flame-ink">
+          <Link href={withParams(here, { q: "" })} className="text-sm text-muted hover:text-flame-ink">
             Clear
           </Link>
         )}
       </form>
 
+      {/* ───── What is worth looking at ─────
+          Alphabetical order is the right default for "where is that
+          thing" and the wrong one for every other reason somebody
+          opens a stock screen. */}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {FILTERS.map((f) => {
+          const n = countFor(f.id, summary);
+          const on = filter === f.id;
+          return (
+            <Link
+              key={f.id}
+              href={withParams(here, { filter: f.id })}
+              title={f.blurb}
+              aria-current={on ? "page" : undefined}
+              // Without this the name runs together as "NEEDS
+              // ATTENTION4", which is what a screen reader would say.
+              aria-label={`${f.label}, ${n.toLocaleString()}`}
+              className={`rounded-full border px-3 py-1.5 text-xs font-semibold tracking-wide uppercase transition-colors ${
+                on
+                  ? "border-flame-2 bg-flame-2/15 text-flame-ink"
+                  : n === 0
+                    ? "border-border text-muted"
+                    : "border-border-strong hover:border-flame-2/60"
+              }`}
+            >
+              {f.label}
+              <span className="ml-1.5 font-normal">{n.toLocaleString()}</span>
+            </Link>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        {FILTERS.find((f) => f.id === filter)?.blurb}
+      </p>
+
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <span className="text-sm text-muted">
-          {query
-            ? `${lines.length.toLocaleString()} of ${total.toLocaleString()} matching`
-            : `${counted.toLocaleString()} counted`}
-          {!query && unseen > 0 ? ` · ${unseen.toLocaleString()} never counted` : ""}
+          {query || filter !== "all"
+            ? `${lines.length.toLocaleString()} of ${total.toLocaleString()} shown`
+            : `${summary.counted.toLocaleString()} counted`}
+          {!query && filter === "all" && summary.unseen > 0
+            ? ` · ${summary.unseen.toLocaleString()} never counted`
+            : ""}
         </span>
         <form action={seedStockAction}>
           <button type="submit" className="ba-btn">
@@ -187,93 +267,182 @@ export default function InventoryTab({
         </p>
       </div>
 
+      {/* ───── Labels ─────
+          The form the row checkboxes belong to. It sits here, above the
+          list, so the button is reachable without scrolling past two
+          hundred rows; the boxes join it by id. */}
+      <form
+        id="labelForm"
+        action="/portal/inventory/labels"
+        method="post"
+        className="mt-8 rounded-xl border border-border p-4"
+      >
+        <h4 className="font-semibold">Print labels</h4>
+        <p className="mt-1 text-sm text-muted">
+          Tick the lines you want tagged, then print. Each label carries a QR code, the price and
+          the SKU. Scanned at the till it rings that exact option up; scanned by a shopper it opens
+          the product page.
+        </p>
+        {/* Carried through so printing does not also reset what the
+            person was looking at. */}
+        {query && <input type="hidden" name="q" value={query} />}
+        {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
+        <button type="submit" className="ba-btn mt-3">
+          PRINT THE TICKED LINES
+        </button>
+        <p className="mt-2 text-xs text-muted">
+          A line that already has a code keeps it: printing again is a reprint of the same sticker,
+          not a second one. Up to 60 to a sheet. There is deliberately no &ldquo;label
+          everything&rdquo;: a code is a permanent identifier for a thing on a shelf, and minting
+          one for the whole catalogue would create identifiers for stickers nobody prints.
+        </p>
+      </form>
+
       <h4 className="mt-8 font-semibold">Counts</h4>
       {lines.length === 0 ? (
         <p className="an-empty">
-          {query
+          {query || filter !== "all"
             ? "Nothing matches that."
             : "Nothing in the catalogue yet. Copy from Square above once the catalogue has synced."}
         </p>
       ) : (
         <div className="mt-3 flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border">
-          {shown.map((line) => (
-            <div key={line.variationId} className="flex flex-wrap items-center gap-3 p-3">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{line.productName}</p>
-                <p className="truncate text-xs text-muted">
-                  {line.sku ? `${line.sku} · ` : ""}
-                  {line.variationName}
-                  {line.unseen && " · never counted"}
-                  {!line.tracked && " · not tracked"}
-                </p>
-              </div>
-
-              {/* One in and one out, for a breakage or a found box, next
-                  to the number so it does not need a form filling in. */}
-              <form action={adjustStockAction} className="flex items-center gap-1">
-                <input type="hidden" name="variationId" value={line.variationId} />
-                <input type="hidden" name="delta" value="-1" />
-                <button
-                  type="submit"
-                  aria-label={`One fewer ${line.productName}`}
-                  className="border-border-strong flex h-8 w-8 items-center justify-center rounded-full border text-sm hover:text-flame-ink"
-                >
-                  −
-                </button>
-              </form>
-
-              <span className="font-display w-10 text-center text-lg">
-                {line.tracked ? line.quantity : "∞"}
-              </span>
-
-              <form action={adjustStockAction} className="flex items-center gap-1">
-                <input type="hidden" name="variationId" value={line.variationId} />
-                <input type="hidden" name="delta" value="1" />
-                <button
-                  type="submit"
-                  aria-label={`One more ${line.productName}`}
-                  className="border-border-strong flex h-8 w-8 items-center justify-center rounded-full border text-sm hover:text-flame-ink"
-                >
-                  +
-                </button>
-              </form>
-
-              <form action={setStockAction} className="flex items-center gap-2">
-                <input type="hidden" name="variationId" value={line.variationId} />
+          {shown.map((line) => {
+            const code = labels[line.variationId];
+            return (
+              <div key={line.variationId} className="flex flex-wrap items-center gap-3 p-3">
                 <input
-                  name="quantity"
-                  type="number"
-                  min={0}
-                  step={1}
-                  defaultValue={line.quantity}
-                  aria-label={`Set the count for ${line.productName}`}
-                  className="border-border-strong bg-surface-raised w-20 rounded-lg border px-3 py-1.5 text-sm outline-none focus:border-flame-2"
+                  type="checkbox"
+                  form="labelForm"
+                  name="variationId"
+                  value={line.variationId}
+                  aria-label={`Print a label for ${line.productName} ${line.variationName}`}
+                  className="shrink-0"
                 />
-                <label className="flex items-center gap-1.5 text-xs text-muted">
-                  <input type="checkbox" name="tracked" defaultChecked={line.tracked} />
-                  Counted
-                </label>
-                <button type="submit" className="ba-btn">
-                  SET
-                </button>
-              </form>
-            </div>
-          ))}
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">
+                    {line.productName}
+                    {isOut(line) && (
+                      <span className="text-flame-ink ml-2 text-[0.65rem] font-bold tracking-wide uppercase">
+                        Out
+                      </span>
+                    )}
+                    {isLow(line) && (
+                      <span className="text-flame-ink ml-2 text-[0.65rem] font-bold tracking-wide uppercase">
+                        {line.quantity} left
+                      </span>
+                    )}
+                  </p>
+                  <p className="truncate text-xs text-muted">
+                    {line.sku ? `${line.sku} · ` : ""}
+                    {line.variationName}
+                    {line.unseen && " · never counted"}
+                    {!line.tracked && " · not tracked"}
+                    {/* Whose it is. A consignment piece is on our shelf
+                        and is not our stock, and the difference matters
+                        the moment somebody writes one off. */}
+                    {line.consignmentCode && ` · consignment (${line.consignmentCode})`}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-muted">
+                    {code ? (
+                      <span className="font-mono tracking-wider">{code}</span>
+                    ) : (
+                      <span>no label yet</span>
+                    )}
+                    {" · "}
+                    <Link
+                      href={withParams(here, {
+                        history: history === line.variationId ? "" : line.variationId,
+                      })}
+                      className="underline hover:text-flame-ink"
+                    >
+                      {history === line.variationId ? "all movements" : "its history"}
+                    </Link>
+                  </p>
+                </div>
+
+                {/* One in and one out, for a breakage or a found box, next
+                    to the number so it does not need a form filling in. */}
+                <form action={adjustStockAction} className="flex items-center gap-1">
+                  <input type="hidden" name="variationId" value={line.variationId} />
+                  <input type="hidden" name="delta" value="-1" />
+                  <button
+                    type="submit"
+                    aria-label={`One fewer ${line.productName}`}
+                    className="border-border-strong flex h-8 w-8 items-center justify-center rounded-full border text-sm hover:text-flame-ink"
+                  >
+                    −
+                  </button>
+                </form>
+
+                <span className="font-display w-10 text-center text-lg">
+                  {line.tracked ? line.quantity : "∞"}
+                </span>
+
+                <form action={adjustStockAction} className="flex items-center gap-1">
+                  <input type="hidden" name="variationId" value={line.variationId} />
+                  <input type="hidden" name="delta" value="1" />
+                  <button
+                    type="submit"
+                    aria-label={`One more ${line.productName}`}
+                    className="border-border-strong flex h-8 w-8 items-center justify-center rounded-full border text-sm hover:text-flame-ink"
+                  >
+                    +
+                  </button>
+                </form>
+
+                <form action={setStockAction} className="flex items-center gap-2">
+                  <input type="hidden" name="variationId" value={line.variationId} />
+                  <input
+                    name="quantity"
+                    type="number"
+                    min={0}
+                    step={1}
+                    defaultValue={line.quantity}
+                    aria-label={`Set the count for ${line.productName}`}
+                    className="border-border-strong bg-surface-raised w-20 rounded-lg border px-3 py-1.5 text-sm outline-none focus:border-flame-2"
+                  />
+                  <label className="flex items-center gap-1.5 text-xs text-muted">
+                    <input type="checkbox" name="tracked" defaultChecked={line.tracked} />
+                    Counted
+                  </label>
+                  <button type="submit" className="ba-btn">
+                    SET
+                  </button>
+                </form>
+              </div>
+            );
+          })}
           {lines.length > shown.length && (
             <p className="p-3 text-sm text-muted">
-              Showing the first {PAGE} of {lines.length.toLocaleString()}. Search above to reach
-              the rest.
+              Showing the first {PAGE} of {lines.length.toLocaleString()}. Search or filter above
+              to reach the rest.
             </p>
           )}
         </div>
       )}
 
-      <h4 className="mt-10 font-semibold">Recent movements</h4>
+      <h4 className="mt-10 font-semibold">
+        {historyName ? `Movements: ${historyName}` : "Recent movements"}
+      </h4>
       <p className="mt-1 text-sm text-muted">
-        Every change, and what caused it. This is what Square used to keep for us.
+        {historyName ? (
+          <>
+            Every change to this one line.{" "}
+            <Link href={withParams(here, { history: "" })} className="underline hover:text-flame-ink">
+              Back to the whole shop
+            </Link>
+            .
+          </>
+        ) : (
+          "Every change, and what caused it. This is what Square used to keep for us."
+        )}
       </p>
       {movements.length === 0 ? (
-        <p className="an-empty">Nothing has moved yet.</p>
+        <p className="an-empty">
+          {historyName ? "This one has never moved." : "Nothing has moved yet."}
+        </p>
       ) : (
         /* A list rather than a table. The columns a ledger needs are the
            ones that fall off the right edge of a phone, and this gets
@@ -281,11 +450,7 @@ export default function InventoryTab({
         <ul className="mt-3 flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border">
           {movements.map((m) => (
             <li key={m.id} className="flex items-start gap-3 p-3">
-              <span
-                className={`font-display w-12 shrink-0 text-right text-lg ${
-                  m.delta < 0 ? "text-flame-ink" : "text-flame-ink"
-                }`}
-              >
+              <span className="font-display text-flame-ink w-12 shrink-0 text-right text-lg">
                 {m.delta > 0 ? `+${m.delta}` : m.delta}
               </span>
               <div className="min-w-0">
@@ -306,6 +471,12 @@ export default function InventoryTab({
           ))}
         </ul>
       )}
+
+      <p className="mt-4 text-xs text-muted">
+        Low means {LOW_STOCK} or fewer. An untracked line is never counted as out: a made-to-order
+        piece sits at zero for ever and is perfectly fine, and putting it in that list would bury
+        the real ones.
+      </p>
     </div>
   );
 }

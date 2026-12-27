@@ -4,9 +4,10 @@ import type { Metadata } from "next";
 
 import { getArtProductById } from "@/lib/artCollective";
 import { isCode, normaliseCode, outcomeFor } from "@/lib/artQr";
-import { lookUpCode } from "@/lib/artRetail";
+import { lookUpCode } from "@/lib/productCodes";
 import { getSessionAmbassadorCode } from "@/lib/auth";
 import { productPathById } from "@/lib/catalog";
+import { describeVariations } from "@/lib/inventoryAdmin";
 import { canWorkTill } from "@/lib/pos/access";
 import { getByCode } from "@/lib/store";
 
@@ -82,12 +83,28 @@ export default async function ScanPage(props: PageProps<"/q/[code]">) {
       break;
   }
 
+  // THE ITEM, NOT THE VARIATION. A product page is a product, and the
+  // size is a choice on it: /shop/<variation id> resolves to nothing,
+  // because Product.id in lib/catalog.ts is the Square ITEM id. The
+  // first version of this read the variation id first and would have
+  // 404'd every label printed from the inventory tab.
+  //
   // A consignment piece that is tagged but not yet pushed to Square has
-  // nothing public to point at. It happens in the gap between tagging a
-  // piece at the counter and its listing going live, which is minutes,
-  // and saying so is better than a 404 on a sticker.
-  const squareId = found?.squareVariationId ?? found?.squareItemId ?? null;
-  if (squareId) redirect(await productPathById(squareId));
+  // nothing public to point at at all. That happens in the gap between
+  // tagging a piece at the counter and its listing going live, which is
+  // minutes, and saying so is better than a 404 on a sticker.
+  if (found?.squareItemId) redirect(await productPathById(found.squareItemId));
+
+  // A code that knows its variation but not its item. Should not happen
+  // from either of the two screens that mint codes, both of which write
+  // the pair; it would from a row put in by hand. One extra read in a
+  // rare case beats telling somebody holding a real tag that the thing
+  // in their hand is not online.
+  if (found?.squareVariationId) {
+    const facts = await describeVariations([found.squareVariationId]);
+    const itemId = facts.get(found.squareVariationId)?.itemId;
+    if (itemId) redirect(await productPathById(itemId));
+  }
 
   if (found?.artProductId) {
     const product = await getArtProductById(found.artProductId);

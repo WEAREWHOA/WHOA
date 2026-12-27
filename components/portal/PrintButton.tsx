@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { markPrintedAction } from "@/app/portal/art-admin/actions";
+import { markPrintedAction } from "@/app/portal/labels/actions";
 
 /**
  * Print, and remember that we did.

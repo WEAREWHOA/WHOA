@@ -2,7 +2,12 @@ import "server-only";
 
 import { getSupabase } from "@/lib/supabase";
 import { buildSku } from "@/lib/artCollective";
-import { labelsFor, mintCode } from "@/lib/artQr";
+import { labelsFor } from "@/lib/artQr";
+import {
+  getCodesForProduct,
+  mintCodeFor,
+  type MintedLabel,
+} from "@/lib/productCodes";
 import { canMove, type RetailState } from "@/lib/artRetailFlow";
 
 /**
@@ -183,12 +188,6 @@ export async function receivePiece(input: {
   });
 }
 
-export interface MintedLabel {
-  code: string;
-  variantLabel: string | null;
-  sku: string | null;
-}
-
 /**
  * Mint the labels, then mark it tagged.
  *
@@ -219,7 +218,9 @@ export async function tagPiece(productId: string): Promise<MintedLabel[]> {
     const sku =
       piece.variants.find((v) => v.label === want.variantLabel)?.sku ??
       (piece.skuSeq ? buildSku(piece.ambassadorCode, piece.skuSeq, want.variantLabel ?? "") : null);
-    labels.push(await mintCodeFor({ productId, variantLabel: want.variantLabel, sku }));
+    labels.push(
+      await mintCodeFor({ artProductId: productId, variantLabel: want.variantLabel, sku }),
+    );
   }
 
   // Already tagged is not an error: this is the reprint path.
@@ -239,118 +240,4 @@ export async function shelvePiece(productId: string, where: string): Promise<Ret
 
 export async function withdrawPiece(productId: string, note?: string | null): Promise<RetailPiece> {
   return moveRetailState(productId, "WITHDRAWN", note ? { retail_note: note } : {});
-}
-
-// --- The codes themselves ---------------------------------------------
-
-export interface QrCode {
-  code: string;
-  artProductId: string | null;
-  variantLabel: string | null;
-  sku: string | null;
-  squareVariationId: string | null;
-  squareItemId: string | null;
-  printedAt: string | null;
-  voidedAt: string | null;
-}
-
-interface CodeRow {
-  code: string;
-  art_product_id: string | null;
-  variant_label: string | null;
-  sku: string | null;
-  square_variation_id: string | null;
-  square_item_id: string | null;
-  printed_at: string | null;
-  voided_at: string | null;
-}
-
-function mapCode(row: CodeRow): QrCode {
-  return {
-    code: row.code,
-    artProductId: row.art_product_id,
-    variantLabel: row.variant_label,
-    sku: row.sku,
-    squareVariationId: row.square_variation_id,
-    squareItemId: row.square_item_id,
-    printedAt: row.printed_at,
-    voidedAt: row.voided_at,
-  };
-}
-
-/**
- * A fresh code, retried on a collision.
- *
- * 32^8 is about a thousand billion, so a collision is not something to
- * design around, but it is also not something to lose a label over. The
- * unique index decides, not a prior read: two staff tagging at the same
- * moment is exactly the case a read-then-write would get wrong.
- */
-async function mintCodeFor(input: {
-  productId: string;
-  variantLabel: string | null;
-  sku: string | null;
-}): Promise<MintedLabel> {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const code = mintCode();
-    const { data, error } = await getSupabase()
-      .from("product_qr_codes")
-      .insert({
-        code,
-        art_product_id: input.productId,
-        variant_label: input.variantLabel,
-        sku: input.sku,
-      })
-      .select("code, art_product_id, variant_label, sku, square_variation_id, square_item_id, printed_at, voided_at")
-      .single();
-
-    if (!error) {
-      const row = mapCode(data as CodeRow);
-      return { code: row.code, variantLabel: row.variantLabel, sku: row.sku };
-    }
-
-    // 23505 is a unique violation, which is either the code itself
-    // colliding (retry) or a live code for this variant already
-    // existing (another tab got there first: use theirs).
-    if (error.code !== "23505") {
-      throw new Error(`Failed to mint a code: ${error.message}`);
-    }
-    const mine = (await getCodesForProduct(input.productId)).find(
-      (c) => (c.variantLabel ?? null) === input.variantLabel,
-    );
-    if (mine) return mine;
-  }
-  throw new Error("Could not mint a code. Try again.");
-}
-
-export async function getCodesForProduct(productId: string): Promise<MintedLabel[]> {
-  const { data, error } = await getSupabase()
-    .from("product_qr_codes")
-    .select("code, art_product_id, variant_label, sku, square_variation_id, square_item_id, printed_at, voided_at")
-    .eq("art_product_id", productId)
-    .is("voided_at", null);
-  if (error) throw new Error(`Failed to load the codes: ${error.message}`);
-  return (data as CodeRow[] | null ?? [])
-    .map(mapCode)
-    .map((c) => ({ code: c.code, variantLabel: c.variantLabel, sku: c.sku }));
-}
-
-/** What a scanned code points at. Undefined when it is not one of ours. */
-export async function lookUpCode(code: string): Promise<QrCode | undefined> {
-  const { data, error } = await getSupabase()
-    .from("product_qr_codes")
-    .select("code, art_product_id, variant_label, sku, square_variation_id, square_item_id, printed_at, voided_at")
-    .eq("code", code)
-    .maybeSingle();
-  if (error) throw new Error(`Failed to look up the code: ${error.message}`);
-  return data ? mapCode(data as CodeRow) : undefined;
-}
-
-export async function markPrinted(codes: string[]): Promise<void> {
-  if (codes.length === 0) return;
-  const { error } = await getSupabase()
-    .from("product_qr_codes")
-    .update({ printed_at: new Date().toISOString() })
-    .in("code", codes);
-  if (error) console.error("Failed to record a label print:", error.message);
 }
