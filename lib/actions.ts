@@ -46,6 +46,7 @@ import {
 } from "./artCollective";
 import { requestConsignment } from "./artConsignment";
 import { runArtProductChecks } from "./artProductChecks";
+import { checkWizardHealth } from "./artWizardHealth";
 import { artProductType } from "./artProductTypes";
 import {
   canUploadKind,
@@ -718,12 +719,27 @@ export async function submitArtProductsAction(formData: FormData) {
  */
 export async function submitArtProductWizardAction(formData: FormData) {
   const code = String(formData.get("code") || "").trim();
-  const sessionCode = await getSessionAmbassadorCode();
+
+  // THE PROLOGUE WAS THE HOLE. Everything below the first try block
+  // ended in a redirect, which the wizard reads as "it worked, we are
+  // navigating". These two lines did not: they read the session cookie
+  // and the account out of Supabase, and if Supabase was unreachable
+  // the throw escaped the action entirely. The browser got a rejected
+  // promise with nothing useful in it, and the artist got the generic
+  // "that didn't go through" banner with no way to find out why.
+  let sessionCode: string | null | undefined;
+  let account: Awaited<ReturnType<typeof getByCode>>;
+  try {
+    sessionCode = await getSessionAmbassadorCode();
+    account = sessionCode ? await getByCode(code) : undefined;
+  } catch (err) {
+    console.error("Couldn't check who is submitting:", err);
+    redirect(portalPath("art", "artProductError=wizard-offline"));
+  }
+
   if (!sessionCode || sessionCode.toUpperCase() !== code.toUpperCase()) {
     redirect("/login");
   }
-
-  const account = await getByCode(code);
   if (!account || !canSubmitProducts(account.permissions)) redirect("/portal");
 
   const bad = (reason: string) => redirect(portalPath("art", `artProductError=${reason}`));
@@ -1219,4 +1235,37 @@ export async function cancelArtProductRequestAction(formData: FormData) {
   }
 
   redirect(portalPath(submitTab, "artRequestCancelled=1"));
+}
+
+/**
+ * Why did that submission fail?
+ *
+ * Called by the wizard the moment a submit comes back as a failure,
+ * so the banner can say what is actually wrong instead of "that didn't
+ * go through". See lib/artWizardHealth.ts for what it looks at and why
+ * it looks rather than fixes.
+ *
+ * Gated like any other action: a Server Action is a public endpoint,
+ * and this one reports on the shop's internals. Only somebody who
+ * could have submitted in the first place gets an answer; everybody
+ * else gets the shrug the banner already gives.
+ */
+export async function diagnoseArtWizardAction(): Promise<string | null> {
+  try {
+    const sessionCode = await getSessionAmbassadorCode();
+    if (!sessionCode) return null;
+    const account = await getByCode(sessionCode);
+    if (!account || !canSubmitProducts(account.permissions)) return null;
+
+    const health = await checkWizardHealth();
+    return health.ok ? null : health.message;
+  } catch (err) {
+    // The diagnosis failing is itself a diagnosis: if this cannot run,
+    // the thing it checks is almost certainly the thing that is down.
+    console.error("Couldn't diagnose the wizard:", err);
+    return (
+      "The shop could not be reached to find out what went wrong, which usually means it is " +
+      "down rather than that your listing is. Try again shortly."
+    );
+  }
 }

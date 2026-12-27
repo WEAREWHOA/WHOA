@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { submitArtProductWizardAction } from "@/lib/actions";
+import { diagnoseArtWizardAction, submitArtProductWizardAction } from "@/lib/actions";
+import { isRedirectError, isStaleActionError } from "@/lib/actionErrors";
 import { fulfilledBy, fulfilmentSummary } from "@/lib/artFulfilment";
 import { checksPass, type Check } from "@/lib/artProductChecks";
 import {
@@ -224,6 +225,25 @@ export default function ProductWizard({
     draft.photos.forEach((p) => fd.append("photos", p.file));
     fd.set("scaleIndex", String(Math.max(0, draft.photos.findIndex((p) => p.showsScale))));
 
+    // THE ONE FAILURE WE CAN SEE COMING. A Server Action request body
+    // is capped at 4.5MB (next.config.ts, and Vercel's own ceiling
+    // behind it). Over that, Next rejects the request before any of our
+    // code runs, and what comes back is a bare network failure with
+    // nothing in it to explain itself. The photos are compressed to
+    // about 420KB each so eight of them fit with room to spare, but a
+    // browser whose WebP encoder will not hit the target can push a
+    // batch over, and the artist should be told which photo to drop
+    // rather than shown a shrug.
+    const bytes = draft.photos.reduce((n, p) => n + p.bytes, 0);
+    if (bytes > BODY_BUDGET) {
+      setSubmitting(false);
+      setSendError(
+        `Those photos come to ${(bytes / 1024 / 1024).toFixed(1)}MB, which is more than one ` +
+          `submission can carry. Remove the largest one or two and send it again.`,
+      );
+      return;
+    }
+
     // AWAITED AND CAUGHT, which it was not.
     //
     // This used to be `void submitArtProductWizardAction(fd)`: fired and
@@ -237,12 +257,45 @@ export default function ProductWizard({
     // A redirect arrives here as a rejection too, so it has to be let
     // through rather than reported: see isRedirect below.
     submitArtProductWizardAction(fd).catch((err: unknown) => {
-      if (isRedirect(err)) return;
+      if (isRedirectError(err)) return;
       console.error("Submitting the product failed:", err);
       setSubmitting(false);
+
+      // A TAB OPENED BEFORE THE LAST DEPLOY. Every Server Action is
+      // addressed by an id baked into the build, and a new build mints
+      // new ids, so a page left open across a deploy calls an action
+      // that no longer exists. Next's own guidance is to make this a
+      // retry rather than a failure, because a reload genuinely fixes
+      // it; nothing was wrong with the listing.
+      if (isStaleActionError(err)) {
+        setSendError(
+          "The shop was updated while you had this open, so the form was talking to the old " +
+            "version. Reload the page and your answers will still be here.",
+        );
+        return;
+      }
+
       setSendError(
-        "That didn't go through, and nothing was saved. Try again, and if it keeps failing send this to info@wearewhoa.com.",
+        "That didn't go through, and nothing was saved. Finding out why…",
       );
+      // ASK THE SERVER WHAT IS ACTUALLY WRONG. There are several
+      // different things behind this banner and the artist can act on
+      // none of them without being told which. See lib/artWizardHealth.ts.
+      diagnoseArtWizardAction()
+        .then((why) => {
+          setSendError(
+            why ??
+              "That didn't go through, and nothing was saved. Everything on our side looks " +
+                "healthy, so this may be your connection. Try again, and if it keeps failing " +
+                "send this to info@wearewhoa.com.",
+          );
+        })
+        .catch(() => {
+          setSendError(
+            "That didn't go through, and nothing was saved. Try again, and if it keeps failing " +
+              "send this to info@wearewhoa.com.",
+          );
+        });
     });
   }
 
@@ -404,19 +457,15 @@ export default function ProductWizard({
 }
 
 /**
- * Is this rejection just Next navigating?
+ * Room for everything but the photos.
  *
- * A Server Action that redirects does it by throwing, and that throw
- * reaches a `.catch` on the client exactly like a real failure would.
- * Reporting it would mean every successful submission flashed an error
- * on its way out, so it is recognised and let past. The digest string
- * is Next's own marker for a redirect.
+ * 4.5MB is the cap (next.config.ts); the rest of the form is a few KB
+ * of text and multipart boundaries add 10-20KB, so 4.1MB of photos
+ * leaves an honest margin. Checked against the prepared sizes, which
+ * are what actually gets sent.
  */
-function isRedirect(err: unknown): boolean {
-  if (!err || typeof err !== "object") return false;
-  const digest = (err as { digest?: unknown }).digest;
-  return typeof digest === "string" && digest.startsWith("NEXT_REDIRECT");
-}
+const BODY_BUDGET = 4.1 * 1024 * 1024;
+
 
 /** One line per step, so somebody can see where they are and go back. */
 function Rail({
