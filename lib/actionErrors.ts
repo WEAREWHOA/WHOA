@@ -37,6 +37,27 @@ export function isRedirectError(err: unknown): boolean {
 }
 
 /**
+ * Where a redirect was heading.
+ *
+ * A redirect's digest carries the URL, which is the only thing on the
+ * client that can tell "we saved it, off you go" from "we refused it,
+ * here is why" — both of which leave the action by throwing a
+ * redirect, and both of which otherwise look identical from a
+ * `.catch`. The wizard needs the difference to know whether it may
+ * throw away the artist's draft.
+ *
+ * Returns the path, or nothing when this was not a redirect at all.
+ */
+export function redirectTarget(err: unknown): string | undefined {
+  if (!isRedirectError(err)) return undefined;
+  const digest = String((err as { digest: string }).digest);
+  // NEXT_REDIRECT;<type>;<url>;<status>;
+  const parts = digest.split(";");
+  const url = parts.find((part) => part.startsWith("/") || part.startsWith("http"));
+  return url || undefined;
+}
+
+/**
  * A page open across a deploy, calling an action that is gone.
  *
  * Every Server Action is addressed by an id baked into the build, and

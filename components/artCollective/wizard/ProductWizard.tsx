@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { diagnoseArtWizardAction, submitArtProductWizardAction } from "@/lib/actions";
-import { isRedirectError, isStaleActionError } from "@/lib/actionErrors";
+import { isRedirectError, isStaleActionError, redirectTarget } from "@/lib/actionErrors";
 import { fulfilledBy, fulfilmentSummary } from "@/lib/artFulfilment";
 import { checksPass, type Check } from "@/lib/artProductChecks";
 import {
@@ -23,9 +24,21 @@ import {
 } from "@/lib/imageCrop";
 import ChecksList from "@/components/artCollective/ChecksList";
 import { formatCents } from "@/lib/money";
+import { portalPath } from "@/lib/portalNav";
+import {
+  clearDraft,
+  draftsAvailable,
+  howLongAgo,
+  loadDraft,
+  saveDraft,
+  type StoredDraft,
+} from "@/lib/wizardDraftStore";
 import {
   STEP_TITLES,
   activeSteps,
+  draftSummary,
+  draftToStored,
+  storedToDraft,
   dollarsToCents,
   draftChecks,
   emptyDraft,
@@ -81,14 +94,45 @@ export default function ProductWizard({
   const [sendError, setSendError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
+  // --- Coming back to it later ---------------------------------------
+  /** An unfinished listing found on arrival, until they answer. */
+  const [found, setFound] = useState<StoredDraft | null>(null);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  /**
+   * Nothing is written until the artist has typed something.
+   *
+   * Opening the form and closing it again must not leave a draft
+   * behind, or the next visit opens with "you have an unfinished
+   * listing" about a form nobody touched.
+   */
+  const touched = useRef(false);
+
   const steps = useMemo(() => activeSteps(draft), [draft]);
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const checks = useMemo(() => draftChecks(draft, existingTitles), [draft, existingTitles]);
   const ready = checksPass(checks);
 
-  const set = useCallback(<K extends keyof Draft>(key: K, value: Draft[K]) => {
-    setDraft((d) => ({ ...d, [key]: value }));
+  /**
+   * Every change to the listing goes through here.
+   *
+   * One place to notice that the artist has actually started, rather
+   * than nine call sites that each have to remember. Nothing is saved
+   * until this has been called once, so opening the form and closing
+   * it leaves no draft behind to be asked about next time.
+   */
+  const edit = useCallback((change: (d: Draft) => Draft) => {
+    touched.current = true;
+    setDraft(change);
   }, []);
+
+  const set = useCallback(
+    <K extends keyof Draft>(key: K, value: Draft[K]) => {
+      edit((d) => ({ ...d, [key]: value }));
+    },
+    [edit],
+  );
 
   // Object URLs are a real allocation, not a string. Released when the
   // wizard goes away so a long session does not hold every photo the
@@ -100,6 +144,71 @@ export default function ProductWizard({
     // preview of the photos that are still there.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Is there something to come back to? Asked once, on arrival, and
+  // answered by the artist rather than restored behind their back: a
+  // form that silently fills itself in with yesterday's work is worse
+  // than one that asks.
+  useEffect(() => {
+    let live = true;
+    void loadDraft(code).then((stored) => {
+      if (live && stored) setFound(stored);
+    });
+    return () => {
+      live = false;
+    };
+  }, [code]);
+
+  /**
+   * Keep it, quietly, as they work.
+   *
+   * Debounced, because the alternative is a write to IndexedDB on
+   * every keystroke of a 400-character story. A second of stillness
+   * is the signal that a thought is finished.
+   *
+   * Not while the resume prompt is up: the draft on screen is an
+   * empty one until they decide, and saving it would overwrite the
+   * very thing they are being asked about.
+   */
+  useEffect(() => {
+    if (!touched.current || found || submitting) return;
+    const timer = window.setTimeout(() => {
+      void saveDraft({ ...draftToStored(draft, code, stepIndex), savedAt: Date.now() }).then(
+        (ok) => {
+          setSaveFailed(!ok);
+          if (ok) setSavedAt(Date.now());
+        },
+      );
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [draft, stepIndex, code, found, submitting]);
+
+  function resume() {
+    if (!found) return;
+    const { draft: restored, step: at } = storedToDraft(found);
+    setDraft(restored);
+    setStepIndex(at);
+    setSavedAt(found.savedAt);
+    touched.current = true;
+    setFound(null);
+  }
+
+  /**
+   * AWAITED, not fired and forgotten.
+   *
+   * The delete is a transaction against IndexedDB, and dropping the
+   * promise means it is still in flight when the empty form appears.
+   * Somebody who presses this and immediately closes the tab gets the
+   * old draft offered back to them next time, having explicitly
+   * thrown it away. Found by a test that closed the page a beat too
+   * early, which is exactly what a person does.
+   */
+  async function startFresh() {
+    setClearing(true);
+    await clearDraft(code);
+    setClearing(false);
+    setFound(null);
+  }
 
   const canAdvance = stepComplete(draft, step);
   const atEnd = step === "preview";
@@ -140,7 +249,7 @@ export default function ProductWizard({
         ...photos,
       ]);
 
-      setDraft((d) => ({
+      edit((d) => ({
         ...d,
         photos: refitted.map((p, i) => ({
           // Keep the key of a photo that was already here, so React
@@ -165,7 +274,7 @@ export default function ProductWizard({
   }
 
   function removePhoto(key: string) {
-    setDraft((d) => {
+    edit((d) => {
       const gone = d.photos.find((p) => p.key === key);
       if (gone) URL.revokeObjectURL(gone.previewUrl);
       return { ...d, photos: d.photos.filter((p) => p.key !== key) };
@@ -173,7 +282,7 @@ export default function ProductWizard({
   }
 
   function chooseType(id: ArtProductTypeId) {
-    setDraft((d) => ({
+    edit((d) => ({
       ...d,
       type: id,
       // Changing type changes what a variant even is, so the rows are
@@ -184,14 +293,14 @@ export default function ProductWizard({
   }
 
   function setVariant(key: string, patch: Partial<{ label: string; price: string; quantity: string }>) {
-    setDraft((d) => ({
+    edit((d) => ({
       ...d,
       variants: d.variants.map((v) => (v.key === key ? { ...v, ...patch } : v)),
     }));
   }
 
   function setOneOfOne(on: boolean) {
-    setDraft((d) => ({
+    edit((d) => ({
       ...d,
       oneOfOne: on,
       // One of one means one. Locking the quantities here rather than
@@ -287,7 +396,17 @@ export default function ProductWizard({
     // A redirect arrives here as a rejection too, so it has to be let
     // through rather than reported: see isRedirect below.
     submitArtProductWizardAction(fd).catch((err: unknown) => {
-      if (isRedirectError(err)) return;
+      if (isRedirectError(err)) {
+        // IT SAVED, SO THE DRAFT IS DONE WITH. But only on the
+        // redirect that means it saved: a refusal leaves by throwing a
+        // redirect too, and throwing away five minutes of work because
+        // the server disagreed about a field would be the worst
+        // possible reading of "we are navigating". The success URL
+        // carries artProductSubmitted; every refusal carries
+        // artProductError.
+        if (redirectTarget(err)?.includes("artProductSubmitted")) void clearDraft(code);
+        return;
+      }
       console.error("Submitting the product failed:", err);
       setSubmitting(false);
 
@@ -330,6 +449,43 @@ export default function ProductWizard({
   }
 
   const type = artProductType(draft.type);
+
+  // ASKED, NOT RESTORED BEHIND THEIR BACK. A form that silently fills
+  // itself in with yesterday's half-finished listing is worse than one
+  // that asks: the artist cannot tell what is theirs from this session
+  // and what is left over, and "start fresh" becomes a hunt through
+  // nine screens deleting things.
+  if (found) {
+    const { draft: preview } = storedToDraft(found);
+    return (
+      <div className="card-surface mt-8 rounded-2xl p-6 sm:p-8">
+        <h2 className="font-display text-2xl tracking-wide">You have one on the go</h2>
+        <p className="mt-2 text-sm text-muted">
+          Saved {howLongAgo(found.savedAt)} on this device: {draftSummary(preview)}.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={resume}
+            className="btn-flame rounded-full px-6 py-3 text-xs font-semibold tracking-wide uppercase"
+          >
+            Pick up where I left off
+          </button>
+          <button
+            type="button"
+            onClick={() => void startFresh()}
+            disabled={clearing}
+            className="border-border-strong rounded-full border px-6 py-3 text-xs font-semibold tracking-wide text-muted uppercase hover:text-foreground disabled:opacity-50"
+          >
+            {clearing ? "Clearing…" : "Start a new one"}
+          </button>
+        </div>
+        <p className="mt-4 text-xs text-muted">
+          Starting a new one throws this away, photos included.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <form ref={formRef} onSubmit={onSubmit} className="mt-8">
@@ -375,7 +531,7 @@ export default function ProductWizard({
               onPick={onPickPhotos}
               onRemove={removePhoto}
               onScale={(key) =>
-                setDraft((d) => ({
+                edit((d) => ({
                   ...d,
                   photos: d.photos.map((p) => ({ ...p, showsScale: p.key === key })),
                 }))
@@ -390,7 +546,7 @@ export default function ProductWizard({
               draft={draft}
               setVariant={setVariant}
               onAdd={() =>
-                setDraft((d) => ({
+                edit((d) => ({
                   ...d,
                   variants: [
                     ...d.variants,
@@ -399,7 +555,7 @@ export default function ProductWizard({
                 }))
               }
               onRemove={(key) =>
-                setDraft((d) => ({ ...d, variants: d.variants.filter((v) => v.key !== key) }))
+                edit((d) => ({ ...d, variants: d.variants.filter((v) => v.key !== key) }))
               }
               code={code}
             />
@@ -465,7 +621,41 @@ export default function ProductWizard({
               Fix the red lines above and this turns on.
             </span>
           )}
+
+          {/* STOPPING IS NOT FAILING. Half the reasons somebody breaks
+              off are physical: the piece needs photographing in
+              daylight, they have to go and measure it, the price is a
+              conversation with somebody else. The form should hold
+              their place rather than make them choose between
+              submitting something wrong and losing the lot.
+
+              Pushed to the right so it reads as the quiet option next
+              to Next, which is what it is. */}
+          {draftsAvailable() && (
+            <span className="ml-auto flex items-center gap-3 text-xs text-muted">
+              {saveFailed ? (
+                <span className="text-flame-ink">
+                  This device will not keep a draft, so finish in one go.
+                </span>
+              ) : (
+                savedAt !== null && <span>Saved {howLongAgo(savedAt)}</span>
+              )}
+              <Link
+                href={portalPath("art")}
+                className="border-border-strong rounded-full border px-4 py-2 font-semibold tracking-wide uppercase hover:text-foreground"
+              >
+                Finish later
+              </Link>
+            </span>
+          )}
         </div>
+
+        {draftsAvailable() && !saveFailed && (
+          <p className="mt-3 text-xs text-muted">
+            This is kept as you go, on this device, so you can close the page and come back to it.
+            It is not submitted and nobody reviews it until you press the button above.
+          </p>
+        )}
 
         {sendError && (
           <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-4 rounded-lg border px-4 py-3 text-sm">
