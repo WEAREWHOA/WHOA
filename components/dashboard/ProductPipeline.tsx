@@ -22,6 +22,11 @@ const PRODUCT_ERROR_MESSAGES: Record<string, string> = {
   "wizard-photos": "None of your photos made it to storage, so nothing was submitted. Try again, or email info@wearewhoa.com.",
   // Not the artist's fault and not fixable by them, so it says what is
   // actually wrong rather than asking them to try again.
+  // The shop could not reach its own database to check who was
+  // submitting. Said as "ours, not yours" because there is nothing in
+  // the listing to go back and fix.
+  "wizard-offline":
+    "We couldn't reach the shop's database, so nothing was saved. That's on our side, not your listing. Try again shortly.",
   "wizard-migration":
     "The shop isn't ready to take wizard submissions yet — a database migration is still to be run. Nothing you entered was wrong. Tell us at info@wearewhoa.com.",
 };

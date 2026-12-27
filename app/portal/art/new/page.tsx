@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import ProductWizard from "@/components/artCollective/wizard/ProductWizard";
 import { canSubmitProducts, getArtProfile, getLiveTitlesForAccount } from "@/lib/artCollective";
+import { checkWizardHealth } from "@/lib/artWizardHealth";
 import { portalPath } from "@/lib/portalNav";
 import { requirePortalTab } from "@/lib/portalAccess";
 import { redirect } from "next/navigation";
@@ -27,9 +28,14 @@ export default async function PortalArtNewProductPage() {
   // submission.
   if (!canSubmitProducts(account.permissions)) redirect(portalPath("art"));
 
-  const [profile, existingTitles] = await Promise.all([
+  const [profile, existingTitles, health] = await Promise.all([
     getArtProfile(account.code),
     getLiveTitlesForAccount(account.code).catch(() => [] as string[]),
+    // CHECKED BEFORE THEY START, not after. If the shop cannot take a
+    // submission today, the worst moment to find out is on the last
+    // screen with five minutes of typing and three photos behind you.
+    // See lib/artWizardHealth.ts.
+    checkWizardHealth().catch(() => ({ ok: true }) as const),
   ]);
 
   return (
@@ -47,6 +53,19 @@ export default async function PortalArtNewProductPage() {
         screen only asks what applies to the kind of thing you are listing, and the last one shows
         you exactly what a buyer and a reviewer will see.
       </p>
+
+      {!health.ok && (
+        <div className="border-flame-1/40 bg-flame-1/10 mt-6 rounded-xl border px-5 py-4">
+          <p className="text-flame-ink text-sm font-semibold">
+            Submissions are not going through right now.
+          </p>
+          <p className="mt-1 text-sm">{health.message}</p>
+          <p className="mt-2 text-xs text-muted">
+            You can still fill this in and see what it will look like. Nothing will save until the
+            above is sorted, so it is worth waiting rather than typing it twice.
+          </p>
+        </div>
+      )}
 
       <ProductWizard code={account.code} existingTitles={existingTitles} />
     </div>
