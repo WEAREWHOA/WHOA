@@ -10,6 +10,7 @@
  */
 
 import { needsParcelDetails } from "@/lib/artFulfilment";
+import type { StoredDraft } from "@/lib/wizardDraftStore";
 import type { Check } from "@/lib/artProductChecks";
 import { runArtProductChecks } from "@/lib/artProductChecks";
 import {
@@ -265,4 +266,94 @@ export function stepComplete(draft: Draft, step: StepId): boolean {
  */
 export function activeSteps(draft: Draft): StepId[] {
   return STEPS.filter((s) => !(s === "shipping" && !needsParcelDetails(draft)));
+}
+
+// --- Coming back to it later ------------------------------------------
+
+/**
+ * The draft as it goes into storage, and as it comes back out.
+ *
+ * Here rather than in lib/wizardDraftStore.ts because this is the file
+ * that knows what a Draft is. The store knows how to keep bytes safely
+ * and nothing about listings; this knows about listings and nothing
+ * about IndexedDB. Neither has to change when the other does.
+ *
+ * WHAT IS NOT KEPT, and why:
+ *
+ *   previewUrl   an object URL, which is a pointer into this page's
+ *                memory. Written down it would come back as a broken
+ *                image. Made again on restore.
+ *
+ *   key          only has to be unique within one render. Made again.
+ *
+ *   source       the uncropped original, 3-5MB a photo against the
+ *                200KB prepared one. It exists only so that adding a
+ *                photo later can re-fit the others from clean
+ *                originals, which with the current compressor
+ *                essentially never happens: eight photos come to
+ *                1.5MB against a 3.4MB budget. Twenty-five megabytes
+ *                of storage against that is not worth it, so a
+ *                restored photo stands in as its own source.
+ */
+export function draftToStored(
+  draft: Draft,
+  code: string,
+  step: number,
+): Omit<StoredDraft, "savedAt"> {
+  const { photos, ...fields } = draft;
+  return {
+    code,
+    step,
+    fields: fields as unknown as Record<string, unknown>,
+    photos: photos.map((p) => ({
+      blob: p.file,
+      name: p.file.name,
+      type: p.file.type,
+      sourceLongEdge: p.sourceLongEdge,
+      bytes: p.bytes,
+      showsScale: p.showsScale,
+    })),
+  };
+}
+
+/**
+ * Merged over a fresh empty draft, never trusted as one.
+ *
+ * A draft saved by an older version of this form is missing whatever
+ * has been added since, and a draft is exactly the thing most likely
+ * to be old. Starting from emptyDraft() means a field this version
+ * knows about but that draft does not gets its default, rather than
+ * arriving undefined halfway through a render.
+ */
+export function storedToDraft(stored: StoredDraft): { draft: Draft; step: number } {
+  const base = emptyDraft();
+  const photos: DraftPhoto[] = stored.photos.map((p) => {
+    const file = new File([p.blob], p.name, { type: p.type });
+    return {
+      key: newKey(),
+      file,
+      source: file,
+      previewUrl: URL.createObjectURL(file),
+      sourceLongEdge: p.sourceLongEdge,
+      bytes: p.bytes,
+      showsScale: p.showsScale,
+    };
+  });
+
+  return {
+    draft: { ...base, ...(stored.fields as Partial<Draft>), photos },
+    step: Math.max(0, Math.min(STEPS.length - 1, stored.step)),
+  };
+}
+
+/** How much of the form is filled in, for the resume prompt. */
+export function draftSummary(draft: Draft): string {
+  const bits: string[] = [];
+  if (draft.name.trim()) bits.push(`“${draft.name.trim()}”`);
+  if (draft.photos.length > 0) {
+    bits.push(`${draft.photos.length} photo${draft.photos.length === 1 ? "" : "s"}`);
+  }
+  const type = draft.type ? artProductType(draft.type)?.label : null;
+  if (type) bits.push(type.toLowerCase());
+  return bits.length > 0 ? bits.join(", ") : "nothing filled in yet";
 }
