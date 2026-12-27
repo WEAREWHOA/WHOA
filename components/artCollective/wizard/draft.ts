@@ -33,6 +33,15 @@ export interface DraftVariant {
 export interface DraftPhoto {
   key: string;
   file: File;
+  /**
+   * What the artist picked, before any cropping.
+   *
+   * Kept because adding a photo shrinks every photo's share of the
+   * request, and the ones already here then have to be made smaller.
+   * Re-compressing the compressed copy would stack artefacts, so the
+   * original is re-done instead. See refitPhotos in lib/imageCrop.ts.
+   */
+  source: File;
   previewUrl: string;
   sourceLongEdge: number;
   bytes: number;

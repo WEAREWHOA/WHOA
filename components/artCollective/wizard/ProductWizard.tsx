@@ -15,7 +15,12 @@ import {
   artProductType,
   type ArtProductTypeId,
 } from "@/lib/artProductTypes";
-import { isLowResolution, preparePhotos } from "@/lib/imageCrop";
+import {
+  MAX_PHOTO_BYTES_PER_SUBMISSION,
+  isLowResolution,
+  preparePhotos,
+  refitPhotos,
+} from "@/lib/imageCrop";
 import ChecksList from "@/components/artCollective/ChecksList";
 import { formatCents } from "@/lib/money";
 import {
@@ -110,24 +115,49 @@ export default function ProductWizard({
     setBusy(true);
     setPhotoErrors([]);
     try {
-      const { photos, rejected } = await preparePhotos(Array.from(files));
+      // BUDGETED AGAINST THE TOTAL, not against this batch. Every photo
+      // shares one request, so adding a fourth has to make room rather
+      // than being sized as though it were alone. See budgetPerPhoto.
+      const already = draft.photos.length;
+      const { photos, rejected } = await preparePhotos(Array.from(files), already);
       setPhotoErrors(rejected);
+
+      // And bring the ones already here back inside the new, smaller
+      // share. Re-done from each original, so a listing added to three
+      // times does not end up with three layers of artefacts on its
+      // first photo. Does nothing at all when the set already fits,
+      // which is the usual case.
+      const refitted = await refitPhotos([
+        ...draft.photos.map((p) => ({
+          file: p.file,
+          source: p.source,
+          previewUrl: p.previewUrl,
+          sourceLongEdge: p.sourceLongEdge,
+          width: 0,
+          height: 0,
+          bytes: p.bytes,
+        })),
+        ...photos,
+      ]);
+
       setDraft((d) => ({
         ...d,
-        photos: [
-          ...d.photos,
-          ...photos.map((p, i) => ({
-            key: newKey(),
-            file: p.file,
-            previewUrl: p.previewUrl,
-            sourceLongEdge: p.sourceLongEdge,
-            bytes: p.bytes,
-            // The first photo added is the clean shot; the next is the
-            // likeliest "in use", so it is ticked by default and the
-            // artist can move it.
-            showsScale: d.photos.length + i === 1,
-          })),
-        ],
+        photos: refitted.map((p, i) => ({
+          // Keep the key of a photo that was already here, so React
+          // does not tear down and rebuild a thumbnail that did not
+          // change.
+          key: d.photos[i]?.previewUrl === p.previewUrl ? d.photos[i].key : newKey(),
+          file: p.file,
+          source: p.source,
+          previewUrl: p.previewUrl,
+          sourceLongEdge: p.sourceLongEdge,
+          bytes: p.bytes,
+          // The first photo added is the clean shot; the next is the
+          // likeliest "in use", so it is ticked by default and the
+          // artist can move it. A photo already here keeps whatever
+          // was chosen for it.
+          showsScale: d.photos[i]?.showsScale ?? i === 1,
+        })),
       }));
     } finally {
       setBusy(false);
@@ -235,7 +265,7 @@ export default function ProductWizard({
     // batch over, and the artist should be told which photo to drop
     // rather than shown a shrug.
     const bytes = draft.photos.reduce((n, p) => n + p.bytes, 0);
-    if (bytes > BODY_BUDGET) {
+    if (bytes > MAX_PHOTO_BYTES_PER_SUBMISSION) {
       setSubmitting(false);
       setSendError(
         `Those photos come to ${(bytes / 1024 / 1024).toFixed(1)}MB, which is more than one ` +
@@ -456,16 +486,6 @@ export default function ProductWizard({
   );
 }
 
-/**
- * Room for everything but the photos.
- *
- * 4.5MB is the cap (next.config.ts); the rest of the form is a few KB
- * of text and multipart boundaries add 10-20KB, so 4.1MB of photos
- * leaves an honest margin. Checked against the prepared sizes, which
- * are what actually gets sent.
- */
-const BODY_BUDGET = 4.1 * 1024 * 1024;
-
 
 /** One line per step, so somebody can see where they are and go back. */
 function Rail({
@@ -635,7 +655,11 @@ function Photos({
           className="mt-1 w-full text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-surface-raised file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground"
         />
       </label>
-      {busy && <p className="mt-2 text-xs text-muted">Preparing…</p>}
+      {busy && (
+        <p className="mt-2 text-xs text-muted">
+          Preparing… big photos take a few seconds each, and this all happens on your device.
+        </p>
+      )}
 
       {errors.length > 0 && (
         <ul className="mt-3 space-y-1">
