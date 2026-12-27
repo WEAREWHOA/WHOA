@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import CatalogueImportButton from "@/components/dashboard/CatalogueImportButton";
+
 import { adjustStockAction, seedStockAction, setStockAction } from "@/app/inventory/actions";
 import type { StockLine, StockMovement } from "@/lib/inventoryAdmin";
 import {
@@ -266,6 +268,8 @@ export default function InventoryTab({
           zero in a stock column means sold out, and a typo in a SKU should not delist a product.
         </p>
       </div>
+
+      <CatalogueImportButton />
 
       {/* ───── Labels ─────
           The form the row checkboxes belong to. It sits here, above the
