@@ -33,7 +33,7 @@ import {
   cancelArtProductRequest,
   getArtProfile,
   canSubmitProducts,
-  MissingWizardColumnsError,
+  WizardColumnsError,
   requestArtProductChange,
   saveArtProfile,
   submitArtProducts,
@@ -906,8 +906,18 @@ export async function submitArtProductWizardAction(formData: FormData) {
     console.error("submitArtProductWizardAction failed:", err);
     // The one failure with a known cause and a known fix, so it gets
     // its own message rather than the generic one.
-    if (err instanceof MissingWizardColumnsError) {
-      redirect(portalPath("art", "artProductError=wizard-migration"));
+    if (err instanceof WizardColumnsError) {
+      // Two different problems with two different fixes. Telling
+      // somebody who has just run the migration to go and run the
+      // migration is the worst answer we can give them.
+      redirect(
+        portalPath(
+          "art",
+          err.kind === "stale-cache"
+            ? "artProductError=wizard-schema-cache"
+            : "artProductError=wizard-migration",
+        ),
+      );
     }
     redirect(portalPath("art", "artProductError=server"));
   }

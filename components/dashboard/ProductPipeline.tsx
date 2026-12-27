@@ -27,6 +27,12 @@ const PRODUCT_ERROR_MESSAGES: Record<string, string> = {
   // the listing to go back and fix.
   "wizard-offline":
     "We couldn't reach the shop's database, so nothing was saved. That's on our side, not your listing. Try again shortly.",
+  // The columns ARE there. PostgREST is serving a copy of the schema
+  // from before they were added, so every read works and every write
+  // is refused. It clears itself, and NOTIFY pgrst, 'reload schema';
+  // clears it now.
+  "wizard-schema-cache":
+    "The shop's database has the new form's columns but its API hasn't picked them up yet, so nothing could be saved. It usually sorts itself out within a minute or two \u2014 try again shortly. Nothing you entered was wrong.",
   "wizard-migration":
     "The shop isn't ready to take wizard submissions yet — a database migration is still to be run. Nothing you entered was wrong. Tell us at info@wearewhoa.com.",
 };

@@ -21,7 +21,11 @@ export const metadata = {
  * auth all apply unchanged.
  */
 export default async function PortalArtNewProductPage() {
-  const { account } = await requirePortalTab("art");
+  const access = await requirePortalTab("art");
+  const { account } = access;
+  // Whoever can clear a database problem, as opposed to whoever is
+  // merely blocked by one.
+  const isStaff = access.can["art-admin"] || account.isSuperAdmin;
 
   // The tab itself is enough to see the ART page; submitting into the
   // shop is a separate permission, and the wizard is nothing but a
@@ -60,6 +64,16 @@ export default async function PortalArtNewProductPage() {
             Submissions are not going through right now.
           </p>
           <p className="mt-1 text-sm">{health.message}</p>
+          {/* The one line that fixes it, for whoever can. Shown only to
+              somebody who already holds the keys to the shop: an
+              artist does not need to read about PostgREST, and the
+              person who can clear it should not have to ask us what
+              to run. */}
+          {health.fix && isStaff && (
+            <p className="border-border-strong mt-3 rounded-lg border bg-surface-raised px-3 py-2 font-mono text-xs">
+              {health.fix}
+            </p>
+          )}
           <p className="mt-2 text-xs text-muted">
             You can still fill this in and see what it will look like. Nothing will save until the
             above is sorted, so it is worth waiting rather than typing it twice.

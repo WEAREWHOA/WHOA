@@ -491,27 +491,46 @@ export async function submitWizardProduct(
 
   const { data, error } = await getSupabase().from("art_products").insert(row).select("*").single();
   if (error) {
-    // The columns this writes are all from 0063. Until that has been
-    // run, every wizard submission fails here, and "something went
-    // wrong" sends somebody hunting through their own form for a
-    // mistake that is not in it. Say what it actually is.
-    if (looksLikeMissingWizardColumns(error)) {
-      throw new MissingWizardColumnsError();
-    }
+    // The columns this writes come from 0063 and 0064. When one of
+    // them is not there, "something went wrong" sends somebody hunting
+    // through their own form for a mistake that is not in it.
+    //
+    // TWO DIFFERENT PROBLEMS WITH TWO DIFFERENT FIXES, and they used
+    // to be reported as one. The migration genuinely not being run is
+    // one. The other is PostgREST still serving a cached copy of the
+    // schema from before it was: the column is there, every SELECT can
+    // see it, and only writes fail. Telling somebody who has just run
+    // the migration to go and run the migration is the worst answer we
+    // can give them.
+    const kind = wizardColumnFailure(error);
+    if (kind) throw new WizardColumnsError(kind, error.message);
     throw new Error(`Failed to submit product: ${error.message}`);
   }
   return mapProduct(data as ArtProductRow);
 }
+
+export type WizardColumnFailure = "missing" | "stale-cache";
 
 export const MISSING_WIZARD_COLUMNS_MESSAGE =
   "The product wizard's columns aren't in the database yet. Run " +
   "supabase/migrations/0063_art_product_wizard.sql and " +
   "0064_art_retail_intake.sql, then submit again.";
 
-export class MissingWizardColumnsError extends Error {
-  constructor() {
-    super(MISSING_WIZARD_COLUMNS_MESSAGE);
-    this.name = "MissingWizardColumnsError";
+export const STALE_SCHEMA_CACHE_MESSAGE =
+  "The columns are there, but the API is still serving a copy of the schema from before they " +
+  "were added, so reads work and writes do not. Run NOTIFY pgrst, 'reload schema'; in the " +
+  "Supabase SQL editor, then submit again.";
+
+export class WizardColumnsError extends Error {
+  readonly kind: WizardColumnFailure;
+  /** What PostgREST said, which names the column. For the logs. */
+  readonly detail: string;
+
+  constructor(kind: WizardColumnFailure, detail = "") {
+    super(kind === "stale-cache" ? STALE_SCHEMA_CACHE_MESSAGE : MISSING_WIZARD_COLUMNS_MESSAGE);
+    this.name = "WizardColumnsError";
+    this.kind = kind;
+    this.detail = detail;
   }
 }
 
@@ -523,10 +542,25 @@ export class MissingWizardColumnsError extends Error {
  * on any of the three rather than one, because which you get depends
  * on whether the cache has been reloaded since the migration.
  */
-function looksLikeMissingWizardColumns(error: { code?: string; message?: string }): boolean {
-  if (error.code === "42703" || error.code === "PGRST204") return true;
+export function wizardColumnFailure(error: {
+  code?: string;
+  message?: string;
+}): WizardColumnFailure | null {
   const message = (error.message ?? "").toLowerCase();
-  return /column .* does not exist|could not find the .* column|schema cache/.test(message);
+
+  // PGRST204 is PostgREST's own: "Could not find the 'x' column of
+  // 'art_products' in the schema cache". It is raised by the API
+  // BEFORE the statement reaches Postgres, against a cached copy of
+  // the schema, so it fires just as readily when the column exists
+  // and the cache is stale. That is the case somebody hits straight
+  // after running a migration, and it needs a reload, not a rerun.
+  if (error.code === "PGRST204" || message.includes("schema cache")) return "stale-cache";
+
+  // 42703 is Postgres itself: the column really is not there.
+  if (error.code === "42703") return "missing";
+  if (/column .* does not exist|could not find the .* column/.test(message)) return "missing";
+
+  return null;
 }
 
 /**
