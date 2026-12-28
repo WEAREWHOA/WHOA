@@ -123,7 +123,9 @@ export async function saveDraft(input: DraftInput): Promise<string> {
     description: input.story ?? null,
     price_cents: variants.length > 0 ? Math.min(...variants.map((v) => v.priceCents)) : 0,
     size: null,
-    size_stock: {},
+    // Not written, for the reason given on the same row in
+    // submitWizardProduct: it only ever sent the column's own default,
+    // and sending it made a draft depend on 0023.
     details: null,
     photo_urls: input.photoUrls ?? [],
     also_retail_events: input.sellsRetail ?? false,
