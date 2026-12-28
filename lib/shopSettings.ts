@@ -1,0 +1,98 @@
+import "server-only";
+
+import { getSupabase } from "@/lib/supabase";
+
+/**
+ * Settings the person running the shop can change, now, from a screen.
+ *
+ * A narrow thing on purpose. Anything a developer decides belongs in
+ * the code; anything that varies between deployments belongs in an
+ * environment variable. This is for the third case, where an operator
+ * has to be able to change the shop's behaviour without waiting for a
+ * deploy, and where the decision has to survive one.
+ *
+ * Today there is exactly one: which catalogue the shop reads.
+ */
+
+export type CatalogueSource = "square" | "ours";
+
+export const CATALOGUE_SOURCE_KEY = "catalogue_source";
+
+/**
+ * How long a read is trusted before asking again.
+ *
+ * These are read on the request path, by the shop index and by every
+ * product page, so reading the row every time would add a round trip
+ * to each. Thirty seconds is short enough that pressing the button and
+ * reloading shows the change, and long enough that a busy minute is
+ * two queries rather than two thousand.
+ */
+const CACHE_MS = 30_000;
+
+const cache = new Map<string, { value: string | null; at: number }>();
+
+export async function getSetting(key: string): Promise<string | null> {
+  const held = cache.get(key);
+  if (held && Date.now() - held.at < CACHE_MS) return held.value;
+
+  try {
+    const { data, error } = await getSupabase()
+      .from("shop_settings")
+      .select("value")
+      .eq("key", key)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+
+    const value = (data as { value: string } | null)?.value ?? null;
+    cache.set(key, { value, at: Date.now() });
+    return value;
+  } catch (err) {
+    // FAILS SOFT, AND THE DEFAULT IS THE SAFE ONE. An unreadable
+    // setting must not take the shop down, and for the one setting
+    // that exists, "we could not tell" and "we have not switched over"
+    // want the same answer: carry on as before.
+    //
+    // Not cached, so a database that comes back answers properly
+    // rather than being wrong for the next half minute.
+    console.error(`Couldn't read the setting "${key}":`, err);
+    return null;
+  }
+}
+
+export async function setSetting(key: string, value: string, by?: string | null): Promise<void> {
+  const { error } = await getSupabase()
+    .from("shop_settings")
+    .upsert(
+      { key, value, updated_at: new Date().toISOString(), updated_by: by ?? null },
+      { onConflict: "key" },
+    );
+  if (error) throw new Error(`Couldn't save the setting "${key}": ${error.message}`);
+
+  // So the next read on this instance sees it rather than waiting out
+  // the cache. Other instances wait, which is the cost of caching at
+  // all and is why the window is short.
+  cache.set(key, { value, at: Date.now() });
+}
+
+/**
+ * Which catalogue the shop reads.
+ *
+ * ABSENT MEANS SQUARE, which is what makes this safe to deploy: no
+ * shop changes behaviour because the migration ran. The row appears
+ * when somebody presses the button.
+ */
+export async function catalogueSource(): Promise<CatalogueSource> {
+  return (await getSetting(CATALOGUE_SOURCE_KEY)) === "ours" ? "ours" : "square";
+}
+
+export async function setCatalogueSource(
+  source: CatalogueSource,
+  by?: string | null,
+): Promise<void> {
+  await setSetting(CATALOGUE_SOURCE_KEY, source, by);
+}
+
+/** For tests and for a setting changed by something other than us. */
+export function forgetCachedSettings(): void {
+  cache.clear();
+}

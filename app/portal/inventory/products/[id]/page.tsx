@@ -5,6 +5,7 @@ import ProductForm from "@/components/portal/products/ProductForm";
 import { text, type PortalSearchParams } from "@/components/portal/PortalNotices";
 import { requirePortalTab } from "@/lib/portalAccess";
 import { getProductForEditing, listCategories } from "@/lib/productStore";
+import { catalogueSource } from "@/lib/shopSettings";
 import { getSquareLocationId } from "@/lib/square";
 import type { ProductCategory } from "@/lib/types";
 
@@ -30,11 +31,15 @@ export default async function EditProductPage(props: PageProps<"/portal/inventor
   const { id } = await props.params;
   const params = (await props.searchParams) as PortalSearchParams;
 
-  const [product, categories] = await Promise.all([
+  const [product, categories, source] = await Promise.all([
     getProductForEditing(id, getSquareLocationId()),
     listCategories().catch((err): ProductCategory[] => {
       console.error("Couldn't list categories:", err);
       return [];
+    }),
+    catalogueSource().catch((err) => {
+      console.error("Couldn't read the catalogue source:", err);
+      return "ours" as const;
     }),
   ]);
 
@@ -60,9 +65,7 @@ export default async function EditProductPage(props: PageProps<"/portal/inventor
       product={product}
       draftId={product.id}
       categories={categories}
-      // Only the new-product page uses this, and an existing product is
-      // proof the catalogue is not empty.
-      productCount={Number.MAX_SAFE_INTEGER}
+      shopReadsSquare={source === "square"}
       saved={params.productSaved === "1"}
       created={params.created === "1"}
       variationRemoved={params.variationRemoved === "1"}
