@@ -155,6 +155,16 @@ async function probeWrite(): Promise<WizardHealth | null> {
       ambassador_code: "__WHOA_HEALTH_CHECK__",
       name: "health check",
       price_cents: 0,
+      // IT MUST WRITE EVERY COLUMN THE REAL SUBMISSION WRITES, and the
+      // one time this list drifted from submitWizardProduct's it cost
+      // three rounds of diagnosis. The real insert was sending
+      // size_stock, from a migration this shop had never run; this
+      // probe was not, so the probe passed cheerfully while every
+      // submission was refused, and the check built to name the broken
+      // column reported the write path as healthy. If you add a column
+      // to the row in submitWizardProduct, add it here in the same
+      // change.
+
       // Every column the real submission writes that a migration
       // added, because a cache can be missing any one of them.
       product_type: "original",

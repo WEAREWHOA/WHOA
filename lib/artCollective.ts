@@ -498,9 +498,15 @@ export async function submitWizardProduct(
     description: base.description || null,
     price_cents: priceCents,
     size: base.size || null,
-    // Left empty on purpose: variants describe this product, and
-    // filling both would give two answers to "how many are there".
-    size_stock: {},
+    // size_stock IS DELIBERATELY NOT WRITTEN. It used to be sent as
+    // {}, which is a write with no content: the column is
+    // `not null default '{}'`, so sending it and omitting it produce
+    // the identical row. What it did do was make every wizard
+    // submission depend on 0023 having run, and on this shop 0023 had
+    // not, so the only symptom of a migration missing since 2024 was
+    // the wizard refusing listings with a message about a schema
+    // cache. Variants describe a wizard product; filling size_stock as
+    // well would give two answers to "how many are there".
     details: base.details || null,
     photo_urls: base.photoUrls,
     also_retail_events: extras.sellsRetail,
