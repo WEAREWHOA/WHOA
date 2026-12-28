@@ -143,12 +143,14 @@ function CheckoutFields({
   // who is coming to the shop.
   const showShippingNudge = !pickup && shippingNudge;
 
-  // Ask Square what this cart actually costs — including any tax
-  // configured on the items, which nothing on this page can work out for
-  // itself. Re-runs when a promo code lands, since that changes the price.
+  // Ask Square what this cart actually costs. The tax rate is worked
+  // out server-side from the delivery address (lib/salesTax.ts) and
+  // Square applies it, so this is the same arithmetic that will charge
+  // the card. Re-runs when a promo code lands or the address changes,
+  // since both move the total.
   useEffect(() => {
     let cancelled = false;
-    quoteCheckoutAction(lines, country, method)
+    quoteCheckoutAction(lines, country, method, undefined, undefined, { state, city })
       .then((result) => {
         if (!cancelled) setQuoteState({ value: result });
       })
@@ -165,7 +167,11 @@ function CheckoutFields({
     // the price without changing anything else this effect watches:
     // the code lives in a cookie, so without it the customer is shown
     // the old total until something unrelated happens to re-render.
-  }, [lines, ambassadorCode, storePromoCode, country, method]);
+    // state and city are in here because the tax rate depends on them:
+    // a Chula Vista address owes a point more than a San Diego one, so
+    // the total has to move as the address is typed rather than
+    // settling only once the card is charged.
+  }, [lines, ambassadorCode, storePromoCode, country, method, state, city]);
 
   // Once per visit to checkout. The cart reads as empty on the first
   /**
@@ -620,7 +626,15 @@ function CheckoutFields({
 
         {taxCents > 0 && (
           <div className="mt-2 flex justify-between text-sm">
-            <span className="text-muted">Tax</span>
+            {/* NAMED, not just "Tax". The rate now depends on where the
+                order is going, so two customers see two numbers on the
+                same basket; saying which rate was used is the
+                difference between that looking deliberate and looking
+                broken. */}
+            <span className="text-muted">
+              Sales tax
+              {quote?.taxRate ? ` (${Number((quote.taxRate * 100).toFixed(4))}%)` : ""}
+            </span>
             <span>{formatCents(taxCents)}</span>
           </div>
         )}

@@ -18,11 +18,13 @@ import { PROMO_COOKIE, PROMO_COOKIE_DAYS, REF_COOKIE, REF_COOKIE_DAYS } from "@/
 import { automaticStorePromo, betterPromo, recordStorePromoUse, usableStorePromo } from "@/lib/storePromos";
 import { commissionForOrder } from "@/lib/tiers";
 import { repriceFromOurCatalogue } from "@/lib/checkoutLines";
+import { salesTaxFor, type TaxDecision } from "@/lib/salesTax";
 import { checkoutLineItemStyle } from "@/lib/shopSettings";
 import {
   buildOrderPricing,
   chooseDiscount,
   discountedMerchandiseCents,
+  taxLabel,
   type CheckoutQuote,
   type DiscountDecision,
 } from "@/lib/checkoutOrder";
@@ -306,9 +308,16 @@ async function resolveDiscount({
  * Returns null if Square can't be reached; the caller falls back to the
  * cart's own arithmetic so a pricing hiccup can't block checking out.
  *
- * NOTE ON TAX: this collects the tax configured on the items in Square —
- * it does not work out what tax is owed. Square applies catalog/location
- * taxes; it does not do destination-based US sales tax by ship-to address.
+ * TAX IS OURS NOW, and that note used to say the opposite: that this
+ * collected whatever tax was configured on the items in Square and did
+ * not work out what was owed. In practice Square's catalogue applied
+ * none online, so the website charged no sales tax at all, while the
+ * same location's flat rate was charged over the counter.
+ *
+ * The rate is worked out from the delivery address in lib/salesTax.ts
+ * and Square applies it to the order. That is destination-based inside
+ * San Diego County, the statewide base elsewhere in California, and
+ * nothing outside it. The rules and their limits are documented there.
  */
 export async function quoteCheckoutAction(
   lines: CartLine[],
@@ -327,6 +336,18 @@ export async function quoteCheckoutAction(
    *  BA's code read off a customer's phone and a sale code the shop is
    *  running that week. */
   storePromoCode?: string | null,
+  /**
+   * The rest of the destination, for tax.
+   *
+   * ADDED WHEN TAX BECAME OURS TO WORK OUT. The country alone was
+   * enough while Square applied a flat rate, and is not enough now:
+   * the rate depends on the city for a San Diego County delivery and
+   * on the state for everywhere else. Optional, because the customer
+   * types the address a field at a time and the quote re-runs as they
+   * do; an address half entered is quoted at the shop's own rate and
+   * settles as soon as the state is in.
+   */
+  destination?: { state?: string | null; city?: string | null },
 ): Promise<CheckoutQuote | null> {
   if (lines.length === 0) return null;
 
@@ -364,6 +385,16 @@ export async function quoteCheckoutAction(
             discountedMerchandiseCents({ lines, discount: decision.applied }),
           );
 
+    // WE DECIDE THE RATE, SQUARE APPLIES IT. Square's own auto-apply
+    // is one flat rate for the location, which charges a Chula Vista
+    // customer San Diego's 7.75% when they owe 8.75% and charges a
+    // Texan 7.75% when they owe nothing. See lib/salesTax.ts.
+    const tax = salesTaxFor({
+      address: { country, state: destination?.state, city: destination?.city },
+      merchandiseCents: discountedMerchandiseCents({ lines, discount: decision.applied }),
+      method,
+    });
+
     const response = await getSquare().orders.calculate({
       order: {
         locationId: getSquareLocationId(),
@@ -373,6 +404,8 @@ export async function quoteCheckoutAction(
           excludedProductIds,
           shippingCents,
           lineItemStyle: await checkoutLineItemStyle(),
+          taxRate: tax.rate,
+          taxName: taxLabel(tax),
         }),
       },
     });
@@ -388,6 +421,11 @@ export async function quoteCheckoutAction(
       subtotalCents: lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0),
       discountCents: cents(order.totalDiscountMoney),
       taxCents: cents(order.totalTaxMoney),
+      // What rate was applied and why, so the page can say "Sales tax
+      // (8.75%)" rather than an unexplained number, and so a customer
+      // asking why gets the reason the code actually used.
+      taxRate: tax.rate,
+      taxReason: tax.reason,
       shippingCents,
       totalCents: Number(order.totalMoney.amount),
       discount: decision.applied
@@ -636,6 +674,19 @@ export async function checkoutAction(input: {
       )
     : 0;
 
+  // ── WHAT TAX IS OWED, FROM THE ADDRESS ON THE ORDER ────────────
+  //
+  // Never from the browser, by the same rule as the postage above. A
+  // collected order pays the shop's own rate whatever address is on
+  // it, because the sale happens over the counter. See lib/salesTax.ts.
+  const tax: TaxDecision = salesTaxFor({
+    address: shipping
+      ? { country: shipping.country, state: shipping.state, city: shipping.city }
+      : null,
+    merchandiseCents: discountedMerchandiseCents({ lines, discount: decision.applied }),
+    method: shipping ? "ship" : "pickup",
+  });
+
   let orderId: string;
   let totalMoney: Money;
   // Square's own tax figure, kept for the commission below. Whatever it
@@ -658,6 +709,12 @@ export async function checkoutAction(input: {
           // comes from the browser.
           shippingCents,
           preorderVariationIds,
+          lineItemStyle: await checkoutLineItemStyle(),
+          // The same, for tax: worked out here from the address on the
+          // order, by the same function and the same rates the quote
+          // used, so the number agreed to is the number charged.
+          taxRate: tax.rate,
+          taxName: taxLabel(tax),
         }),
         // Three shapes, one field. A posted order gets a SHIPMENT, a
         // collected one gets a PICKUP, and a sale rung up at the till
