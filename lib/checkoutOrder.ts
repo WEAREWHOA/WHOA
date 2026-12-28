@@ -14,6 +14,7 @@ import { PREORDER_NOTE } from "@/lib/stock";
 
 export const AMBASSADOR_DISCOUNT_UID = "ambassador-discount";
 export const SHIPPING_UID = "shipping";
+export const TAX_UID = "sales-tax";
 
 /** One place, because three calculations depend on it: the discount Square
  *  applies, the subtotal the shipping tier is chosen from when quoting,
@@ -173,14 +174,28 @@ export interface OrderPricing {
     appliedDiscounts?: { discountUid: string }[];
   }[];
   /**
-   * Set for ad-hoc orders only.
+   * The sales tax, as a rate we worked out and Square applies.
    *
-   * Catalogue lines bring their own taxes; ad-hoc lines have none
-   * unless the order asks for the taxes enabled at the location. Sent
-   * only in that mode, so a catalogue order's tax behaviour is
-   * untouched by this change.
+   * WE DECIDE THE RATE, SQUARE DOES THE ARITHMETIC. That split is
+   * deliberate. Deciding the rate is a question about California law
+   * and the delivery address, which Square cannot answer: its own
+   * auto-apply is one flat rate for the location, so it charges a
+   * Chula Vista customer San Diego's 7.75% when they owe 8.75%, and
+   * charges a Texan 7.75% when they owe nothing. Applying the rate to
+   * the right base, after discounts, is arithmetic Square is already
+   * doing for the total it charges, and doing it twice is how a quote
+   * and a charge come to differ by a cent.
+   *
+   * Scope ORDER so it falls on the merchandise. Postage is a
+   * SUBTOTAL_PHASE service charge marked not taxable, which is right
+   * in California for delivery charged separately at cost.
    */
-  pricingOptions?: { autoApplyTaxes: boolean };
+  taxes?: {
+    uid: string;
+    name: string;
+    percentage: string;
+    scope: "ORDER";
+  }[];
   discounts?: {
     uid: string;
     name: string;
@@ -211,6 +226,8 @@ export function buildOrderPricing({
   shippingCents,
   preorderVariationIds,
   lineItemStyle,
+  taxRate,
+  taxName,
 }: {
   lines: CartLine[];
   /**
@@ -249,12 +266,37 @@ export function buildOrderPricing({
    * behaviour it has. See LineItemStyle.
    */
   lineItemStyle?: LineItemStyle;
+  /**
+   * The sales tax rate for this order, as a fraction, from
+   * lib/salesTax.ts. Omitted means no tax line at all, which is what
+   * an order owing none should carry rather than a zero.
+   */
+  taxRate?: number;
+  /** What to call it on the receipt. */
+  taxName?: string;
 }): OrderPricing {
   const shipping = Math.max(0, Math.round(shippingCents ?? 0));
   const style = lineItemStyle ?? "catalog";
+  const rate = taxRate && taxRate > 0 ? taxRate : 0;
 
   return {
-    pricingOptions: style === "adhoc" ? { autoApplyTaxes: true } : undefined,
+    // THE SAME TAX WHICHEVER WAY THE LINES ARE DESCRIBED, which is
+    // also what makes the two styles comparable: before this, a
+    // catalogue order was taxed by Square's catalogue and an ad-hoc
+    // one by the location, and the two disagreed by the whole tax.
+    taxes: rate
+      ? [
+          {
+            uid: TAX_UID,
+            name: taxName ?? "Sales tax",
+            // Square wants a percentage as a string. Four decimal
+            // places is more than any US rate needs and avoids
+            // 7.750000000000001 arriving from floating point.
+            percentage: String(Number((rate * 100).toFixed(4))),
+            scope: "ORDER" as const,
+          },
+        ]
+      : undefined,
     serviceCharges: shipping > 0
       ? [
           {
@@ -346,12 +388,35 @@ export function discountedMerchandiseCents({
 }
 
 /** What the checkout shows the customer before they pay. */
+/**
+ * The name on the tax line, which says what was charged and why.
+ *
+ * On the receipt rather than only in a log, because the question a
+ * customer asks is "why 8.75%" and the answer has to be the one the
+ * code used.
+ */
+export function taxLabel(tax: { rate: number; reason: string }): string {
+  if (tax.rate <= 0) return "Sales tax";
+  return `Sales tax (${Number((tax.rate * 100).toFixed(4))}%)`;
+}
+
 export interface CheckoutQuote {
   /** Undiscounted, pre-tax, straight from the cart lines. */
   subtotalCents: number;
   discountCents: number;
-  /** Whatever tax Square is configured to charge on these items. */
+  /**
+   * The sales tax Square worked out, at the rate WE gave it.
+   *
+   * It used to be whatever Square was configured to charge, which in
+   * practice was nothing online and a flat location rate in the shop.
+   * The rate is now decided from the delivery address in
+   * lib/salesTax.ts and Square applies it.
+   */
   taxCents: number;
+  /** The rate used, as a fraction, so the line can name it. */
+  taxRate?: number;
+  /** Why that rate, in a sentence a customer could be shown. */
+  taxReason?: string;
   /** Postage for this destination and basket. Zero is a real answer —
    *  it means they qualified for free shipping, not that it's unknown. */
   shippingCents: number;
