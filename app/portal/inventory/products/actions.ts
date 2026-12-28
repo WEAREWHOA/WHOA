@@ -10,10 +10,13 @@ import { deleteProductPhoto, uploadProductPhoto } from "@/lib/productPhotos";
 import { readProductForm, str } from "@/lib/productForm";
 import {
   createCategory,
+  getProductForEditing,
   ProductSaveError,
   removeVariations,
   saveProduct,
 } from "@/lib/productStore";
+import { pushProductToSquare } from "@/lib/squareCatalogPush";
+import { squareCatalogPushOn } from "@/lib/shopSettings";
 import { getSquareLocationId } from "@/lib/square";
 
 /**
@@ -45,7 +48,38 @@ export async function saveProductAction(formData: FormData): Promise<void> {
   try {
     const saved = await saveProduct(product, getSquareLocationId());
     revalidateTag(SQUARE_CATALOG_TAG, "max");
-    target = `/portal/inventory/products/${saved.id}?productSaved=1${saved.created ? "&created=1" : ""}`;
+
+    // ── OUT TO SQUARE, SO THE TILL KNOWS IT EXISTS ───────────────
+    //
+    // One way, never read back, and only while a Square Terminal is
+    // still on the shop floor: it cannot ring up something it has
+    // never heard of, so a product made here would be invisible at
+    // the counter without this. Switched off from the inventory tab
+    // when the register is ours, after which nothing here runs.
+    //
+    // Deliberately after the save and deliberately unable to fail it.
+    // The product is ours and is saved; Square hearing about it is a
+    // convenience for the shop floor, and losing somebody's edit
+    // because an API was having a bad minute would be the tail
+    // wagging the dog. The next save pushes again.
+    let pushNote = "";
+    if (await squareCatalogPushOn()) {
+      const stored = await getProductForEditing(saved.id, getSquareLocationId());
+      const result = stored
+        ? await pushProductToSquare(stored)
+        : {
+            pushed: false,
+            skipped: false,
+            problem: "Saved, but could not be read back to send to Square.",
+          };
+      // A skip is not a failure. See PushResult.
+      if (!result.pushed && !result.skipped && result.problem) {
+        console.error(`Product ${saved.id} saved but not pushed to Square:`, result.problem);
+        pushNote = `&squareProblem=${encodeURIComponent(result.problem)}`;
+      }
+    }
+
+    target = `/portal/inventory/products/${saved.id}?productSaved=1${saved.created ? "&created=1" : ""}${pushNote}`;
   } catch (err) {
     console.error("Couldn't save the product:", err);
     const message =

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import CatalogueImportButton from "@/components/dashboard/CatalogueImportButton";
 import CheckoutStylePanel from "@/components/dashboard/CheckoutStylePanel";
+import SquarePushPanel from "@/components/dashboard/SquarePushPanel";
 import type { CatalogueSource } from "@/lib/shopSettings";
 import type { LineItemStyle } from "@/lib/checkoutOrder";
 
@@ -82,6 +83,7 @@ export default function InventoryTab({
   catalogueSource,
   ourProductCount,
   checkoutStyle,
+  squarePushOn,
 }: {
   lines: StockLine[];
   total: number;
@@ -103,6 +105,8 @@ export default function InventoryTab({
   ourProductCount: number | null;
   /** Whether checkout still names Square's catalogue objects. */
   checkoutStyle: LineItemStyle;
+  /** Whether our products are still sent out to Square. */
+  squarePushOn: boolean;
 }) {
   // The whole catalogue is three forms a row, which is a lot of page on
   // a phone in a stockroom. Show the first screenful and let the search
@@ -293,6 +297,7 @@ export default function InventoryTab({
 
       <CatalogueImportButton source={catalogueSource} products={ourProductCount} />
       <CheckoutStylePanel style={checkoutStyle} />
+      <SquarePushPanel on={squarePushOn} />
 
       {/* ───── Labels ─────
           The form the row checkboxes belong to. It sits here, above the

@@ -71,6 +71,7 @@ export default async function EditProductPage(props: PageProps<"/portal/inventor
       variationRemoved={params.variationRemoved === "1"}
       categoryCreated={params.categoryCreated === "1"}
       error={text(params, "productError")}
+      squareProblem={text(params, "squareProblem")}
     />
   );
 }

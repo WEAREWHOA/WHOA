@@ -40,6 +40,8 @@ interface Props {
   variationRemoved?: boolean;
   categoryCreated?: boolean;
   error?: string;
+  /** Saved here, but Square would not take it. See squareCatalogPush. */
+  squareProblem?: string;
 }
 
 const REMOVE_FORM = "removeVariationForm";
@@ -54,6 +56,7 @@ export default function ProductForm({
   variationRemoved,
   categoryCreated,
   error,
+  squareProblem,
 }: Props) {
   const isNew = product === null;
   const id = product?.id ?? draftId;
@@ -97,6 +100,19 @@ export default function ProductForm({
             ? "It is in our catalogue, which the shop is not reading yet."
             : "The shop is showing it now."}
         </p>
+      )}
+      {/* SAVED EITHER WAY. Said out loud rather than only logged,
+          because the consequence is specific and local: the thing is
+          in the shop and the till does not know about it. Somebody at
+          the counter needs to know that before a customer does. */}
+      {squareProblem && (
+        <div className="rounded-lg border border-border px-4 py-3 text-sm">
+          <p className="font-semibold">Saved, but Square did not take it.</p>
+          <p className="mt-1 text-muted">
+            It is live on the site. The till will not find it until this is sorted, and saving
+            again tries once more. Square said: {squareProblem}
+          </p>
+        </div>
       )}
       {variationRemoved && (
         <p className="rounded-lg border border-border px-4 py-3 text-sm text-muted">

@@ -19,6 +19,7 @@ export type CatalogueSource = "square" | "ours";
 
 export const CATALOGUE_SOURCE_KEY = "catalogue_source";
 export const CHECKOUT_LINE_ITEMS_KEY = "checkout_line_items";
+export const SQUARE_CATALOG_PUSH_KEY = "square_catalog_push";
 
 /**
  * How long a read is trusted before asking again.
@@ -111,6 +112,31 @@ export async function setCheckoutLineItemStyle(
   by?: string | null,
 ): Promise<void> {
   await setSetting(CHECKOUT_LINE_ITEMS_KEY, style, by);
+}
+
+/**
+ * Whether our products are still pushed out to Square.
+ *
+ * DEFAULTS TO ON, unlike the other two, and the asymmetry is on
+ * purpose. The others default to the old behaviour because switching
+ * them changes what customers are shown and charged. This one defaults
+ * to the behaviour that keeps the shop floor working: a Square
+ * Terminal cannot ring up something it has never heard of, so a
+ * product made in the portal has to reach Square until the register is
+ * ours. Turning it off is the last step of the move, not the first.
+ *
+ * A SETTING RATHER THAN THE ENVIRONMENT VARIABLE the plan named. An
+ * env var needs a deploy to change, and the two switches before this
+ * one both earned their keep by being reversible in one press. Three
+ * switches that work three ways would be worse than one deviation
+ * written down.
+ */
+export async function squareCatalogPushOn(): Promise<boolean> {
+  return (await getSetting(SQUARE_CATALOG_PUSH_KEY)) !== "off";
+}
+
+export async function setSquareCatalogPush(on: boolean, by?: string | null): Promise<void> {
+  await setSetting(SQUARE_CATALOG_PUSH_KEY, on ? "on" : "off", by);
 }
 
 /** For tests and for a setting changed by something other than us. */

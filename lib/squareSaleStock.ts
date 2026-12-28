@@ -54,10 +54,24 @@ export async function applySquareOrderToStock(order: SquareOrderish): Promise<Sa
   const supabase = getSupabase();
   const out: SaleApplied[] = [];
 
+  // ── SQUARE'S ID IS NOT ALWAYS OURS ──────────────────────────────
+  //
+  // It was, for the whole catalogue, because every id came from
+  // Square and we kept it. It stops being true for anything the
+  // portal made and we pushed back out: that has an id of ours and an
+  // id of Square's, and a Terminal sale names Square's.
+  //
+  // Translated before anything is written. Without it apply_square_sale
+  // is handed an id our book has never seen, creates a row for it, and
+  // decrements that: the real shelf never moves, the shop oversells
+  // everything it has pushed, and the count looks healthy throughout.
+  const ours = await ourVariationIds(lines.map((l) => l.variationId));
+
   for (const line of lines) {
+    const variationId = ours.get(line.variationId) ?? line.variationId;
     try {
       const { data, error } = await supabase.rpc("apply_square_sale", {
-        p_variation_id: line.variationId,
+        p_variation_id: variationId,
         p_location_id: locationId,
         p_quantity: line.quantity,
         p_square_order_id: orderId,
@@ -67,7 +81,7 @@ export async function applySquareOrderToStock(order: SquareOrderish): Promise<Sa
 
       const row = (data as { quantity: number; tracked: boolean; applied: boolean }[] | null)?.[0];
       out.push({
-        variationId: line.variationId,
+        variationId,
         quantity: line.quantity,
         applied: Boolean(row?.applied),
         remaining: row?.quantity ?? 0,
@@ -77,7 +91,7 @@ export async function applySquareOrderToStock(order: SquareOrderish): Promise<Sa
       // A partly applied order is worse than a fully applied one and
       // much better than none of it.
       console.error(
-        `Couldn't take ${line.quantity} of ${line.variationId} off stock for Square order ${orderId}:`,
+        `Couldn't take ${line.quantity} of ${variationId} off stock for Square order ${orderId}:`,
         err,
       );
     }
@@ -89,6 +103,39 @@ export async function applySquareOrderToStock(order: SquareOrderish): Promise<Sa
       `Square order ${orderId}: took ${changed.length} line(s) off stock.`,
       changed.map((r) => `${r.variationId} -${r.quantity} (${r.remaining} left)`).join(", "),
     );
+  }
+
+  return out;
+}
+
+/**
+ * Square's variation ids, turned into ours where they differ.
+ *
+ * Only products pushed out of the portal have two ids, so for every
+ * product that came from Square this finds nothing and the ids are
+ * used as they arrived. One query per order rather than one per line.
+ *
+ * Fails soft and loudly. If the lookup cannot run, the ids are used
+ * unchanged, which is right for the whole existing catalogue and
+ * wrong only for pushed products. Refusing the whole order instead
+ * would make Square retry a webhook whose other work had succeeded.
+ */
+async function ourVariationIds(squareIds: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (squareIds.length === 0) return out;
+
+  try {
+    const { data, error } = await getSupabase()
+      .from("product_variations")
+      .select("id, square_variation_id")
+      .in("square_variation_id", squareIds);
+    if (error) throw new Error(error.message);
+
+    for (const row of (data ?? []) as { id: string; square_variation_id: string | null }[]) {
+      if (row.square_variation_id) out.set(row.square_variation_id, row.id);
+    }
+  } catch (err) {
+    console.error("Couldn't translate Square's variation ids; using them as they came:", err);
   }
 
   return out;
