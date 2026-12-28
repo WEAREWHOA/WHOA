@@ -577,8 +577,14 @@ export async function submitWizardProduct(
  * "something went wrong" is the worse half of a pair.
  */
 function wizardInsertFailure(error: { code?: string; message?: string }): Error {
-  const kind = wizardColumnFailure(error);
-  if (kind) return new WizardColumnsError(kind, error.message ?? "");
+  const problem = schemaProblem(error);
+  if (problem) {
+    return new WizardColumnsError(
+      problem.cached ? "stale-cache" : "missing",
+      error.message ?? "",
+      problem.missing,
+    );
+  }
   return new Error(`Failed to submit product: ${error.message}`);
 }
 
@@ -598,12 +604,24 @@ export class WizardColumnsError extends Error {
   readonly kind: WizardColumnFailure;
   /** What PostgREST said, which names the column. For the logs. */
   readonly detail: string;
+  /**
+   * JUST THE COLUMN NAME, pulled out of that message.
+   *
+   * It used to stay in the log, where nobody looking at the broken
+   * screen could read it, and three rounds of this were spent guessing
+   * which column it was while the error had been naming it all along.
+   * The name alone is safe to put on the page: it is a column of our
+   * own table, it tells the artist nothing about anybody else, and it
+   * turns "try again shortly" into something somebody can act on.
+   */
+  readonly missing: string | null;
 
-  constructor(kind: WizardColumnFailure, detail = "") {
+  constructor(kind: WizardColumnFailure, detail = "", missing: string | null = null) {
     super(kind === "stale-cache" ? STALE_SCHEMA_CACHE_MESSAGE : MISSING_WIZARD_COLUMNS_MESSAGE);
     this.name = "WizardColumnsError";
     this.kind = kind;
     this.detail = detail;
+    this.missing = missing;
   }
 }
 

@@ -1062,12 +1062,21 @@ export async function submitArtProductWizardAction(formData: FormData) {
       // Two different problems with two different fixes. Telling
       // somebody who has just run the migration to go and run the
       // migration is the worst answer we can give them.
+      //
+      // AND THE COLUMN'S NAME GOES WITH IT. Without it the screen says
+      // only "the API hasn't picked the columns up yet", which is a
+      // guess dressed as a diagnosis: it is equally what a single
+      // column missing from a half-applied migration looks like. The
+      // name is the one fact that separates them, the error has been
+      // carrying it the whole time, and it is just a column of our own
+      // table, so there is nothing to keep back.
+      const detail = err.missing ? `&artProductColumn=${encodeURIComponent(err.missing)}` : "";
       redirect(
         portalPath(
           "art",
           err.kind === "stale-cache"
-            ? "artProductError=wizard-schema-cache"
-            : "artProductError=wizard-migration",
+            ? `artProductError=wizard-schema-cache${detail}`
+            : `artProductError=wizard-migration${detail}`,
         ),
       );
     }

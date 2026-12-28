@@ -40,8 +40,24 @@ begin
     execute format('alter table art_products drop constraint %I', constraint_name);
   end if;
 
-  execute 'alter table art_products add constraint art_products_status_check
-    check (status in (''draft'', ''pending'', ''approved'', ''declined'', ''removed''))';
+  -- ONLY IF IT IS NOT ALREADY THERE, and this guard is the whole point
+  -- of the second version of this file. The first ran the add
+  -- unconditionally, which is fine once and raises 42710 ("constraint
+  -- already exists") on every run after that. That matters because the
+  -- first version of this migration FAILED HALFWAY, at the index
+  -- below, so the obvious thing to do was run the file again, and the
+  -- obvious thing failed on its first statement and rolled the whole
+  -- file back, leaving updated_at and the index still missing while
+  -- the constraint looked done. A migration that cannot be re-run is a
+  -- migration that cannot be repaired.
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'art_products'::regclass
+      and conname = 'art_products_status_check'
+  ) then
+    execute 'alter table art_products add constraint art_products_status_check
+      check (status in (''draft'', ''pending'', ''approved'', ''declined'', ''removed''))';
+  end if;
 end $$;
 
 -- WHEN IT WAS LAST TOUCHED, which a draft needs and a submission
