@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 
+import { checkCatalogueTables } from "@/lib/catalogueHealth";
 import { importCatalogueFromSquare } from "@/lib/catalogueImport";
 import { requirePortal } from "@/lib/portalAccess";
+import { schemaProblem, schemaProblemAdvice } from "@/lib/schemaCache";
 
 /**
  * Fill our catalogue from Square's.
@@ -34,6 +36,30 @@ export async function POST(): Promise<NextResponse> {
     return NextResponse.json({ error: "Not allowed." }, { status: 403 });
   }
 
+  // ── LOOK BEFORE LEAPING ────────────────────────────────────────
+  //
+  // The import's first write is to product_categories, so a missing
+  // table surfaced as "Couldn't write categories: Could not find the
+  // table 'public.product_categories' in the schema cache" — true, and
+  // no help at all once the obvious remedy has been tried and failed.
+  // Checking first costs four empty reads and turns that into an
+  // answer: which database replied, and which tables it can see.
+  const health = await checkCatalogueTables();
+  if (!health.ok) {
+    console.error("Catalogue import blocked:", health.database, health.tables);
+    return NextResponse.json(
+      {
+        error:
+          "The catalogue tables are not there as far as this deployment can see, so there is " +
+          "nowhere to put the import.",
+        advice: health.advice,
+        database: health.database,
+        missing: health.tables.filter((t) => !t.visible).map((t) => t.name),
+      },
+      { status: 503 },
+    );
+  }
+
   try {
     const result = await importCatalogueFromSquare();
     return NextResponse.json({
@@ -46,8 +72,21 @@ export async function POST(): Promise<NextResponse> {
     });
   } catch (err) {
     console.error("Catalogue import failed:", err);
+
+    // A write can still fail on a table that reads fine: PostgREST
+    // validates writes against the same cache, and a stale one refuses
+    // an insert it would happily have selected from.
+    const message = err instanceof Error ? err.message : "The import failed.";
+    const problem = schemaProblem({ message });
+
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "The import failed." },
+      {
+        error: message,
+        advice: problem
+          ? schemaProblemAdvice(problem, "supabase/migrations/0067_own_catalogue.sql")
+          : undefined,
+        database: health.database,
+      },
       { status: 500 },
     );
   }

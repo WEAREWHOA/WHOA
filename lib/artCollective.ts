@@ -6,6 +6,7 @@ import { ART_SIZES, type ArtSize, type ArtSizeStock } from "./artSizes";
 import { getSquare, getSquareLocationId } from "./square";
 import { getOnlineStoreChannelId, getOrCreateArtCollectiveCategoryId, getOrCreateArtistCategoryId } from "./catalog";
 import { matchesArtistName } from "./vendorMatch";
+import { schemaProblem } from "./schemaCache";
 import { getMusicianProfile } from "./musicianProfiles";
 import { getByCode } from "./store";
 import { sendProductDecisionNotification } from "./email";
@@ -537,30 +538,21 @@ export class WizardColumnsError extends Error {
 /**
  * PostgREST's way of saying a column is not there.
  *
- * It answers 42703 for an unknown column and PGRST204 when its own
- * schema cache has no such field, and the message names it. Matching
- * on any of the three rather than one, because which you get depends
- * on whether the cache has been reloaded since the migration.
+ * The judgement itself lives in lib/schemaCache.ts now, which the
+ * catalogue import needed too and which carries the long explanation
+ * of why a cached answer and a genuinely missing column cannot be told
+ * apart. This is the wizard's two-word reading of it, kept because the
+ * wizard's messages and tests are written in these terms.
  */
 export function wizardColumnFailure(error: {
   code?: string;
   message?: string;
 }): WizardColumnFailure | null {
-  const message = (error.message ?? "").toLowerCase();
-
-  // PGRST204 is PostgREST's own: "Could not find the 'x' column of
-  // 'art_products' in the schema cache". It is raised by the API
-  // BEFORE the statement reaches Postgres, against a cached copy of
-  // the schema, so it fires just as readily when the column exists
-  // and the cache is stale. That is the case somebody hits straight
-  // after running a migration, and it needs a reload, not a rerun.
-  if (error.code === "PGRST204" || message.includes("schema cache")) return "stale-cache";
-
-  // 42703 is Postgres itself: the column really is not there.
-  if (error.code === "42703") return "missing";
-  if (/column .* does not exist|could not find the .* column/.test(message)) return "missing";
-
-  return null;
+  const problem = schemaProblem(error);
+  if (!problem) return null;
+  // A cached answer means a reload is worth trying first; Postgres's
+  // own means the migration really has not run.
+  return problem.cached ? "stale-cache" : "missing";
 }
 
 /**

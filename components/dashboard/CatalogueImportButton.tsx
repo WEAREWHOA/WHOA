@@ -24,6 +24,12 @@ interface ImportResult {
   categories?: number;
   strays?: string[];
   error?: string;
+  /** The one thing to do next. See lib/schemaCache.ts. */
+  advice?: string;
+  /** Which Supabase project answered. See lib/catalogueHealth.ts. */
+  database?: string;
+  /** Catalogue tables this deployment could not see. */
+  missing?: string[];
 }
 
 export default function CatalogueImportButton() {
@@ -72,7 +78,28 @@ export default function CatalogueImportButton() {
           role="status"
         >
           {result.error ? (
-            <p>{result.error}</p>
+            <>
+              <p>{result.error}</p>
+              {/* The actionable half, kept separate from the error
+                  because they are different things: one says what
+                  happened, the other says what to do about it. */}
+              {result.advice && <p className="mt-2 font-semibold">{result.advice}</p>}
+              {result.missing && result.missing.length > 0 && (
+                <p className="mt-2">Could not see: {result.missing.join(", ")}.</p>
+              )}
+              {/* WHICH DATABASE ANSWERED. The possibility a schema
+                  reload can never fix is that the migration was run in
+                  one Supabase project and the site is pointed at
+                  another. Comparing this host with the project whose
+                  SQL editor you used settles that in a second, and
+                  nothing else will. */}
+              {result.database && (
+                <p className="mt-2 text-xs">
+                  This site is talking to <span className="font-mono">{result.database}</span>. If
+                  you ran the migration somewhere else, that is the whole problem.
+                </p>
+              )}
+            </>
           ) : (
             <>
               <p>
