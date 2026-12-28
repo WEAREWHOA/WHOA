@@ -56,43 +56,28 @@ export async function pushProductToSquare(product: StoredProduct): Promise<PushR
     return { pushed: false, skipped: true, problem: "Nothing to sell, so nothing was sent." };
   }
 
-  // ── PRODUCTS THAT CAME FROM SQUARE ARE LEFT ALONE ──────────────
-  //
-  // Square's upsert REPLACES an item: fields left out are cleared. Our
-  // model of a product does not include everything Square holds for
-  // one it created, most obviously its images, which it stores as its
-  // own objects rather than as the URLs we have. Pushing an imported
-  // product would therefore strip its photographs and its categories
-  // in Square, quietly, one edit at a time.
-  //
-  // And it would buy nothing. The till already knows about every
-  // product that came from Square; that is where it came from. The
-  // push exists for the ones Square has never heard of.
-  //
-  // How we tell: the import writes square_item_id equal to our id,
-  // because for those two the id is the same string (0067). A product
-  // made here has an id of ours and either no Square item yet or one
-  // Square minted, which is a different string.
-  //
-  // The cost, said plainly rather than hidden: a price changed here on
-  // an imported product does not reach the till. Changing it in Square
-  // as well is the answer until that product is remade here, and that
-  // is a smaller problem than deleting photographs nobody asked us to
-  // touch.
-  if (product.squareItemId && product.squareItemId === product.id) {
-    return {
-      pushed: false,
-      skipped: true,
-      squareItemId: product.squareItemId,
-      problem:
-        "This product came from Square, so it was not sent back. Change it in Square too if the " +
-        "till needs to know.",
-    };
-  }
-
   try {
     const square = getSquare();
     const onlineChannelId = product.sellsOnline ? await getOnlineStoreChannelId() : null;
+
+    // ── READ BEFORE WRITING, AND WHY THAT IS NOT A CONTRADICTION ─
+    //
+    // Square's upsert REPLACES an item: every field left out is
+    // cleared. Our model of a product does not include everything
+    // Square holds for one it created, most obviously its images,
+    // which Square stores as its own objects rather than as the URLs
+    // we keep. Writing blind would strip the photographs off an
+    // imported product, quietly, one edit at a time.
+    //
+    // So the existing item is read first and ours is merged into it.
+    // "One way" means Square's data never becomes OUR data, and it
+    // does not here: nothing read is stored, shown or trusted. It is
+    // read so that a write does not destroy what it was not asked to
+    // touch. An earlier version of this skipped imported products
+    // rather than read them, which avoided the destruction and left a
+    // worse bug in its place: a price changed in the portal never
+    // reached the till, on the 698 products that are the whole shop.
+    const before = product.squareItemId ? await existingItem(product.squareItemId) : null;
 
     // ── THE IDS SQUARE WILL USE ─────────────────────────────────
     //
@@ -116,6 +101,12 @@ export async function pushProductToSquare(product: StoredProduct): Promise<PushR
 
     const existing = await squareVariationIds(saved.map((v) => v.id));
 
+    // What Square currently holds for each variation, by Square's id,
+    // so the merge above can keep the parts we do not model.
+    const beforeVariations = new Map(
+      (before?.variations ?? []).flatMap((v) => (v.id ? [[v.id, v] as const] : [])),
+    );
+
     const response = await square.catalog.object.upsert({
       // Keyed on our product and the moment, not on our product alone:
       // Square treats a repeated idempotency key as the same request
@@ -126,34 +117,49 @@ export async function pushProductToSquare(product: StoredProduct): Promise<PushR
         id: itemId,
         presentAtAllLocations: true,
         itemData: {
+          // EVERYTHING SQUARE ALREADY HAD, first. Images, categories,
+          // the reporting category, tax ids, modifier lists, anything
+          // Square has that we do not model. Then our fields over the
+          // top. What is not named below is preserved exactly.
+          ...(before?.itemData ?? {}),
           name: product.name,
           descriptionPlaintext: product.description || undefined,
           // Only when we sell it online. A retail-only product has no
           // business on the online store channel, and Square is where
           // somebody would notice it had appeared there.
           channels: onlineChannelId ? [onlineChannelId] : undefined,
-          variations: saved.map((variation) => ({
-            type: "ITEM_VARIATION" as const,
-            id: existing.get(variation.id) ?? `#${safe(variation.id)}`,
-            presentAtAllLocations: true,
-            itemVariationData: {
-              name: variation.name || "Default",
-              pricingType: "FIXED_PRICING" as const,
-              priceMoney: {
-                amount: BigInt(Math.max(0, Math.round(variation.priceCents))),
-                currency: "USD" as const,
+          variations: saved.map((variation) => {
+            const squareId = existing.get(variation.id) ?? variation.id;
+            const had = beforeVariations.get(squareId);
+            return {
+              type: "ITEM_VARIATION" as const,
+              id: had ? squareId : `#${safe(variation.id)}`,
+              presentAtAllLocations: true,
+              itemVariationData: {
+                // Same rule one level down: per-location price
+                // overrides, measurement units and the rest are
+                // Square's and are kept.
+                ...(had?.itemVariationData ?? {}),
+                itemId: before?.id,
+                name: variation.name || "Default",
+                pricingType: "FIXED_PRICING" as const,
+                priceMoney: {
+                  amount: BigInt(Math.max(0, Math.round(variation.priceCents))),
+                  currency: "USD" as const,
+                },
+                sku: variation.sku ?? undefined,
+                // OFF, DELIBERATELY, and this is the decision that
+                // keeps stage 2 intact. If Square tracked inventory
+                // for these it would hold its own count, that count
+                // would drift from ours the first time anything sold
+                // anywhere else, and whichever number somebody looked
+                // at would be the wrong one. Our book is the book.
+                // Square's job here is to know the thing exists and
+                // what it costs.
+                trackInventory: false,
               },
-              sku: variation.sku ?? undefined,
-              // OFF, DELIBERATELY, and this is the decision that keeps
-              // stage 2 intact. If Square tracked inventory for these
-              // it would hold its own count, that count would drift
-              // from ours the first time anything was sold anywhere
-              // else, and whichever number somebody looked at would be
-              // the wrong one. Our book is the book. Square's job here
-              // is to know the thing exists and what it costs.
-              trackInventory: false,
-            },
-          })),
+            };
+          }),
         },
       },
     });
@@ -255,6 +261,50 @@ async function recordSquareIds(
     if (error) {
       console.error(`Couldn't record Square's id for variation ${ours.id}:`, error.message);
     }
+  }
+}
+
+/**
+ * The Square item as it stands, so a write can keep what it does not
+ * change.
+ *
+ * Returns null when there is nothing there, which is the normal case
+ * for a product being pushed for the first time, and also when the
+ * read fails. A failed read means the merge has nothing to preserve,
+ * so the push goes ahead with our fields alone: that is the old
+ * behaviour, and it is better than refusing to save a price.
+ */
+async function existingItem(squareItemId: string): Promise<{
+  id: string;
+  itemData: Record<string, unknown>;
+  variations: { id?: string; itemVariationData?: Record<string, unknown> }[];
+} | null> {
+  try {
+    const response = await getSquare().catalog.object.get({ objectId: squareItemId });
+    const object = response.object;
+    if (!object || object.type !== "ITEM") return null;
+
+    const itemData = (object.itemData ?? {}) as Record<string, unknown>;
+    const variations = (object.itemData?.variations ?? []).flatMap((variation) =>
+      variation.type === "ITEM_VARIATION" && variation.id
+        ? [
+            {
+              id: variation.id,
+              itemVariationData: (variation.itemVariationData ?? {}) as Record<string, unknown>,
+            },
+          ]
+        : [],
+    );
+
+    // The variations are rebuilt from ours, so they must not also
+    // arrive through the spread of itemData.
+    const { variations: _ignored, ...rest } = itemData;
+    void _ignored;
+
+    return { id: object.id, itemData: rest, variations };
+  } catch (err) {
+    console.error(`Couldn't read Square item ${squareItemId} before updating it:`, err);
+    return null;
   }
 }
 
