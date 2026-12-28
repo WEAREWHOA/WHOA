@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getSupabase } from "@/lib/supabase";
+import type { LineItemStyle } from "@/lib/checkoutOrder";
 
 /**
  * Settings the person running the shop can change, now, from a screen.
@@ -17,6 +18,7 @@ import { getSupabase } from "@/lib/supabase";
 export type CatalogueSource = "square" | "ours";
 
 export const CATALOGUE_SOURCE_KEY = "catalogue_source";
+export const CHECKOUT_LINE_ITEMS_KEY = "checkout_line_items";
 
 /**
  * How long a read is trusted before asking again.
@@ -90,6 +92,25 @@ export async function setCatalogueSource(
   by?: string | null,
 ): Promise<void> {
   await setSetting(CATALOGUE_SOURCE_KEY, source, by);
+}
+
+/**
+ * How checkout describes a line to Square.
+ *
+ * ABSENT MEANS CATALOG, for the same reason the one above defaults to
+ * Square: nothing changes behaviour by being deployed. This one
+ * decides how money is charged, so it changes only when somebody has
+ * looked at the evidence and pressed the button.
+ */
+export async function checkoutLineItemStyle(): Promise<LineItemStyle> {
+  return (await getSetting(CHECKOUT_LINE_ITEMS_KEY)) === "adhoc" ? "adhoc" : "catalog";
+}
+
+export async function setCheckoutLineItemStyle(
+  style: LineItemStyle,
+  by?: string | null,
+): Promise<void> {
+  await setSetting(CHECKOUT_LINE_ITEMS_KEY, style, by);
 }
 
 /** For tests and for a setting changed by something other than us. */

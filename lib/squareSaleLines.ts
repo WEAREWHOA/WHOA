@@ -14,11 +14,20 @@
  *   still adding to and a CANCELED one never happened. Square sends
  *   order.updated for all of them, several times each.
  *
- *   A line needs a catalogue object. An ad-hoc line, which is what the
- *   website's own checkout sends after stage 4, has nothing to take
- *   off a shelf: the website already decremented its own stock when
- *   the order was placed. Counting it here would take the same unit
- *   off twice.
+ *   A line has to say WHICH variation it is, and there are two ways it
+ *   can. A line rung up on Square hardware names a catalogue object. A
+ *   line from the website's own checkout, once checkout stopped
+ *   needing Square's catalogue, is ad-hoc and carries the variation id
+ *   in its metadata instead.
+ *
+ *   BOTH COUNT, and an earlier version of this comment claimed
+ *   otherwise: it said an ad-hoc line had nothing to take off the
+ *   shelf because the website had already decremented its own stock
+ *   when the order was placed. That was simply not true. Nothing in
+ *   the web checkout touches the stock table; a web sale comes off the
+ *   shelf here and only here, through this webhook. Reading ad-hoc
+ *   lines as "not a sale" would have left the website selling the same
+ *   unit for ever.
  *
  *   Returns come off the sale. Square puts them on the order itself
  *   as `returns`, so an order that has been partly refunded is still
@@ -31,16 +40,33 @@ export interface SquareOrderish {
   id?: string | null;
   state?: string | null;
   locationId?: string | null;
-  lineItems?: {
-    catalogObjectId?: string | null;
-    quantity?: string | null;
-  }[] | null;
+  lineItems?: SquareLineish[] | null;
   returns?: {
-    returnLineItems?: {
-      catalogObjectId?: string | null;
-      quantity?: string | null;
-    }[] | null;
+    returnLineItems?: SquareLineish[] | null;
   }[] | null;
+}
+
+export interface SquareLineish {
+  catalogObjectId?: string | null;
+  quantity?: string | null;
+  /**
+   * Where an ad-hoc line keeps the variation id. See buildOrderPricing.
+   *
+   * Values are nullable because Square's own type says so, and a null
+   * in here has to read as "no id" rather than as the string "null".
+   */
+  metadata?: Record<string, string | null> | null;
+}
+
+/**
+ * Which variation a line is, however it says so.
+ *
+ * The catalogue object wins when there is one, because that is Square
+ * naming its own object and is not something we wrote. Metadata is the
+ * fallback, and is only ever there because our checkout put it there.
+ */
+function variationIdOf(line: SquareLineish): string | null {
+  return line.catalogObjectId || line.metadata?.variation_id || null;
 }
 
 export interface SaleLine {
@@ -73,14 +99,14 @@ export function saleLinesFor(order: SquareOrderish): SaleLine[] {
   const byVariation = new Map<string, number>();
 
   for (const line of order.lineItems ?? []) {
-    const id = line.catalogObjectId;
+    const id = variationIdOf(line);
     if (!id) continue;
     byVariation.set(id, (byVariation.get(id) ?? 0) + count(line.quantity));
   }
 
   for (const ret of order.returns ?? []) {
     for (const line of ret.returnLineItems ?? []) {
-      const id = line.catalogObjectId;
+      const id = variationIdOf(line);
       if (!id) continue;
       byVariation.set(id, (byVariation.get(id) ?? 0) - count(line.quantity));
     }

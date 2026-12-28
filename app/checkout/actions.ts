@@ -17,6 +17,8 @@ import { getSupabase } from "@/lib/supabase";
 import { PROMO_COOKIE, PROMO_COOKIE_DAYS, REF_COOKIE, REF_COOKIE_DAYS } from "@/lib/attribution";
 import { automaticStorePromo, betterPromo, recordStorePromoUse, usableStorePromo } from "@/lib/storePromos";
 import { commissionForOrder } from "@/lib/tiers";
+import { repriceFromOurCatalogue } from "@/lib/checkoutLines";
+import { checkoutLineItemStyle } from "@/lib/shopSettings";
 import {
   buildOrderPricing,
   chooseDiscount,
@@ -329,6 +331,16 @@ export async function quoteCheckoutAction(
   if (lines.length === 0) return null;
 
   try {
+    // Priced from our catalogue before anything is quoted, by the same
+    // function the charge uses. The quote and the charge have to agree
+    // on what things cost, and the one thing that must not decide that
+    // is the browser asking the question.
+    const repriced = await repriceFromOurCatalogue(lines).catch((err) => {
+      console.error("Couldn't reprice the cart while quoting:", err);
+      return null;
+    });
+    if (repriced && repriced.lines.length > 0) lines = repriced.lines;
+
     // Both resolved, independently. The referral decides who gets paid
     // and the promo decides what the customer pays; only the second of
     // those is a contest.
@@ -360,6 +372,7 @@ export async function quoteCheckoutAction(
           discount: decision.applied,
           excludedProductIds,
           shippingCents,
+          lineItemStyle: await checkoutLineItemStyle(),
         }),
       },
     });
@@ -451,6 +464,38 @@ export async function checkoutAction(input: {
 }): Promise<CheckoutResult> {
   if (input.lines.length === 0) {
     return { ok: false, error: "Your cart is empty." };
+  }
+
+  // ── PRICED BY US, NOT BY THE BROWSER ────────────────────────────
+  //
+  // Until now the cart's prices were decorative: Square priced the
+  // real order from its own catalogue, so a tampered price produced a
+  // wrong receipt and the right charge. That protection was real and
+  // it belonged to Square. An ad-hoc line item carries its own price,
+  // so it has to be our own lookup that decides, and it has to happen
+  // before anything is quoted, discounted or charged.
+  //
+  // Done in both styles rather than only the new one, so the saved
+  // order rows and the subtotal the customer is shown stop coming
+  // from the browser either way.
+  let lines = input.lines;
+  try {
+    const repriced = await repriceFromOurCatalogue(input.lines);
+    if (repriced.lines.length === 0) {
+      return { ok: false, error: "Nothing in your cart is on sale any more." };
+    }
+    if (repriced.unknown.length > 0) {
+      console.error("Checkout dropped lines the catalogue does not have:", repriced.unknown);
+    }
+    if (repriced.repriced.length > 0) {
+      console.warn("Checkout repriced lines from our catalogue:", repriced.repriced);
+    }
+    lines = repriced.lines;
+  } catch (err) {
+    // Fail towards the catalogue we have always used. Refusing the
+    // sale because our own price lookup hiccuped would be worse than
+    // letting Square price it, which is what happens today.
+    console.error("Couldn't reprice the cart; falling back to the cart's own prices:", err);
   }
 
   const shipping = input.shippingAddress;
@@ -550,11 +595,11 @@ export async function checkoutAction(input: {
   let preorderVariationIds: ReadonlySet<string> = new Set();
   try {
     const counts = await getInventoryCounts(
-      input.lines.map((l) => l.variationId),
+      lines.map((l) => l.variationId),
       locationId,
     );
     preorderVariationIds = new Set(
-      input.lines
+      lines
         .filter((line) => isPreorderQuantity(counts.get(line.variationId), line.quantity))
         .map((line) => line.variationId),
     );
@@ -575,7 +620,7 @@ export async function checkoutAction(input: {
   // ambassador is credited either way, further down, which is the
   // whole reason this is resolved separately from `ambassador` above.
   const { decision, excludedProductIds } = await resolveDiscount({
-    lines: input.lines,
+    lines,
     ambassadorCode: ambassador?.code,
     promo,
     where: "charging checkout",
@@ -587,7 +632,7 @@ export async function checkoutAction(input: {
   const shippingCents = shipping
     ? shippingRateCents(
         shipping.country,
-        discountedMerchandiseCents({ lines: input.lines, discount: decision.applied }),
+        discountedMerchandiseCents({ lines, discount: decision.applied }),
       )
     : 0;
 
@@ -605,7 +650,7 @@ export async function checkoutAction(input: {
         locationId,
         customerId: squareCustomerId,
         ...buildOrderPricing({
-          lines: input.lines,
+          lines,
           discount: decision.applied,
           excludedProductIds,
           // Recomputed server-side from the address on the order, by the
@@ -746,7 +791,7 @@ export async function checkoutAction(input: {
       to: input.customerEmail,
       customerName: input.customerName.trim(),
       orderId,
-      lines: input.lines.map((line) => ({
+      lines: lines.map((line) => ({
         name: `${line.productName} (${line.variationName})`,
         quantity: line.quantity,
         totalCents: line.priceCents * line.quantity,
