@@ -300,6 +300,30 @@ function channelFor(order: Square.Order): { fulfillmentType: string | null; chan
 }
 
 /**
+ * Where an order was sent, for the nexus report.
+ *
+ * TWO LETTERS AND A COUNTRY, and nothing else: a threshold is counted
+ * per state, so the state is the whole of what this is for, and a
+ * mirror that holds less of somebody's address can leak less of it.
+ * The full address stays in Square, where the order is.
+ *
+ * A collected or in-person order has no recipient, and reads as null
+ * rather than as the shop's own state: those sales are not shipped
+ * anywhere and have nothing to do with nexus in another state.
+ */
+function destinationOf(order: Square.Order): { state: string | null; country: string | null } {
+  const recipient = order.fulfillments?.find((f) => f.shipmentDetails?.recipient)?.shipmentDetails
+    ?.recipient;
+  const address = recipient?.address;
+  if (!address) return { state: null, country: null };
+
+  return {
+    state: address.administrativeDistrictLevel1?.trim().toUpperCase() || null,
+    country: (address.country ?? "US").trim().toUpperCase() || null,
+  };
+}
+
+/**
  * Write a page of orders in three statements instead of three per order.
  *
  * This used to be one function per order doing an upsert, a delete and an
@@ -329,10 +353,33 @@ async function upsertOrderRecords(orders: Square.Order[]): Promise<void> {
   }));
   const withChannel = base.map((row, i) => {
     const { fulfillmentType, channel } = channelFor(withIds[i]);
-    return { ...row, fulfillment_type: fulfillmentType, channel };
+    const { state, country } = destinationOf(withIds[i]);
+    return {
+      ...row,
+      fulfillment_type: fulfillmentType,
+      channel,
+      ship_state: state,
+      ship_country: country,
+    };
   });
 
   let { error: orderError } = await supabase.from("square_orders").upsert(withChannel);
+
+  // 0071 not applied yet. Same posture as the channel columns below:
+  // the orders matter more than the extra field.
+  if (orderError && /ship_state|ship_country/.test(orderError.message)) {
+    console.error(
+      "square_orders is missing the destination columns, so these orders are stored without " +
+        "them. Run migration 0071, then re-run the backfill to fill in where they went.",
+    );
+    const withoutDestination = withChannel.map((row) => {
+      const copy: Record<string, unknown> = { ...row };
+      delete copy.ship_state;
+      delete copy.ship_country;
+      return copy;
+    });
+    ({ error: orderError } = await supabase.from("square_orders").upsert(withoutDestination));
+  }
 
   // 0044 not applied yet. Keep the orders and drop just the channel rather
   // than losing sales from the mirror because a migration is outstanding.
