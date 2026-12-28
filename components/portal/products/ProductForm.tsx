@@ -30,8 +30,11 @@ interface Props {
   /** The id photos are already filed under, for a product not yet saved. */
   draftId: string;
   categories: ProductCategory[];
-  /** How many products exist, for the warning below. */
-  productCount: number;
+  /**
+   * True when the shop is still reading Square's catalogue, for the
+   * warning below.
+   */
+  shopReadsSquare: boolean;
   saved?: boolean;
   created?: boolean;
   variationRemoved?: boolean;
@@ -45,7 +48,7 @@ export default function ProductForm({
   product,
   draftId,
   categories,
-  productCount,
+  shopReadsSquare,
   saved,
   created,
   variationRemoved,
@@ -89,7 +92,10 @@ export default function ProductForm({
 
       {saved && (
         <p className="border-tier-icon bg-tier-icon/15 text-ok-ink rounded-lg border px-4 py-3 text-sm">
-          {created ? "Created." : "Saved."} The shop is showing it now.
+          {created ? "Created." : "Saved."}{" "}
+          {shopReadsSquare
+            ? "It is in our catalogue, which the shop is not reading yet."
+            : "The shop is showing it now."}
         </p>
       )}
       {variationRemoved && (
@@ -108,22 +114,21 @@ export default function ProductForm({
         </p>
       )}
 
-      {/* THE ONE WARNING THAT MATTERS MORE THAN IT LOOKS.
-          lib/catalog.ts falls back to reading Square while our tables
-          are empty, and switches to ours the moment they are not. So
-          creating the first product here, before the import has run,
-          leaves the shop showing that product and nothing else. */}
-      {isNew && productCount < 5 && (
-        <div className="border-flame-1/40 bg-flame-1/10 text-flame-ink rounded-lg border px-4 py-3 text-sm">
-          <p className="font-semibold">Run the import first.</p>
+      {/* WORTH SAYING, because otherwise this screen looks broken.
+          The shop is reading Square's catalogue, so a product saved
+          here is real and stored and will not appear on the site until
+          somebody switches the shop over. Saying nothing would have
+          people saving the same product three times. */}
+      {shopReadsSquare && (
+        <div className="rounded-lg border border-border px-4 py-3 text-sm text-muted">
+          <p className="font-semibold">The shop is still reading Square&apos;s catalogue.</p>
           <p className="mt-1">
-            Our catalogue holds {productCount === 0 ? "nothing" : `${productCount} products`}, so the
-            shop is still reading Square. Saving a product here switches the shop over to our own
-            tables, and it would then show only what is in them. Bring the catalogue over from the{" "}
+            Anything saved here is stored properly and will not show on the site yet. Run the
+            import and then switch the shop over on the{" "}
             <Link href="/portal/inventory" className="underline">
               inventory tab
-            </Link>{" "}
-            before creating anything.
+            </Link>
+            .
           </p>
         </div>
       )}

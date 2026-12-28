@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import ProductForm from "@/components/portal/products/ProductForm";
 import { text, type PortalSearchParams } from "@/components/portal/PortalNotices";
 import { requirePortalTab } from "@/lib/portalAccess";
-import { listCategories, mintProductId, productCount } from "@/lib/productStore";
+import { listCategories, mintProductId } from "@/lib/productStore";
+import { catalogueSource } from "@/lib/shopSettings";
 import type { ProductCategory } from "@/lib/types";
 
 /**
@@ -32,19 +33,19 @@ export default async function NewProductPage(props: PageProps<"/portal/inventory
   const params = (await props.searchParams) as PortalSearchParams;
 
   // Both fail soft, and separately. A category list that will not load
-  // should not stop somebody creating a product, and the count only
-  // drives a warning.
-  const [categories, held] = await Promise.all([
+  // should not stop somebody creating a product, and the source only
+  // drives a note.
+  const [categories, source] = await Promise.all([
     listCategories().catch((err): ProductCategory[] => {
       console.error("Couldn't list categories:", err);
       return [];
     }),
-    productCount().catch((err) => {
-      console.error("Couldn't count the products:", err);
-      // Reported as plenty, so a database hiccup does not put a
-      // "run the import first" warning in front of somebody whose
-      // catalogue is perfectly full.
-      return Number.MAX_SAFE_INTEGER;
+    catalogueSource().catch((err) => {
+      console.error("Couldn't read the catalogue source:", err);
+      // Assume the shop is already on our catalogue, so a database
+      // hiccup does not put a misleading warning in front of somebody
+      // whose shop switched over weeks ago.
+      return "ours" as const;
     }),
   ]);
 
@@ -53,7 +54,7 @@ export default async function NewProductPage(props: PageProps<"/portal/inventory
       product={null}
       draftId={mintProductId()}
       categories={categories}
-      productCount={held}
+      shopReadsSquare={source === "square"}
       categoryCreated={params.categoryCreated === "1"}
       error={text(params, "productError")}
     />

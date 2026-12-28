@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import CatalogueImportButton from "@/components/dashboard/CatalogueImportButton";
+import type { CatalogueSource } from "@/lib/shopSettings";
 
 import { adjustStockAction, seedStockAction, setStockAction } from "@/app/inventory/actions";
 import type { StockLine, StockMovement } from "@/lib/inventoryAdmin";
@@ -76,6 +77,8 @@ export default function InventoryTab({
   saved,
   seeded,
   error,
+  catalogueSource,
+  ourProductCount,
 }: {
   lines: StockLine[];
   total: number;
@@ -91,6 +94,10 @@ export default function InventoryTab({
   saved?: boolean;
   seeded?: string;
   error?: string;
+  /** Which catalogue the shop is reading. See lib/shopSettings.ts. */
+  catalogueSource: CatalogueSource;
+  /** How many products our own tables hold, or null if unreadable. */
+  ourProductCount: number | null;
 }) {
   // The whole catalogue is three forms a row, which is a lot of page on
   // a phone in a stockroom. Show the first screenful and let the search
@@ -279,7 +286,7 @@ export default function InventoryTab({
         </p>
       </div>
 
-      <CatalogueImportButton />
+      <CatalogueImportButton source={catalogueSource} products={ourProductCount} />
 
       {/* ───── Labels ─────
           The form the row checkboxes belong to. It sits here, above the

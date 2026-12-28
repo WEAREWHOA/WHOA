@@ -4,6 +4,7 @@ import { cache } from "react";
 import { isDiscountEligible } from "./discountEligibility";
 import { looksLikeSquareId } from "./productSlug";
 import { getSquareLocationId } from "./square";
+import { catalogueSource } from "./shopSettings";
 import { getStock } from "./stockStore";
 import { getSupabase } from "./supabase";
 import type { Product, ProductCategory, ProductOption, ProductVariation } from "./types";
@@ -153,68 +154,41 @@ async function categoriesFor(productIds: string[]): Promise<Map<string, ProductC
 // ── The cutover ───────────────────────────────────────────────────
 
 /**
- * Have we actually got a catalogue yet?
+ * Which catalogue the shop reads, and why it is somebody's decision.
  *
- * WHY THIS EXISTS. The migration creates these tables empty and the
- * import fills them, which leaves a window: deploy this code before
- * running the import and the shop has nothing to show. That window is
- * only as long as it takes somebody to press a button, but "only a
- * few minutes" is still a shop with no products in it, and the person
- * pressing the button should not have to race a deploy.
+ * WHAT THIS REPLACES, AND WHY. The first version inferred it: our
+ * tables empty meant the import had not run, so read Square; any rows
+ * at all meant it had, so read ours. That covered the gap between
+ * deploying the migration and running the import, which was the
+ * problem in front of me at the time.
  *
- * So an EMPTY catalogue means the move has not happened yet, and the
- * shop keeps reading Square until it has. Empty, exactly: not "small",
- * not "fewer than expected". Zero rows is the one state that
- * unambiguously means "not imported", and anything looser would be a
- * fallback that hides a half-finished import instead of a cutover.
+ * It was wrong, and quietly so. "Not empty" is not "ready". The portal
+ * can now create products, and approving an Art Collective piece
+ * writes one too, so one product made before the import makes the
+ * table not empty and flips the ENTIRE shop onto a catalogue holding
+ * that single product. The source of truth for everything the shop
+ * sells should not change as a side effect of a row appearing.
  *
- * It is loud about it. A shop quietly serving from Square months after
- * everyone believes it moved is worse than the empty window this
- * avoids.
+ * So it is a stored decision now (0069). Somebody runs the import,
+ * looks at what it found, and presses a button. Until then the shop
+ * reads Square exactly as it always has, however many rows we hold.
+ * Switching back is also one button rather than a deploy, which is
+ * what you want on the day the cutover turns out to have been wrong.
  *
- * ONE CHECK PER PROCESS once it passes. The table can only go from
- * empty to filled during a cutover, never back, so the answer is worth
- * remembering; before that it is re-asked, which is what lets the
- * import take effect without a restart.
- */
-let catalogueReady = false;
-
-/**
- * Whether our own tables hold the catalogue yet.
+ * Absent means Square, so nothing changes behaviour by being deployed.
  *
  * Exported because the INVENTORY screen has to make the same decision
  * and must make it the same way: a shop reading our products while the
- * stock screen reads Square's mirror would disagree with itself, and
- * the disagreement would show up as a product that cannot be counted.
+ * stock screen read Square's mirror would disagree with itself, and
+ * the disagreement would show up as a product nobody can count.
  */
 export async function catalogueIsOurs(): Promise<boolean> {
-  return ourCatalogueIsReady();
+  return (await catalogueSource()) === "ours";
 }
 
+/** The same question, under the name the readers below already use. */
 async function ourCatalogueIsReady(): Promise<boolean> {
-  if (catalogueReady) return true;
-
-  const { count, error } = await getSupabase()
-    .from("products")
-    .select("id", { count: "exact", head: true });
-
-  if (error) {
-    // Our own table is unreachable. Square is the only chance of a
-    // shop at all, so take it and say so.
-    console.error("Couldn't check our catalogue; falling back to Square:", error.message);
-    return false;
-  }
-
-  if ((count ?? 0) > 0) {
-    catalogueReady = true;
-    return true;
-  }
-
-  console.warn(
-    "Our catalogue is empty, so the shop is still reading Square. " +
-      "Run the import from the INVENTORY tab.",
-  );
-  return false;
+  return catalogueIsOurs();
 }
 
 /**

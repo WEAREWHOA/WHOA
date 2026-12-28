@@ -2,19 +2,26 @@
 
 import { useState } from "react";
 
+import type { CatalogueSource } from "@/lib/shopSettings";
+
 /**
- * Bring the catalogue over from Square, from a button.
+ * Bring the catalogue over from Square, and then switch the shop onto
+ * it.
  *
- * WHY THIS EXISTS RATHER THAN AN INSTRUCTION. The import is a POST to
- * /api/admin/catalogue-import, and the first time it was needed the
- * instruction was "paste this fetch into the browser console" — which
- * was pasted into the Supabase SQL editor instead, because one message
- * held both a SQL block and a JavaScript block and nothing about them
- * said which went where.
+ * TWO STEPS, DELIBERATELY. The import fills our tables; the switch
+ * decides what the shop reads. Keeping them apart is the whole point:
+ * it was one step, inferred from whether our tables had any rows in
+ * them, and that meant a single product created in the portal would
+ * flip the entire shop onto a catalogue holding only that product.
+ * Running an import and looking at what it found before committing the
+ * shop to it is a reasonable thing to want to do.
  *
- * That is a design problem, not a user error. A thing the shop needs
- * to run should be a button in the shop's own admin, next to the other
- * things that change stock, with its answer shown in place.
+ * WHY A BUTTON RATHER THAN AN INSTRUCTION. The import is a POST, and
+ * the first time it was needed the instruction was "paste this fetch
+ * into the browser console", which was pasted into the Supabase SQL
+ * editor instead, because one message held both a SQL block and a
+ * JavaScript block and nothing about them said which went where. That
+ * is a design problem, not a user error.
  */
 
 interface ImportResult {
@@ -32,13 +39,27 @@ interface ImportResult {
   missing?: string[];
 }
 
-export default function CatalogueImportButton() {
+interface Props {
+  /** What the shop is reading right now. */
+  source: CatalogueSource;
+  /** How many products our own tables hold. Null if it could not be read. */
+  products: number | null;
+}
+
+export default function CatalogueImportButton({ source, products }: Props) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState<string | null>(null);
+  const [now, setNow] = useState<CatalogueSource>(source);
 
-  async function run() {
+  // The import's own answer is fresher than the page's.
+  const held = result?.products ?? products;
+
+  async function runImport() {
     setBusy(true);
     setResult(null);
+    setSwitchError(null);
     try {
       const response = await fetch("/api/admin/catalogue-import", { method: "POST" });
       setResult((await response.json()) as ImportResult);
@@ -49,24 +70,93 @@ export default function CatalogueImportButton() {
     setBusy(false);
   }
 
+  async function switchTo(next: CatalogueSource) {
+    setSwitching(true);
+    setSwitchError(null);
+    try {
+      const response = await fetch("/api/admin/catalogue-source", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: next }),
+      });
+      const body = (await response.json()) as { ok?: boolean; error?: string };
+      if (body.ok) setNow(next);
+      else setSwitchError(body.error ?? "Couldn't switch the shop over.");
+    } catch (err) {
+      console.error("Couldn't switch the catalogue source:", err);
+      setSwitchError("Couldn't reach the shop. Nothing changed.");
+    }
+    setSwitching(false);
+  }
+
   return (
     <div className="mt-8 rounded-xl border border-border p-4">
-      <h4 className="font-semibold">Bring the catalogue over from Square</h4>
-      <p className="mt-1 text-sm text-muted">
-        Reads Square&apos;s catalogue and writes it into ours: every product, its photos,
-        categories, options and variations, keeping the web addresses they already have. Run it
-        once when the shop moves over, and again any time somebody adds a product on the Square
-        side.
+      <h4 className="font-semibold">Where the shop gets its catalogue</h4>
+
+      {/* WHAT IS TRUE RIGHT NOW, first and in plain words. A shop
+          quietly serving from Square months after everybody believes
+          it moved is the failure this screen exists to prevent. */}
+      <p className="mt-1 text-sm">
+        {now === "ours" ? (
+          <>
+            The shop is reading <span className="font-semibold">our own catalogue</span>
+            {held !== null ? `, which holds ${held.toLocaleString()} products` : ""}. Square is
+            taking payments and nothing else.
+          </>
+        ) : (
+          <>
+            The shop is still reading <span className="font-semibold">Square&apos;s catalogue</span>
+            {held !== null && held > 0
+              ? `, even though ours holds ${held.toLocaleString()} products.`
+              : "."}
+          </>
+        )}
       </p>
 
-      <button
-        type="button"
-        onClick={() => void run()}
-        disabled={busy}
-        className="ba-btn mt-3 disabled:opacity-60"
-      >
-        {busy ? "BRINGING IT OVER…" : "RUN THE IMPORT"}
-      </button>
+      <p className="mt-3 text-sm text-muted">
+        Step one brings everything over from Square: every product, its photos, categories, options
+        and variations, keeping the web addresses they already have. Step two points the shop at
+        what came over. They are separate so you can look at the result before the shop depends on
+        it.
+      </p>
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => void runImport()}
+          disabled={busy}
+          className="ba-btn disabled:opacity-60"
+        >
+          {busy ? "BRINGING IT OVER…" : "1. RUN THE IMPORT"}
+        </button>
+
+        {now === "square" ? (
+          <button
+            type="button"
+            onClick={() => void switchTo("ours")}
+            disabled={switching || !held}
+            className="ba-btn disabled:opacity-40"
+            title={held ? undefined : "Run the import first"}
+          >
+            {switching ? "SWITCHING…" : "2. SWITCH THE SHOP OVER"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void switchTo("square")}
+            disabled={switching}
+            className="border-border-strong rounded-full border px-5 py-2.5 text-xs font-semibold tracking-wide uppercase disabled:opacity-40"
+          >
+            {switching ? "SWITCHING…" : "Put it back on Square"}
+          </button>
+        )}
+      </div>
+
+      {switchError && (
+        <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink mt-3 rounded-lg border px-4 py-3 text-sm">
+          {switchError}
+        </p>
+      )}
 
       {result && (
         <div
@@ -108,11 +198,11 @@ export default function CatalogueImportButton() {
               </p>
               {/* WORTH READING, not decoration. A near-zero count on a
                   shop with a real catalogue means the import found
-                  almost nothing, and deploying further on top of that
-                  would leave the shop empty. */}
+                  almost nothing, and switching the shop onto that
+                  would empty it. */}
               {(result.products ?? 0) < 5 && (
                 <p className="mt-1 font-semibold">
-                  That is fewer than expected for this shop. Check before going any further.
+                  That is fewer than expected for this shop. Check before switching over.
                 </p>
               )}
               {result.strays && result.strays.length > 0 && (
@@ -120,14 +210,17 @@ export default function CatalogueImportButton() {
                   {result.strays.length} of ours are not in Square any more. Nothing was deleted.
                 </p>
               )}
+              {now === "square" && (
+                <p className="mt-1">The shop is still reading Square until you switch it over.</p>
+              )}
             </>
           )}
         </div>
       )}
 
       <p className="mt-2 text-xs text-muted">
-        Safe to run more than once. It updates what it finds and never deletes, so a product made
-        here rather than in Square is left alone.
+        The import is safe to run more than once. It updates what it finds and never deletes, so a
+        product made here rather than in Square is left alone.
       </p>
     </div>
   );
