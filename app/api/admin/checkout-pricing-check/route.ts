@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { buildOrderPricing, type LineItemStyle } from "@/lib/checkoutOrder";
+import { buildOrderPricing, taxLabel, type LineItemStyle } from "@/lib/checkoutOrder";
+import { salesTaxFor } from "@/lib/salesTax";
 import { listProducts } from "@/lib/catalog";
 import { repriceFromOurCatalogue } from "@/lib/checkoutLines";
 import { requirePortal } from "@/lib/portalAccess";
@@ -74,10 +75,31 @@ async function sampleBasket(): Promise<CartLine[]> {
   });
 }
 
+/**
+ * A real destination, so the comparison prices a real order.
+ *
+ * IT USED TO PRICE ONE WITH NO ADDRESS, from a time when tax arrived
+ * by itself: Square applied the catalogue's taxes to one style and
+ * the location's to the other, and the gap between them was the whole
+ * point of the comparison.
+ *
+ * Tax is ours now and goes on both styles identically, so a basket
+ * with no address comes to zero tax both ways and the check passes by
+ * construction, proving nothing. Pricing to a real address puts the
+ * tax back into what is being compared, and lets whoever is looking
+ * see the figure that will actually be charged.
+ */
+const SAMPLE_DESTINATION = { country: "US", state: "CA", city: "San Diego" };
+
 async function priceBoth(lines: CartLine[]): Promise<Priced[]> {
   const square = getSquare();
   const locationId = getSquareLocationId();
   const out: Priced[] = [];
+
+  const tax = salesTaxFor({
+    address: SAMPLE_DESTINATION,
+    merchandiseCents: lines.reduce((sum, l) => sum + l.priceCents * l.quantity, 0),
+  });
 
   for (const style of ["catalog", "adhoc"] as const) {
     try {
@@ -86,11 +108,13 @@ async function priceBoth(lines: CartLine[]): Promise<Priced[]> {
           locationId,
           ...buildOrderPricing({
             lines,
-            // No discount and no postage. They are the same code in
-            // both styles, and leaving them out keeps the comparison
-            // about the one thing that actually differs: tax.
+            // No discount and no postage: they are the same code in
+            // both styles. Tax IS included, because it is the thing
+            // this was built to compare.
             excludedProductIds: new Set<string>(),
             lineItemStyle: style,
+            taxRate: tax.rate,
+            taxName: taxLabel(tax),
           }),
         },
       });
@@ -150,6 +174,7 @@ export async function GET(): Promise<NextResponse> {
   return NextResponse.json({
     style: await checkoutLineItemStyle(),
     basket: lines.map((l) => `${l.productName} · ${l.variationName}`),
+    pricedFor: `${SAMPLE_DESTINATION.city}, ${SAMPLE_DESTINATION.state}`,
     priced,
     agree: agree(priced),
   });
