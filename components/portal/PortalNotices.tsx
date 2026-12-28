@@ -48,9 +48,14 @@ export default function PortalNotices({ params }: { params?: PortalSearchParams 
   // MediaError (file too big, wrong format), passed through as-is.
   const mediaMessage = mediaError ? (MEDIA_ERROR_TEXT[mediaError] ?? mediaError) : null;
 
+  const draftSaved = text(params, "artDraftSaved");
+  const draftDeleted = flag(params, "artDraftDeleted");
+  const draftError = text(params, "artDraftError");
+
   const anything =
     artRequestSent || artRequestCancelled || artRequestReviewed || artRequestMessage ||
-    mediaUploaded > 0 || mediaDeleted || mediaMessage;
+    mediaUploaded > 0 || mediaDeleted || mediaMessage ||
+    draftSaved || draftDeleted || draftError;
   if (!anything) return null;
 
   return (
@@ -73,6 +78,21 @@ export default function PortalNotices({ params }: { params?: PortalSearchParams 
       {artRequestMessage && (
         <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink rounded-lg border px-4 py-3 text-sm">
           {artRequestMessage}
+        </p>
+      )}
+      {draftSaved && (
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink rounded-lg border px-4 py-2 text-sm">
+          Draft saved. It is in your drafts below, and nobody is reviewing it until you send it.
+        </p>
+      )}
+      {draftDeleted && (
+        <p className="rounded-lg border border-border px-4 py-2 text-sm text-muted">
+          Draft deleted. Its photos are still in your media library.
+        </p>
+      )}
+      {draftError && (
+        <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink rounded-lg border px-4 py-3 text-sm">
+          {draftError}
         </p>
       )}
       {mediaUploaded > 0 && (

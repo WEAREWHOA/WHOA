@@ -7,6 +7,8 @@ import {
   getArtStats,
   getProductsForAccount,
 } from "@/lib/artCollective";
+import DraftList from "@/components/artCollective/DraftList";
+import { listDrafts, type DraftSummary } from "@/lib/artDrafts";
 import { requirePortalTab } from "@/lib/portalAccess";
 
 export default async function PortalArtPage(props: PageProps<"/portal/art">) {
@@ -17,16 +19,26 @@ export default async function PortalArtPage(props: PageProps<"/portal/art">) {
   // /portal/art/settings, with the profile. Both are set up rarely and
   // were crowding out the two things this tab is for, which are what
   // sold and what is in the queue.
-  const [profile, stats, inventory, products] = await Promise.all([
+  const [profile, stats, inventory, products, drafts] = await Promise.all([
     getArtProfile(account.code),
     getArtStats(account.code),
     getArtInventory(account.code),
     canSubmitProducts(account.permissions) ? getProductsForAccount(account.code) : Promise.resolve([]),
+    // Fails soft and on its own. A draft list that will not load must
+    // not take away the sales figures and the queue, which is what
+    // most visits to this tab are for.
+    canSubmitProducts(account.permissions)
+      ? listDrafts(account.code).catch((err): DraftSummary[] => {
+          console.error("Couldn't list drafts:", err);
+          return [];
+        })
+      : Promise.resolve([] as DraftSummary[]),
   ]);
 
   return (
     <>
       <PortalNotices params={params} />
+      <DraftList code={account.code} drafts={drafts} />
       <ArtTab
         code={account.code}
         hasArtAccess={account.permissions.art}

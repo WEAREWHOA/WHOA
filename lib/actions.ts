@@ -45,6 +45,8 @@ import {
   type SubmitArtProductInput,
 } from "./artCollective";
 import { requestConsignment } from "./artConsignment";
+import { deleteDraft, DraftError, saveDraft } from "./artDrafts";
+import { isRedirectError } from "./actionErrors";
 import { runArtProductChecks } from "./artProductChecks";
 import { checkWizardHealth } from "./artWizardHealth";
 import { artProductType } from "./artProductTypes";
@@ -717,6 +719,145 @@ export async function submitArtProductsAction(formData: FormData) {
  * The photos arrive already cropped and compressed. See lib/imageCrop.ts
  * for why that cannot happen on this side.
  */
+/**
+ * Keep a listing without sending it.
+ *
+ * THE SAME FORM AND THE SAME PARSING AS SUBMITTING, minus every
+ * check. That is the whole difference between the two, and it is why
+ * this sits next to the submit action rather than somewhere tidier: a
+ * draft is a submission earlier, and the day the form grows a field
+ * both of these have to learn it.
+ *
+ * NOTHING IS REFUSED FOR BEING INCOMPLETE. No type, no name, no
+ * photos, contradictory channels: all fine. A draft that would not
+ * save until it was correct is a submission with a longer name, and
+ * the point is somewhere to put work that is not finished.
+ *
+ * Photos ARE uploaded, so the draft is real and openable from any
+ * device rather than a note in one browser. That is the one slow part
+ * and the reason this is a deliberate button rather than an autosave.
+ */
+export async function saveArtDraftAction(formData: FormData) {
+  const code = String(formData.get("code") || "").trim();
+
+  let sessionCode: string | null | undefined;
+  let account: Awaited<ReturnType<typeof getByCode>>;
+  try {
+    sessionCode = await getSessionAmbassadorCode();
+    account = sessionCode ? await getByCode(code) : undefined;
+  } catch (err) {
+    console.error("Couldn't check who is saving a draft:", err);
+    redirect(portalPath("art", "artProductError=wizard-offline"));
+  }
+
+  if (!sessionCode || sessionCode.toUpperCase() !== code.toUpperCase()) redirect("/login");
+  if (!account || !canSubmitProducts(account.permissions)) redirect("/portal");
+
+  const draftId = String(formData.get("draftId") || "").trim() || undefined;
+
+  // Parsed leniently: a draft is allowed to hold nonsense, so a
+  // variants field that will not parse becomes no variants rather
+  // than a refusal.
+  let variants: { label: string; priceCents: number; quantity: number }[] = [];
+  let typeFields: Record<string, string> = {};
+  try {
+    const raw: unknown = JSON.parse(String(formData.get("variants") || "[]"));
+    if (Array.isArray(raw)) {
+      variants = raw.map((v) => {
+        const row = v as { label?: unknown; priceCents?: unknown; quantity?: unknown };
+        return {
+          label: String(row.label ?? "").trim().slice(0, 40),
+          priceCents: Math.round(Number(row.priceCents) || 0),
+          quantity: Math.trunc(Number(row.quantity) || 0),
+        };
+      });
+    }
+  } catch {
+    console.error("A draft's variants would not parse; saving it without them.");
+  }
+  try {
+    const raw: unknown = JSON.parse(String(formData.get("typeFields") || "{}"));
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      typeFields = Object.fromEntries(
+        Object.entries(raw as Record<string, unknown>).map(([k, v]) => [k, String(v ?? "").slice(0, 200)]),
+      );
+    }
+  } catch {
+    console.error("A draft's type fields would not parse; saving it without them.");
+  }
+
+  // Photos already on the draft, plus anything newly chosen. Kept
+  // rather than replaced, so saving again after adding one does not
+  // throw away the first three.
+  const photoUrls = formData.getAll("keepPhotoUrl").map(String).filter(Boolean);
+  const photos = formData
+    .getAll("photos")
+    .filter((f): f is File => f instanceof File && f.size > 0)
+    .slice(0, MAX_WIZARD_PHOTOS);
+  for (const file of photos) {
+    try {
+      photoUrls.push(await uploadArtPhoto("products", code, file));
+    } catch (err) {
+      // One photo failing must not lose the words somebody has
+      // written. The draft saves with the rest.
+      console.error("Couldn't upload a photo onto a draft:", err);
+    }
+  }
+
+  const pkgL = intOrNull(formData.get("pkgL"));
+  const pkgW = intOrNull(formData.get("pkgW"));
+  const pkgH = intOrNull(formData.get("pkgH"));
+
+  try {
+    const id = await saveDraft({
+      ambassadorCode: code,
+      id: draftId,
+      name: String(formData.get("name") || "").trim(),
+      productType: artProductType(String(formData.get("productType") || ""))?.id ?? null,
+      story: String(formData.get("story") || "").trim() || null,
+      materials: String(formData.get("materials") || "").trim() || null,
+      care: String(formData.get("care") || "").trim() || null,
+      oneOfOne: formData.get("oneOfOne") === "1",
+      variants,
+      typeFields,
+      photoUrls: photoUrls.slice(0, MAX_WIZARD_PHOTOS),
+      weightGrams: intOrNull(formData.get("weightGrams")),
+      packageCm: pkgL && pkgW && pkgH ? { l: pkgL, w: pkgW, h: pkgH } : null,
+      processingDays: intOrNull(formData.get("processingDays")),
+      fragile: formData.get("fragile") === "1",
+      sellsOnline: formData.get("sellsOnline") === "1",
+      sellsRetail: formData.get("sellsRetail") === "1",
+      promosOptIn: formData.get("promosOptIn") === "1",
+    });
+    redirect(portalPath("art", `artDraftSaved=${encodeURIComponent(id)}`));
+  } catch (err) {
+    if (isRedirectError(err)) throw err;
+    console.error("Couldn't save a draft:", err);
+    const message =
+      err instanceof DraftError
+        ? [err.message, err.advice].filter(Boolean).join(" ")
+        : "Couldn't save that draft.";
+    redirect(portalPath("art", `artDraftError=${encodeURIComponent(message)}`));
+  }
+}
+
+/** Throw a draft away. Its photographs stay in the artist's library. */
+export async function deleteArtDraftAction(formData: FormData) {
+  const code = String(formData.get("code") || "").trim();
+  const id = String(formData.get("draftId") || "").trim();
+
+  const sessionCode = await getSessionAmbassadorCode().catch(() => null);
+  if (!sessionCode || sessionCode.toUpperCase() !== code.toUpperCase()) redirect("/login");
+
+  try {
+    await deleteDraft(code, id);
+  } catch (err) {
+    console.error("Couldn't delete a draft:", err);
+    redirect(portalPath("art", "artDraftError=Couldn%27t+delete+that+draft."));
+  }
+  redirect(portalPath("art", "artDraftDeleted=1"));
+}
+
 export async function submitArtProductWizardAction(formData: FormData) {
   const code = String(formData.get("code") || "").trim();
 
@@ -781,10 +922,17 @@ export async function submitArtProductWizardAction(formData: FormData) {
     bad("wizard-invalid");
   }
 
+  // ── PHOTOS ALREADY ON A DRAFT COUNT ────────────────────────────
+  //
+  // A draft's photographs are uploaded when it is saved, so by the
+  // time it is submitted they are URLs rather than files. Reading
+  // only the files would fail a finished draft for having no photos,
+  // which is the one check that stops a submission outright.
+  const keptPhotoUrls = formData.getAll("keepPhotoUrl").map(String).filter(Boolean);
   const photos = formData
     .getAll("photos")
     .filter((f): f is File => f instanceof File && f.size > 0)
-    .slice(0, MAX_WIZARD_PHOTOS);
+    .slice(0, Math.max(0, MAX_WIZARD_PHOTOS - keptPhotoUrls.length));
 
   const weightGrams = intOrNull(formData.get("weightGrams"));
   const pkgL = intOrNull(formData.get("pkgL"));
@@ -803,7 +951,7 @@ export async function submitArtProductWizardAction(formData: FormData) {
     productType: type?.id,
     story,
     materials,
-    photoCount: photos.length,
+    photoCount: photos.length + keptPhotoUrls.length,
     variants,
     typeFields,
     oneOfOne,
@@ -820,7 +968,7 @@ export async function submitArtProductWizardAction(formData: FormData) {
   }
 
   let photoFailed = false;
-  const photoUrls: string[] = [];
+  const photoUrls: string[] = [...keptPhotoUrls];
   for (const file of photos) {
     try {
       photoUrls.push(await uploadArtPhoto("products", code, file));
@@ -861,6 +1009,10 @@ export async function submitArtProductWizardAction(formData: FormData) {
         sellsRetail,
         promosOptIn: formData.get("promosOptIn") === "1",
       },
+      // Set when this came from a saved draft, so the draft BECOMES
+      // the submission rather than being copied into a second row and
+      // left behind.
+      String(formData.get("draftId") || "").trim() || undefined,
     );
 
     // A drop-off request, which is NOT a stock movement. See
