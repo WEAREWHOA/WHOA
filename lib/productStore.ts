@@ -568,6 +568,43 @@ export async function createCategory(name: string, parentId: string | null): Pro
   return { id: category.id, name: clean, parentId };
 }
 
+/**
+ * Make sure these categories exist in our table, by id.
+ *
+ * For categories that already have an id somewhere else, which today
+ * means Square's: the Art Collective umbrella and the per-artist one
+ * underneath it are created in Square when a piece is approved, and
+ * our tables need rows with those same ids or the product cannot be
+ * linked to them and the shop's Art Collective filter does not see it.
+ *
+ * Upserts, so running it on every approval costs one write and never
+ * duplicates. Parents first, because parent_id is a foreign key onto
+ * this same table.
+ */
+export async function ensureCategories(categories: ProductCategory[]): Promise<void> {
+  if (categories.length === 0) return;
+
+  const known = new Set(categories.map((c) => c.id));
+  const ordered = [...categories].sort(
+    (a, b) => Number(a.parentId != null) - Number(b.parentId != null),
+  );
+
+  const { error } = await getSupabase()
+    .from("product_categories")
+    .upsert(
+      ordered.map((c) => ({
+        id: c.id,
+        name: c.name,
+        // A parent we were not also given is dropped rather than
+        // breaking the foreign key.
+        parent_id: c.parentId && known.has(c.parentId) ? c.parentId : null,
+        updated_at: new Date().toISOString(),
+      })),
+      { onConflict: "id" },
+    );
+  if (error) throw saveFailure("categories", error);
+}
+
 async function categoriesOf(productId: string): Promise<ProductCategory[]> {
   const { data, error } = await getSupabase()
     .from("product_category_links")
