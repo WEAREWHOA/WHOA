@@ -1,4 +1,4 @@
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { initialState, type RetailState } from "./artRetailFlow";
 import { getSupabase } from "./supabase";
 import { uploadMedia } from "./media";
@@ -12,7 +12,14 @@ import {
 } from "./catalog";
 import { matchesArtistName } from "./vendorMatch";
 import { schemaProblem } from "./schemaCache";
-import { ensureCategories, saveProduct, type EditableProduct } from "./productStore";
+import { squareCatalogPushOn } from "./shopSettings";
+import {
+  ensureCategories,
+  mintProductId,
+  mintVariationId,
+  saveProduct,
+  type EditableProduct,
+} from "./productStore";
 import { getMusicianProfile } from "./musicianProfiles";
 import { getByCode } from "./store";
 import { sendProductDecisionNotification } from "./email";
@@ -1104,6 +1111,45 @@ async function writeApprovedProductToOurCatalogue(
 }
 
 /**
+ * The same shape the Square push returns, minted here instead.
+ *
+ * Used when the push is off. The ids are ours, which is what they
+ * would always have been if Square had never been in the middle, and
+ * the categories are ours too: the umbrella and the artist, created
+ * on first use the same way Square's were.
+ *
+ * The category ids are derived from the names rather than random, so
+ * two artists with the same name share one category and the same
+ * artist approved twice does not accumulate duplicates.
+ */
+function ourOwnIdsFor(product: ArtProduct, artistName: string): SquarePush {
+  const { lines } = squareVariationLines(product);
+  const umbrella = "WHOACATARTCOLLECTIVEAAAAAA";
+
+  return {
+    itemId: mintProductId(),
+    variations: lines.map((line) => ({ id: mintVariationId(), label: line.label })),
+    categories: [
+      { id: umbrella, name: ART_COLLECTIVE_CATEGORY_DISPLAY_NAME, parentId: null },
+      { id: artistCategoryId(artistName), name: artistName, parentId: umbrella },
+    ],
+  };
+}
+
+/**
+ * A stable id for an artist's own category.
+ *
+ * Derived from the name so the same artist lands in the same category
+ * every time, without a lookup. Hashed rather than slugified because
+ * the id has to satisfy looksLikeSquareId, and a name can be any
+ * length and any alphabet.
+ */
+function artistCategoryId(artistName: string): string {
+  const digest = createHash("sha256").update(artistName.trim().toLowerCase()).digest("hex");
+  return `WHOACATA${digest.slice(0, 18).toUpperCase()}`;
+}
+
+/**
  * An approved piece as one of our products.
  *
  * Pure, and split from the write so it can be checked without a
@@ -1183,7 +1229,17 @@ export async function reviewArtProduct(id: string, decision: "approved" | "decli
   if (!product) throw new Error("Product not found");
 
   const artistName = await getSellerName(product.ambassadorCode);
-  const push = await pushArtProductToSquare(product, artistName);
+
+  // ── SQUARE ONLY IF SQUARE IS STILL LISTENING ──────────────────
+  //
+  // The push exists so a Square Terminal can ring the piece up, and
+  // it is switched off once the register is ours. With it off, the
+  // piece gets ids of our own and Square is not called at all, which
+  // is the whole point of the switch: Square takes payments and
+  // nothing else.
+  const push = (await squareCatalogPushOn())
+    ? await pushArtProductToSquare(product, artistName)
+    : ourOwnIdsFor(product, artistName);
 
   // AND INTO OUR OWN CATALOGUE, which is what the shop actually reads
   // since 0067. Without this an approved piece is live in Square and
