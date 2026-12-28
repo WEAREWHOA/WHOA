@@ -66,6 +66,7 @@ interface VariationRow {
   product_id: string;
   name: string;
   price_cents: number;
+  sku: string | null;
   option_value_ids: Record<string, string> | null;
   position: number;
 }
@@ -109,6 +110,7 @@ function toProduct(
         name: v.name,
         priceCents: v.price_cents,
         inStock: held && held.tracked ? held.quantity : null,
+        sku: v.sku,
         optionValueIds: v.option_value_ids ?? {},
       };
     });
@@ -176,6 +178,18 @@ async function categoriesFor(productIds: string[]): Promise<Map<string, ProductC
  * import take effect without a restart.
  */
 let catalogueReady = false;
+
+/**
+ * Whether our own tables hold the catalogue yet.
+ *
+ * Exported because the INVENTORY screen has to make the same decision
+ * and must make it the same way: a shop reading our products while the
+ * stock screen reads Square's mirror would disagree with itself, and
+ * the disagreement would show up as a product that cannot be counted.
+ */
+export async function catalogueIsOurs(): Promise<boolean> {
+  return ourCatalogueIsReady();
+}
 
 async function ourCatalogueIsReady(): Promise<boolean> {
   if (catalogueReady) return true;
@@ -262,7 +276,7 @@ async function listProductsUncached(options?: { onlineOnly?: boolean }): Promise
   const ids = rows.map((r) => r.id);
   const { data: variationData, error: variationError } = await supabase
     .from("product_variations")
-    .select("id, product_id, name, price_cents, option_value_ids, position")
+    .select("id, product_id, name, price_cents, sku, option_value_ids, position")
     .in("product_id", ids)
     .order("position");
   if (variationError) throw new Error(`Couldn't read variations: ${variationError.message}`);
@@ -318,7 +332,7 @@ export async function getProduct(itemId: string): Promise<Product | undefined> {
 
   const { data: variationData, error: variationError } = await supabase
     .from("product_variations")
-    .select("id, product_id, name, price_cents, option_value_ids, position")
+    .select("id, product_id, name, price_cents, sku, option_value_ids, position")
     .eq("product_id", row.id)
     .order("position");
   if (variationError) throw new Error(`Couldn't read variations: ${variationError.message}`);

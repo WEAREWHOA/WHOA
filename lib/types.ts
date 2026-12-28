@@ -116,6 +116,20 @@ export interface ProductVariation {
   name: string;
   priceCents: number;
   inStock: number | null;
+  /**
+   * The code this thing is known by everywhere else: on a packing slip,
+   * in a supplier's spreadsheet, on a printed label.
+   *
+   * On the variation rather than the product because that is where it
+   * belongs: a shirt has no SKU, a medium black shirt does.
+   *
+   * CARRIED HERE SO THE CATALOGUE CAN HOLD IT. It used to live only in
+   * the Square mirror (0055), which the inventory screen and the label
+   * sheet read directly. Once the catalogue is ours, a SKU that only
+   * exists in a mirror of somebody else's system is a SKU we are going
+   * to lose. Null for the many variations that never had one.
+   */
+  sku: string | null;
   // Maps each Product.options[].id this variation has a choice for to the
   // chosen ProductOptionValue id (e.g. { "<size-option-id>":
   // "<medium-value-id>" }) — only populated for an item built with

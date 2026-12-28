@@ -1,15 +1,27 @@
+import { catalogueIsOurs } from "./catalog";
 import { getSupabase } from "./supabase";
 import { getStock } from "./stockStore";
 
 /**
  * What the INVENTORY tab shows.
  *
- * Names come from the mirrored catalogue and counts from the stock
- * table, joined on the variation id. Deliberately not from Square's
- * live API, for two reasons: the point of this screen is the book we
- * keep, and reading Square here would show Square's answer while
- * letting somebody edit ours; and this has to keep working on the day
- * Square's key is revoked.
+ * Names come from the catalogue and counts from the stock table, joined
+ * on the variation id. Deliberately not from Square's live API, for two
+ * reasons: the point of this screen is the book we keep, and reading
+ * Square here would show Square's answer while letting somebody edit
+ * ours; and this has to keep working on the day Square's key is
+ * revoked.
+ *
+ * WHICH CATALOGUE. Ours (0067) once the import has run, and Square's
+ * mirror until then. Both paths exist for the same reason they do in
+ * lib/catalog.ts: the migration and the import land at different
+ * moments, and a screen that breaks in between is a screen somebody
+ * needs precisely when it is broken.
+ *
+ * The decision is taken by the same function the shop uses, not by a
+ * second copy of the reasoning. A shop reading our products while this
+ * screen read Square's mirror would disagree with itself, and the
+ * disagreement would surface as a product nobody can count.
  */
 
 export interface StockLine {
@@ -58,37 +70,7 @@ export interface StockMovement {
  * attention.
  */
 export async function listStockLines(locationId: string): Promise<StockLine[]> {
-  const supabase = getSupabase();
-
-  const { data, error } = await supabase
-    .from("square_product_variations")
-    .select("id, name, sku, price_cents, product_id, square_products(name)")
-    .order("name", { ascending: true });
-
-  if (error) throw new Error(`Couldn't read the catalogue: ${error.message}`);
-
-  const rows = (data ?? []) as unknown as {
-    id: string;
-    name: string;
-    sku: string | null;
-    price_cents: number | null;
-    product_id: string;
-    square_products: { name: string } | { name: string }[] | null;
-  }[];
-
-  const lines = rows.map((row) => ({
-    variationId: row.id,
-    sku: row.sku,
-    // The join comes back as an object or a single-element array
-    // depending on how PostgREST reads the relationship; both mean one
-    // product, and an unnamed one is still worth listing.
-    productName:
-      (Array.isArray(row.square_products) ? row.square_products[0]?.name : row.square_products?.name) ??
-      "Unnamed product",
-    variationName: row.name,
-    priceCents: row.price_cents ?? 0,
-    itemId: row.product_id,
-  }));
+  const lines = (await catalogueIsOurs()) ? await linesFromOurs() : await linesFromMirror();
 
   const [counts, consigned] = await Promise.all([
     getStock(
@@ -116,23 +98,132 @@ export async function listStockLines(locationId: string): Promise<StockLine[]> {
     );
 }
 
+/** The catalogue half of a stock line, before counts are joined on. */
+interface CatalogueLine {
+  variationId: string;
+  sku: string | null;
+  productName: string;
+  variationName: string;
+  priceCents: number;
+  itemId: string;
+}
+
 /**
- * Which Square items are somebody else's work.
+ * From our own tables.
  *
- * art_products.square_catalog_object_id is the Square ITEM id, written
- * when a piece is approved and pushed, and square_product_variations
- * .product_id is that same id. So the join is exact and needs no name
- * matching.
+ * INACTIVE PRODUCTS ARE INCLUDED, unlike the shop's reader, and that is
+ * the point of a stock screen: a hoodie taken off the site for the
+ * season is still forty hoodies in a box, and a count you cannot see is
+ * a count nobody corrects. The shop filters; the book does not.
+ */
+async function linesFromOurs(): Promise<CatalogueLine[]> {
+  const { data, error } = await getSupabase()
+    .from("product_variations")
+    .select("id, name, sku, price_cents, product_id, products(name)")
+    .order("name", { ascending: true });
+
+  if (error) throw new Error(`Couldn't read the catalogue: ${error.message}`);
+
+  return ((data ?? []) as unknown as {
+    id: string;
+    name: string;
+    sku: string | null;
+    price_cents: number | null;
+    product_id: string;
+    products: { name: string } | { name: string }[] | null;
+  }[]).map((row) => ({
+    variationId: row.id,
+    sku: row.sku,
+    productName: joinedName(row.products),
+    variationName: row.name,
+    priceCents: row.price_cents ?? 0,
+    itemId: row.product_id,
+  }));
+}
+
+/**
+ * From Square's mirror, while our catalogue is still empty.
  *
- * One query for the whole catalogue rather than a join on the listing
- * query, because the collective is a few hundred rows next to a few
- * thousand variations, and PostgREST cannot express this as an outer
- * join across two unrelated foreign keys anyway.
+ * Transitional, and goes when lib/catalog.ts's fallback does. Left as
+ * it was rather than tidied: it is the path that works today and the
+ * one that needs the least thought spent on it.
+ */
+async function linesFromMirror(): Promise<CatalogueLine[]> {
+  const { data, error } = await getSupabase()
+    .from("square_product_variations")
+    .select("id, name, sku, price_cents, product_id, square_products(name)")
+    .order("name", { ascending: true });
+
+  if (error) throw new Error(`Couldn't read the catalogue: ${error.message}`);
+
+  return ((data ?? []) as unknown as {
+    id: string;
+    name: string;
+    sku: string | null;
+    price_cents: number | null;
+    product_id: string;
+    square_products: { name: string } | { name: string }[] | null;
+  }[]).map((row) => ({
+    variationId: row.id,
+    sku: row.sku,
+    productName: joinedName(row.square_products),
+    variationName: row.name,
+    priceCents: row.price_cents ?? 0,
+    itemId: row.product_id,
+  }));
+}
+
+/**
+ * The name off an embedded parent row.
  *
- * Fails soft. A consignment marker missing from the list is a cosmetic
- * loss; a stock screen that will not load because of it is not.
+ * PostgREST returns a to-one relationship as an object or as a
+ * single-element array depending on how it reads the foreign key, and
+ * which you get is not something to rely on. Both mean one product, and
+ * an unnamed one is still worth listing.
+ */
+function joinedName(joined: { name: string } | { name: string }[] | null): string {
+  const row = Array.isArray(joined) ? joined[0] : joined;
+  return row?.name ?? "Unnamed product";
+}
+
+/**
+ * Which products are somebody else's work, by product id.
+ *
+ * Two sources, in order of how much they can be trusted. See the
+ * comments inside: the second is a join that stage 5 will break, and
+ * the first is the column that replaces it.
+ *
+ * One query each for the whole catalogue rather than a join on the
+ * listing query, because the collective is a few hundred rows next to
+ * a few thousand variations, and PostgREST cannot express this as an
+ * outer join across two unrelated foreign keys anyway.
  */
 async function consignmentOwners(): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+
+  // OUR OWN COLUMN FIRST, because it is the one that keeps being true.
+  // products.owner_code says whose work a product is, set when the
+  // piece is listed rather than inferred afterwards from an id Square
+  // issued. The join below cannot survive stage 5: once we push our own
+  // products out, square_catalog_object_id is a Square id that is no
+  // longer our product's id, and the match silently stops happening.
+  try {
+    const { data, error } = await getSupabase()
+      .from("products")
+      .select("id, owner_code")
+      .not("owner_code", "is", null);
+    if (error) throw new Error(error.message);
+    for (const row of (data ?? []) as { id: string; owner_code: string }[]) {
+      out.set(row.id, row.owner_code);
+    }
+  } catch (err) {
+    // Not fatal, and not even unexpected before the import has run.
+    console.error("Couldn't read product owners:", err);
+  }
+
+  // Then the art products, which covers everything listed before there
+  // was a column for it. Only fills gaps: a value set on the product
+  // itself is the more deliberate of the two and wins.
   try {
     const { data, error } = await getSupabase()
       .from("art_products")
@@ -140,15 +231,19 @@ async function consignmentOwners(): Promise<Map<string, string>> {
       .not("square_catalog_object_id", "is", null);
     if (error) throw new Error(error.message);
 
-    const out = new Map<string, string>();
     for (const row of (data ?? []) as { square_catalog_object_id: string; ambassador_code: string }[]) {
-      out.set(row.square_catalog_object_id, row.ambassador_code);
+      if (!out.has(row.square_catalog_object_id)) {
+        out.set(row.square_catalog_object_id, row.ambassador_code);
+      }
     }
-    return out;
   } catch (err) {
+    // Fails soft. A consignment marker missing from the list is a
+    // cosmetic loss; a stock screen that will not load because of it
+    // is not.
     console.error("Couldn't work out which stock is on consignment:", err);
-    return new Map();
   }
+
+  return out;
 }
 
 /**
@@ -171,13 +266,18 @@ export interface VariationFacts {
 export async function describeVariations(ids: string[]): Promise<Map<string, VariationFacts>> {
   const out = new Map<string, VariationFacts>();
   const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return out;
+
+  const ours = await catalogueIsOurs();
+  const table = ours ? "product_variations" : "square_product_variations";
+  const parent = ours ? "products(name)" : "square_products(name)";
 
   // Chunked: PostgREST puts the `in` list in the URL, and a sheet of
   // sixty labels plus a 200-line screen is a long one.
   for (let i = 0; i < unique.length; i += 200) {
     const { data, error } = await getSupabase()
-      .from("square_product_variations")
-      .select("id, name, sku, price_cents, product_id, square_products(name)")
+      .from(table)
+      .select(`id, name, sku, price_cents, product_id, ${parent}`)
       .in("id", unique.slice(i, i + 200));
     if (error) throw new Error(`Couldn't read the catalogue: ${error.message}`);
 
@@ -187,14 +287,12 @@ export async function describeVariations(ids: string[]): Promise<Map<string, Var
       sku: string | null;
       price_cents: number;
       product_id: string;
-      square_products: { name: string } | { name: string }[] | null;
+      products?: { name: string } | { name: string }[] | null;
+      square_products?: { name: string } | { name: string }[] | null;
     }[]) {
       out.set(row.id, {
         variationId: row.id,
-        productName:
-          (Array.isArray(row.square_products)
-            ? row.square_products[0]?.name
-            : row.square_products?.name) ?? "Unnamed product",
+        productName: joinedName(row.products ?? row.square_products ?? null),
         variationName: row.name,
         priceCents: row.price_cents ?? 0,
         sku: row.sku,

@@ -4,13 +4,20 @@ import { getSupabase } from "./supabase";
 import { uploadMedia } from "./media";
 import { ART_SIZES, type ArtSize, type ArtSizeStock } from "./artSizes";
 import { getSquare, getSquareLocationId } from "./square";
-import { getOnlineStoreChannelId, getOrCreateArtCollectiveCategoryId, getOrCreateArtistCategoryId } from "./catalog";
+import {
+  ART_COLLECTIVE_CATEGORY_DISPLAY_NAME,
+  getOnlineStoreChannelId,
+  getOrCreateArtCollectiveCategoryId,
+  getOrCreateArtistCategoryId,
+} from "./catalog";
 import { matchesArtistName } from "./vendorMatch";
+import { schemaProblem } from "./schemaCache";
+import { ensureCategories, saveProduct, type EditableProduct } from "./productStore";
 import { getMusicianProfile } from "./musicianProfiles";
 import { getByCode } from "./store";
 import { sendProductDecisionNotification } from "./email";
 import { SITE_URL } from "./siteUrl";
-import type { AccountPermissions } from "./types";
+import type { AccountPermissions, ProductCategory } from "./types";
 
 /**
  * Who may put a product into the shop.
@@ -537,30 +544,21 @@ export class WizardColumnsError extends Error {
 /**
  * PostgREST's way of saying a column is not there.
  *
- * It answers 42703 for an unknown column and PGRST204 when its own
- * schema cache has no such field, and the message names it. Matching
- * on any of the three rather than one, because which you get depends
- * on whether the cache has been reloaded since the migration.
+ * The judgement itself lives in lib/schemaCache.ts now, which the
+ * catalogue import needed too and which carries the long explanation
+ * of why a cached answer and a genuinely missing column cannot be told
+ * apart. This is the wizard's two-word reading of it, kept because the
+ * wizard's messages and tests are written in these terms.
  */
 export function wizardColumnFailure(error: {
   code?: string;
   message?: string;
 }): WizardColumnFailure | null {
-  const message = (error.message ?? "").toLowerCase();
-
-  // PGRST204 is PostgREST's own: "Could not find the 'x' column of
-  // 'art_products' in the schema cache". It is raised by the API
-  // BEFORE the statement reaches Postgres, against a cached copy of
-  // the schema, so it fires just as readily when the column exists
-  // and the cache is stale. That is the case somebody hits straight
-  // after running a migration, and it needs a reload, not a rerun.
-  if (error.code === "PGRST204" || message.includes("schema cache")) return "stale-cache";
-
-  // 42703 is Postgres itself: the column really is not there.
-  if (error.code === "42703") return "missing";
-  if (/column .* does not exist|could not find the .* column/.test(message)) return "missing";
-
-  return null;
+  const problem = schemaProblem(error);
+  if (!problem) return null;
+  // A cached answer means a reload is worth trying first; Postgres's
+  // own means the migration really has not run.
+  return problem.cached ? "stale-cache" : "missing";
 }
 
 /**
@@ -847,7 +845,76 @@ export function squareVariationLines(product: {
 // in person (present at the configured location, which is all POS needs —
 // see lib/catalog.ts's listProducts comment on why channels only gate the
 // public /shop, not the register).
-async function pushArtProductToSquare(product: ArtProduct, artistName: string): Promise<string> {
+/**
+ * What the push to Square created, so our own catalogue can use the
+ * same ids.
+ *
+ * It used to return the item id alone and throw the variation ids
+ * away. They matter now: the stock table, the QR labels, every cart
+ * line and the order webhook's decrement are all keyed on a variation
+ * id, and while Square hardware is still on the shop floor that id has
+ * to be the one Square knows. Writing our product under different ids
+ * would mean a sale rung on the Terminal decrementing a variation our
+ * book has never heard of.
+ */
+export interface SquarePush {
+  itemId: string;
+  variations: { id: string; label: string }[];
+  /**
+   * The Art Collective umbrella and this artist's own category under
+   * it, as Square ids.
+   *
+   * Carried out so our tables can hold rows with the SAME ids. The
+   * shop's Art Collective filter matches on category id (see
+   * ShopGrid), so a piece whose categories exist only in Square is a
+   * piece that never appears under its artist on our own site.
+   */
+  categories: ProductCategory[];
+}
+
+/**
+ * Square's new variation ids, matched back to the labels we sent.
+ *
+ * MATCHED BY NAME, NOT BY POSITION. Square does not promise to return
+ * variations in the order they were sent, and the existing stock code
+ * right below already says so. Paired by index, a size run would get
+ * its ids shuffled, and every id in this system is load-bearing: the
+ * stock row, the QR label, the cart line and the Terminal's decrement
+ * all hang off it. A shuffle would price the small at the large's
+ * price and sell stock out of the wrong bin.
+ *
+ * Returned in the order WE sent, which is the order a size dropdown
+ * has to read in.
+ *
+ * A label Square did not give back an id for is dropped rather than
+ * guessed at. One missing variation is a gap; a variation pointed at
+ * somebody else's id is a wrong number nobody can see.
+ */
+export function pairVariationIds(
+  lines: { label: string }[],
+  created: { id?: string | null; name?: string | null }[],
+): { id: string; label: string }[] {
+  const byLabel = new Map<string, string>();
+  for (const variation of created) {
+    if (!variation.id || !variation.name) continue;
+    // First one wins, so two variations sharing a name cannot have the
+    // second quietly overwrite the first's id.
+    if (!byLabel.has(variation.name)) byLabel.set(variation.name, variation.id);
+  }
+
+  const used = new Set<string>();
+  return lines.flatMap((line) => {
+    const id = byLabel.get(line.label);
+    if (!id || used.has(id)) return [];
+    used.add(id);
+    return [{ id, label: line.label }];
+  });
+}
+
+async function pushArtProductToSquare(
+  product: ArtProduct,
+  artistName: string,
+): Promise<SquarePush> {
   const square = getSquare();
   const locationId = getSquareLocationId();
   const onlineChannelId = await getOnlineStoreChannelId();
@@ -903,15 +970,23 @@ async function pushArtProductToSquare(product: ArtProduct, artistName: string): 
   const objectId = upsertResponse.catalogObject?.id;
   if (!objectId) throw new Error("Square did not return a catalog object id");
 
+  const created =
+    upsertResponse.catalogObject?.type === "ITEM"
+      ? (upsertResponse.catalogObject.itemData?.variations ?? [])
+      : [];
+
+  const variations = pairVariationIds(
+    lines,
+    created.map((variation) => ({
+      id: variation.type === "ITEM_VARIATION" ? variation.id : undefined,
+      name: variation.type === "ITEM_VARIATION" ? variation.itemVariationData?.name : undefined,
+    })),
+  );
+
   // Stock counts, once the variations exist and have real ids. Matched back
   // to sizes by variation name rather than by array position, because the
   // order Square returns them in isn't promised to be the order we sent.
   if (tracksStock) {
-    const created =
-      upsertResponse.catalogObject?.type === "ITEM"
-        ? (upsertResponse.catalogObject.itemData?.variations ?? [])
-        : [];
-
     // Matched back by variation NAME rather than by position, because
     // the order Square returns them in is not promised to be the order
     // we sent. The names are the labels we just set, so one lookup
@@ -976,7 +1051,110 @@ async function pushArtProductToSquare(product: ArtProduct, artistName: string): 
     }
   }
 
-  return objectId;
+  return {
+    itemId: objectId,
+    variations,
+    categories: [
+      { id: artCollectiveCategoryId, name: ART_COLLECTIVE_CATEGORY_DISPLAY_NAME, parentId: null },
+      { id: artistCategoryId, name: artistName, parentId: artCollectiveCategoryId },
+    ],
+  };
+}
+
+/**
+ * An approved piece, written into our own catalogue.
+ *
+ * THE GAP THIS CLOSES. Approving used to mean one thing: create the
+ * item in Square. That worked while the shop read Square's catalogue
+ * at request time. It does not now (0067): the shop reads our tables,
+ * so an approved piece would sit in Square, invisible on the site,
+ * until somebody happened to run the catalogue import. An artist would
+ * be told their work was live and be looking at a shop without it.
+ *
+ * IT USES SQUARE'S IDS, deliberately, and this is the same call 0067
+ * made for the whole catalogue. While Square hardware is still ringing
+ * sales, a variation id has to be the one Square knows, or a sale on
+ * the Terminal would decrement a variation our book has never heard
+ * of. The ids simply stop meaning "Square's id" and start meaning "our
+ * id, which Square happens to share". When the push goes behind a flag
+ * (stage 5) and is turned off, new pieces get ids of our own and
+ * nothing else changes.
+ *
+ * Never throws. The piece is approved either way, and an approval that
+ * failed because a catalogue row would not write is an approval the
+ * artist has to be told about twice. What is lost if this fails is
+ * visibility on the site, which the import repairs.
+ */
+async function writeApprovedProductToOurCatalogue(
+  product: ArtProduct,
+  artistName: string,
+  push: SquarePush,
+): Promise<void> {
+  try {
+    // The category rows first, because the product links to them and
+    // the link is a foreign key.
+    await ensureCategories(push.categories);
+    await saveProduct(approvedProductFor(product, artistName, push), getSquareLocationId());
+  } catch (err) {
+    console.error(
+      `Approved art product ${product.id} is live in Square but did not reach our catalogue:`,
+      err,
+    );
+  }
+}
+
+/**
+ * An approved piece as one of our products.
+ *
+ * Pure, and split from the write so it can be checked without a
+ * Square account or a database: this is the mapping, and the write is
+ * one call.
+ */
+export function approvedProductFor(
+  product: ArtProduct,
+  artistName: string,
+  push: SquarePush,
+): EditableProduct {
+  const { lines } = squareVariationLines(product);
+  const byLabel = new Map(lines.map((l) => [l.label, l]));
+
+  return {
+    id: push.itemId,
+    name: buildSquareItemName(product, artistName),
+    description: [product.description, product.details].filter(Boolean).join("\n\n"),
+    // Left blank so the slug is derived from the name, which is what
+    // the import would have done for this product anyway.
+    slug: "",
+    imageUrls: product.photoUrls,
+    options: [],
+    sellsOnline: product.sellsOnline,
+    sellsRetail: product.sellsRetail,
+    active: true,
+    sort: null,
+    // WHOSE WORK IT IS, recorded on the product rather than inferred
+    // later from its name or from a Square id. This is what marks the
+    // stock as consignment on the inventory screen: on our shelf, and
+    // not ours.
+    ownerCode: product.ambassadorCode,
+    // The umbrella and the artist's own, which is how the shop groups
+    // the collective and how checkout's discount exclusion finds it.
+    categoryIds: push.categories.map((c) => c.id),
+    variations: push.variations.map((v) => {
+      const line = byLabel.get(v.label);
+      return {
+        id: v.id,
+        name: v.label,
+        priceCents: line?.priceCents ?? product.priceCents,
+        sku: line?.sku ?? null,
+        // UNCOUNTED, NOT ZERO. A piece with no quantity is made to
+        // order, or a one-of-one held somewhere else; either way an
+        // untracked variation reads as available rather than sold out,
+        // and writing zero here would delist it the moment it went
+        // live.
+        quantity: line && line.quantity > 0 ? line.quantity : null,
+      };
+    }),
+  };
 }
 
 export async function reviewArtProduct(id: string, decision: "approved" | "declined"): Promise<void> {
@@ -1004,17 +1182,21 @@ export async function reviewArtProduct(id: string, decision: "approved" | "decli
 
   if (!product) throw new Error("Product not found");
 
-  const squareCatalogObjectId = await pushArtProductToSquare(
-    product,
-    await getSellerName(product.ambassadorCode),
-  );
+  const artistName = await getSellerName(product.ambassadorCode);
+  const push = await pushArtProductToSquare(product, artistName);
+
+  // AND INTO OUR OWN CATALOGUE, which is what the shop actually reads
+  // since 0067. Without this an approved piece is live in Square and
+  // invisible on the site until somebody runs the import, so the
+  // artist is told it is up and finds a shop without it.
+  await writeApprovedProductToOurCatalogue(product, artistName, push);
 
   const { error } = await getSupabase()
     .from("art_products")
     .update({
       status: "approved",
       reviewed_at: new Date().toISOString(),
-      square_catalog_object_id: squareCatalogObjectId,
+      square_catalog_object_id: push.itemId,
       // APPROVED IS NOT ON A SHELF. For a piece that sells in the shop,
       // approving it means "yes, bring it in": the thing is still in the
       // artist's car and does not become stock until somebody carries it
