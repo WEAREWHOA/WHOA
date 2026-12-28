@@ -44,15 +44,22 @@ begin
     check (status in (''draft'', ''pending'', ''approved'', ''declined'', ''removed''))';
 end $$;
 
--- An artist's own drafts, newest first, which is the one query this
--- adds to the request path.
-create index if not exists art_products_drafts_idx
-  on art_products(ambassador_code, updated_at desc)
-  where status = 'draft';
-
 -- WHEN IT WAS LAST TOUCHED, which a draft needs and a submission
 -- never did: the list is ordered by it and the artist is told how
 -- long ago. created_at is the wrong answer for something edited over
 -- a week.
 alter table art_products
   add column if not exists updated_at timestamptz;
+
+-- AFTER THE COLUMN, NOT BEFORE IT. This sat above the alter in the
+-- first version of this file and failed with 42703: the index names
+-- updated_at, so the column has to exist before Postgres will build
+-- it. Nothing else in the migration depends on ordering; this one
+-- does, which is exactly the kind of thing that only shows up when
+-- somebody runs it.
+--
+-- An artist's own drafts, newest first, which is the one query this
+-- adds to the request path.
+create index if not exists art_products_drafts_idx
+  on art_products(ambassador_code, updated_at desc)
+  where status = 'draft';
