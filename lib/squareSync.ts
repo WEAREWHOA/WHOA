@@ -1,5 +1,4 @@
 import { randomUUID } from "crypto";
-import { setStock } from "./stockStore";
 import type { Square } from "square";
 import { getSquare } from "./square";
 import { getSupabase } from "./supabase";
@@ -249,83 +248,29 @@ export async function syncInventoryForVariations(variationIds: string[]): Promis
         throw new Error(`Failed to sync inventory counts: ${error.message}`);
       }
 
-      // And into the book we keep ourselves.
+      // ── CUTOVER. THIS IS THE LINE, AND IT IS GONE ──────────────
       //
-      // While Square is still the one selling, it is still the truth,
-      // so this sets rather than adjusts: whatever Square says a count
-      // is, that is what it is here. That keeps the stock table honest
-      // without it having a second writer, which is the thing that
-      // would make the two disagree.
+      // It used to be `await mirrorIntoStock(rows)`, and the comment
+      // above it said in as many words that this was the line to
+      // delete once the website and the POS sold against stock
+      // directly. They do (0067). So it is deleted.
       //
-      // This is the line to delete at cutover. Once the website and the
-      // POS are selling against stock directly, Square overwriting it
-      // from its own stale view is exactly the bug this arrangement
-      // exists to avoid in the other direction.
-      await mirrorIntoStock(rows);
+      // What it did: copied Square's counts over our own, with
+      // reason "import". That made Square's number the book and ours
+      // a copy, so a count corrected at our own counter was silently
+      // restored to Square's stale view the next time Square
+      // mentioned the item, and nobody could see why.
+      //
+      // Square's counts are still written to the MIRROR above, which
+      // is worth having to compare against while both systems run.
+      // They no longer touch what the shop sells from.
+      //
+      // A sale rung on Square hardware still has to come off our
+      // shelf, and still does: through the order webhook and
+      // apply_square_sale (0068), which takes the SALE rather than
+      // the COUNT. A unit sold is a unit gone, applied exactly once,
+      // instead of a number copied over the top of ours.
     }
-  }
-}
-
-/**
- * Square's counts, copied into the stock table.
- *
- * Writes only what moved. A full catalogue sync asks about every
- * variation, and almost none of them changed, so this reads the rows
- * once and then touches the handful that differ. The naive version was
- * one round trip per variation per location, which on a full sync is
- * hundreds of them in a row inside a webhook.
- *
- * The tracked flag is read, never overwritten: Square cannot tell us
- * whether we count a thing, and somebody has ticked that box on the
- * INVENTORY screen for a reason. Square decides the number; we decide
- * whether the number means anything.
- *
- * Failures are logged, not thrown. This runs inside the Square webhook,
- * and a webhook that returns non-2xx is retried: letting this fail
- * would make Square replay a catalogue sync that had already worked,
- * for the sake of a table nothing is reading yet. The next sync, or the
- * COPY FROM SQUARE button, is what catches a miss.
- */
-async function mirrorIntoStock(
-  rows: { variation_id: string; location_id: string; quantity: number }[],
-): Promise<void> {
-  try {
-    const { data, error } = await getSupabase()
-      .from("stock")
-      .select("variation_id, location_id, quantity, tracked")
-      .in("variation_id", [...new Set(rows.map((r) => r.variation_id))]);
-
-    if (error) throw new Error(error.message);
-
-    const held = new Map(
-      ((data ?? []) as { variation_id: string; location_id: string; quantity: number; tracked: boolean }[]).map(
-        (row) => [`${row.variation_id}\u0000${row.location_id}`, row],
-      ),
-    );
-
-    const changed = rows.filter((row) => {
-      const current = held.get(`${row.variation_id}\u0000${row.location_id}`);
-      return !current || current.quantity !== row.quantity;
-    });
-
-    // Small batches rather than all at once: a first-ever sync can be
-    // the whole catalogue, and firing every write in parallel is how
-    // you exhaust the connection pool the rest of the site is using.
-    for (const batch of chunk(changed, 20)) {
-      await Promise.all(
-        batch.map((row) =>
-          setStock({
-            variationId: row.variation_id,
-            locationId: row.location_id,
-            quantity: row.quantity,
-            tracked: held.get(`${row.variation_id}\u0000${row.location_id}`)?.tracked ?? true,
-            reason: "import",
-          }),
-        ),
-      );
-    }
-  } catch (err) {
-    console.error("Couldn't mirror Square's counts into stock:", err);
   }
 }
 
@@ -439,10 +384,20 @@ async function upsertOrderRecords(orders: Square.Order[]): Promise<void> {
   }
 }
 
-export async function syncOrder(orderId: string): Promise<void> {
+/**
+ * Record one order, and hand it back.
+ *
+ * It used to return nothing. The caller now needs the order itself,
+ * to take the sale off our stock, and fetching it a second time to
+ * get what this function already has in hand would be a second round
+ * trip to Square inside a webhook for no reason.
+ */
+export async function syncOrder(orderId: string): Promise<Square.Order | undefined> {
   const square = getSquare();
   const response = await square.orders.get({ orderId });
-  if (response.order) await upsertOrderRecords([response.order]);
+  if (!response.order) return undefined;
+  await upsertOrderRecords([response.order]);
+  return response.order;
 }
 
 export interface BackfillOrdersResult {
