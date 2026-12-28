@@ -27,6 +27,7 @@ export default function ArtTab({
   products,
   productSubmitted,
   productError,
+  productErrorColumn,
   photoError,
 }: {
   code: string;
@@ -37,6 +38,8 @@ export default function ArtTab({
   products: ArtProduct[];
   productSubmitted?: boolean;
   productError?: string;
+  /** The column the database could not find, if that is what failed. */
+  productErrorColumn?: string;
   /** A photo didn't make it to storage, even though the rest saved. */
   photoError?: boolean;
 }) {
@@ -156,6 +159,7 @@ export default function ArtTab({
         blurb=""
         submitted={productSubmitted}
         error={productError}
+        errorColumn={productErrorColumn}
         photoError={photoError}
       />
     </div>

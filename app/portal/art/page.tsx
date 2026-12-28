@@ -48,6 +48,7 @@ export default async function PortalArtPage(props: PageProps<"/portal/art">) {
         products={products}
         productSubmitted={flag(params, "artProductSubmitted")}
         productError={text(params, "artProductError")}
+        productErrorColumn={text(params, "artProductColumn")}
         photoError={flag(params, "artPhotoError")}
       />
     </>
