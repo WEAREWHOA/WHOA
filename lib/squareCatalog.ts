@@ -291,6 +291,12 @@ export async function listProductsFromSquare(): Promise<ImportedProduct[]> {
         name: varData.name ?? "Default",
         priceCents: Number(varData.priceMoney?.amount ?? 0),
         inStock: inventoryByVariationId.get(variation.id) ?? null,
+        // Read straight off Square's variation, where it has always
+        // been. It used to be dropped here and picked up again from the
+        // mirror (0055) by whoever needed it; now it travels with the
+        // variation into our own catalogue, so the import does not lose
+        // every SKU in the shop on the way over.
+        sku: varData.sku ?? null,
         optionValueIds: optionValueIdsByVariationId.get(variation.id) ?? {},
       });
     }

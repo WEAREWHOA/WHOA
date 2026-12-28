@@ -104,11 +104,21 @@ export default function InventoryTab({
   return (
     <div>
       <span className="text-xs font-semibold tracking-[0.2em] text-muted uppercase">Inventory</span>
-      <h3 className="font-display mt-1 text-2xl">What we have</h3>
+      <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
+        <h3 className="font-display text-2xl">What we have</h3>
+        {/* THE WAY IN TO THE CATALOGUE. This screen answers "how many";
+            that one answers "what is it and what does it cost". They
+            read the same tables from opposite ends, and before it
+            existed the only answer to the second question was Square's
+            dashboard. */}
+        <Link href="/portal/inventory/products" className="ba-btn">
+          PRODUCTS
+        </Link>
+      </div>
       <p className="mt-1 text-sm text-muted">
-        The count the website sells against. While Square is still ringing sales it writes here
-        too, so this follows it; once the shop sells against this table instead, this screen is
-        the only place a number changes by hand.
+        The count the website sells against, and the only place a number changes by hand. A sale
+        rung up on Square hardware comes off here too, through the order it arrives on. To change a
+        name, a price or a photo, open PRODUCTS.
       </p>
 
       {error && (

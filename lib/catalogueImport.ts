@@ -121,7 +121,12 @@ export async function writeProducts(products: ImportedProduct[]): Promise<Import
       product_id: p.id,
       name: v.name,
       price_cents: v.priceCents,
-      sku: null as string | null,
+      // CARRIED, NOT DROPPED. This wrote null, which quietly lost every
+      // SKU in the shop: they were only ever read back out of the
+      // Square mirror, and the point of this move is to stop depending
+      // on a mirror of somebody else's system. Square's reader now
+      // brings it across on the variation.
+      sku: v.sku,
       option_value_ids: v.optionValueIds,
       position: i,
       updated_at: now,
