@@ -35,6 +35,8 @@ interface Priced {
 interface Check {
   style?: LineItemStyle;
   basket?: string[];
+  /** The address the sample was priced to, which decides the tax. */
+  pricedFor?: string;
   priced?: Priced[];
   agree?: boolean;
   error?: string;
@@ -150,7 +152,10 @@ export default function CheckoutStylePanel({ style }: { style: LineItemStyle }) 
       {check?.priced && check.priced.length === 2 && (
         <div className="mt-3 overflow-x-auto">
           {check.basket && (
-            <p className="mb-2 text-xs text-muted">Basket: {check.basket.join(", ")}</p>
+            <p className="mb-2 text-xs text-muted">
+              Basket: {check.basket.join(", ")}
+              {check.pricedFor ? ` · priced to ${check.pricedFor}` : ""}
+            </p>
           )}
           <table className="w-full text-left text-sm">
             <thead>
