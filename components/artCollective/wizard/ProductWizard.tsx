@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { diagnoseArtWizardAction, submitArtProductWizardAction } from "@/lib/actions";
+import {
+  diagnoseArtWizardAction,
+  saveArtDraftAction,
+  submitArtProductWizardAction,
+} from "@/lib/actions";
 import { isRedirectError, isStaleActionError, redirectTarget } from "@/lib/actionErrors";
 import { fulfilledBy, fulfilmentSummary } from "@/lib/artFulfilment";
 import { checksPass, type Check } from "@/lib/artProductChecks";
@@ -81,11 +85,29 @@ import {
 export default function ProductWizard({
   code,
   existingTitles,
+  draftId,
+  initialDraft,
+  initialSavedPhotos = [],
 }: {
   code: string;
   existingTitles: string[];
+  /** Set when this wizard was opened on a saved draft. */
+  draftId?: string;
+  initialDraft?: Draft;
+  /**
+   * Photographs already uploaded, on a draft being reopened.
+   *
+   * KEPT APART FROM `draft.photos`, which are files chosen in this
+   * session and still have to be uploaded. The two are genuinely
+   * different things, and folding them into one list would mean
+   * every place that re-compresses, measures or re-crops a photo
+   * having to cope with one that is not a file.
+   */
+  initialSavedPhotos?: string[];
 }) {
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [draft, setDraft] = useState<Draft>(() => initialDraft ?? emptyDraft());
+  const [savedPhotos, setSavedPhotos] = useState<string[]>(initialSavedPhotos);
+  const [savingDraft, setSavingDraft] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [photoErrors, setPhotoErrors] = useState<{ name: string; reason: string }[]>([]);
@@ -111,7 +133,10 @@ export default function ProductWizard({
 
   const steps = useMemo(() => activeSteps(draft), [draft]);
   const step = steps[Math.min(stepIndex, steps.length - 1)];
-  const checks = useMemo(() => draftChecks(draft, existingTitles), [draft, existingTitles]);
+  const checks = useMemo(
+    () => draftChecks(draft, existingTitles, savedPhotos.length),
+    [draft, existingTitles, savedPhotos.length],
+  );
   const ready = checksPass(checks);
 
   /**
@@ -310,21 +335,17 @@ export default function ProductWizard({
     }));
   }
 
-  // Everything travels in one FormData. Built at submit from the draft
-  // rather than from named inputs, because the inputs of steps that are
-  // not currently rendered do not exist in the DOM.
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    // Nothing submits this form but the button on the last screen.
-    //
-    // Enter pressed in any of the thirty-odd text fields would
-    // otherwise send a half-filled listing, and the browser will submit
-    // on its own in one other case: see the `key` on the Next and
-    // Submit buttons below.
-    if (step !== "preview" || !ready || submitting) return;
-    setSubmitting(true);
-    setSendError(null);
-
+  /**
+   * The listing as a form, for whichever button was pressed.
+   *
+   * ONE BUILDER FOR BOTH, because saving a draft and submitting send
+   * the same thirty fields and the server parses them the same way.
+   * Two copies would be two copies to keep in step, and the one to
+   * fall behind would be the draft: it is used less, so a field
+   * missing from it would be noticed weeks later by somebody whose
+   * work came back incomplete.
+   */
+  const buildFormData = useCallback(() => {
     const fd = new FormData();
     fd.set("code", code);
     fd.set("name", draft.name.trim());
@@ -363,6 +384,64 @@ export default function ProductWizard({
     );
     draft.photos.forEach((p) => fd.append("photos", p.file));
     fd.set("scaleIndex", String(Math.max(0, draft.photos.findIndex((p) => p.showsScale))));
+    // The draft this came from, so submitting promotes that row
+    // rather than leaving it behind as a second copy, and saving
+    // again replaces it rather than making another.
+    if (draftId) fd.set("draftId", draftId);
+    // Photographs already uploaded, sent as URLs so the server keeps
+    // them rather than deciding the listing has none.
+    for (const url of savedPhotos) fd.append("keepPhotoUrl", url);
+    return fd;
+  }, [code, draft, draftId, savedPhotos]);
+
+  /**
+   * Keep it without sending it.
+   *
+   * AVAILABLE ON EVERY STEP, unlike submitting, and that is the whole
+   * feature: the point of a draft is somewhere to put work that is
+   * not finished, so a draft you could only save once it was finished
+   * would be no use to anybody.
+   *
+   * It redirects on success, like every other write in this portal,
+   * so a redirect arriving here as a rejection has to be let through
+   * rather than reported as a failure. Same shape as onSubmit below,
+   * for the same reason.
+   */
+  function onSaveDraft() {
+    if (savingDraft || submitting) return;
+    setSavingDraft(true);
+    setSendError(null);
+
+    saveArtDraftAction(buildFormData()).catch((err: unknown) => {
+      if (isRedirectError(err)) {
+        // Saved. The browser is navigating and this component is
+        // going away, so the local autosave has done its job and
+        // should not offer to restore this later.
+        void clearDraft(code);
+        return;
+      }
+      console.error("Couldn't save the draft:", err);
+      setSavingDraft(false);
+      setSendError("That draft didn't save. Try again, and tell us if it keeps failing.");
+    });
+  }
+
+  // Everything travels in one FormData. Built at submit from the draft
+  // rather than from named inputs, because the inputs of steps that are
+  // not currently rendered do not exist in the DOM.
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    // Nothing submits this form but the button on the last screen.
+    //
+    // Enter pressed in any of the thirty-odd text fields would
+    // otherwise send a half-filled listing, and the browser will submit
+    // on its own in one other case: see the `key` on the Next and
+    // Submit buttons below.
+    if (step !== "preview" || !ready || submitting) return;
+    setSubmitting(true);
+    setSendError(null);
+
+    const fd = buildFormData();
 
     // THE ONE FAILURE WE CAN SEE COMING. A Server Action request body
     // is capped at 4.5MB (next.config.ts, and Vercel's own ceiling
@@ -530,6 +609,10 @@ export default function ProductWizard({
               errors={photoErrors}
               onPick={onPickPhotos}
               onRemove={removePhoto}
+              savedPhotos={savedPhotos}
+              onRemoveSaved={(url) =>
+                setSavedPhotos((held) => held.filter((u) => u !== url))
+              }
               onScale={(key) =>
                 edit((d) => ({
                   ...d,
@@ -613,8 +696,24 @@ export default function ProductWizard({
             </button>
           )}
 
+          {/* ON EVERY STEP, which is the point of it. A draft you
+              could only save once it was finished would be no use:
+              the reason to have one is somewhere to put work that is
+              not finished. Quiet styling, because it is the safety
+              net rather than the thing to press. */}
+          <button
+            type="button"
+            onClick={onSaveDraft}
+            disabled={savingDraft || submitting}
+            className="rounded-full border border-border-strong px-5 py-2.5 text-xs font-semibold tracking-wide uppercase transition-colors enabled:hover:border-flame-2/60 disabled:opacity-40"
+          >
+            {savingDraft ? "Saving…" : draftId ? "Save draft" : "Save as draft"}
+          </button>
+
           {!canAdvance && !atEnd && (
-            <span className="text-xs text-muted">{whatIsMissing(draft, step)}</span>
+            <span className="text-xs text-muted">
+              {whatIsMissing(draft, step, savedPhotos.length)}
+            </span>
           )}
           {atEnd && !ready && (
             <span className="text-xs text-muted">
@@ -718,14 +817,14 @@ function Rail({
   );
 }
 
-function whatIsMissing(draft: Draft, step: StepId): string {
+function whatIsMissing(draft: Draft, step: StepId, savedPhotoCount: number): string {
   switch (step) {
     case "channels":
       return "Pick at least one.";
     case "type":
       return "Pick a type.";
     case "photos":
-      return `${draft.photos.length} of ${MIN_PHOTOS} photos.`;
+      return `${draft.photos.length + savedPhotoCount} of ${MIN_PHOTOS} photos.`;
     case "details":
       return "Title, story and materials are needed.";
     case "pricing":
@@ -810,10 +909,15 @@ function Photos({
   onPick,
   onRemove,
   onScale,
+  savedPhotos,
+  onRemoveSaved,
 }: {
   draft: Draft;
   busy: boolean;
   errors: { name: string; reason: string }[];
+  /** Already uploaded, on a draft being reopened. */
+  savedPhotos: string[];
+  onRemoveSaved: (url: string) => void;
   onPick: (files: FileList | null) => void;
   onRemove: (key: string) => void;
   onScale: (key: string) => void;
@@ -856,6 +960,33 @@ function Photos({
           {errors.map((e) => (
             <li key={e.name} className="text-xs text-flame-ink">
               <strong>{e.name}</strong>: {e.reason}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* ALREADY UPLOADED, on a draft being reopened. Shown apart
+          from the ones chosen in this session and labelled as saved,
+          because they behave differently: these cannot be re-cropped
+          or re-compressed, they already exist in the artist's media
+          library, and removing one here only takes it off the
+          listing. */}
+      {savedPhotos.length > 0 && (
+        <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {savedPhotos.map((url, i) => (
+            <li key={url} className="rounded-xl border border-border-strong p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={url} alt="" className="aspect-[4/5] w-full rounded-lg object-cover" />
+              <p className="mt-2 text-[0.65rem] text-muted">
+                {i === 0 && draft.photos.length === 0 ? "Product shot" : `Saved photo ${i + 1}`}
+              </p>
+              <button
+                type="button"
+                onClick={() => onRemoveSaved(url)}
+                className="mt-1 text-[0.65rem] text-muted underline"
+              >
+                Remove
+              </button>
             </li>
           ))}
         </ul>

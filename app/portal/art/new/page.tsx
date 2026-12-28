@@ -3,6 +3,8 @@ import Link from "next/link";
 import ProductWizard from "@/components/artCollective/wizard/ProductWizard";
 import { canSubmitProducts, getArtProfile, getLiveTitlesForAccount } from "@/lib/artCollective";
 import { checkWizardHealth } from "@/lib/artWizardHealth";
+import { getDraft } from "@/lib/artDrafts";
+import { savedToDraft } from "@/components/artCollective/wizard/fromSaved";
 import { portalPath } from "@/lib/portalNav";
 import { requirePortalTab } from "@/lib/portalAccess";
 import { redirect } from "next/navigation";
@@ -20,7 +22,9 @@ export const metadata = {
  * It still sits under /portal, so the portal shell, its nav and its
  * auth all apply unchanged.
  */
-export default async function PortalArtNewProductPage() {
+export default async function PortalArtNewProductPage(
+  props: PageProps<"/portal/art/new">,
+) {
   const access = await requirePortalTab("art");
   const { account } = access;
   // Whoever can clear a database problem, as opposed to whoever is
@@ -31,6 +35,19 @@ export default async function PortalArtNewProductPage() {
   // shop is a separate permission, and the wizard is nothing but a
   // submission.
   if (!canSubmitProducts(account.permissions)) redirect(portalPath("art"));
+
+  // Reopening a saved draft, when one was asked for. Scoped to the
+  // owner inside getDraft, so a draft id in somebody else's URL finds
+  // nothing rather than somebody else's work.
+  const params = await props.searchParams;
+  const wanted = typeof params.draft === "string" ? params.draft : "";
+  const saved = wanted
+    ? await getDraft(account.code, wanted).catch((err) => {
+        console.error("Couldn't open that draft:", err);
+        return undefined;
+      })
+    : undefined;
+  const reopened = saved ? savedToDraft(saved) : null;
 
   const [profile, existingTitles, health] = await Promise.all([
     getArtProfile(account.code),
@@ -51,7 +68,9 @@ export default async function PortalArtNewProductPage() {
         ← Back to the ART tab
       </Link>
 
-      <h1 className="font-display mt-4 text-3xl tracking-wide sm:text-4xl">Add a product</h1>
+      <h1 className="font-display mt-4 text-3xl tracking-wide sm:text-4xl">
+        {saved ? "Carry on with a draft" : "Add a product"}
+      </h1>
       <p className="mt-2 max-w-2xl text-sm text-muted">
         {profile?.artistName ? `${profile.artistName}, ` : ""}this takes about five minutes. Every
         screen only asks what applies to the kind of thing you are listing, and the last one shows
@@ -81,7 +100,20 @@ export default async function PortalArtNewProductPage() {
         </div>
       )}
 
-      <ProductWizard code={account.code} existingTitles={existingTitles} />
+      {wanted && !saved && (
+        <p className="mt-6 rounded-lg border border-border px-4 py-3 text-sm text-muted">
+          That draft is not there any more. It may already have been submitted. This is a blank
+          one.
+        </p>
+      )}
+
+      <ProductWizard
+        code={account.code}
+        existingTitles={existingTitles}
+        draftId={saved?.id}
+        initialDraft={reopened?.draft}
+        initialSavedPhotos={reopened?.savedPhotos}
+      />
     </div>
   );
 }

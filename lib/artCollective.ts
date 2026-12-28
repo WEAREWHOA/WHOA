@@ -316,6 +316,15 @@ interface ArtProductRow {
   shelf_location: string | null;
 }
 
+/**
+ * Exported as mapProductRow for lib/artDrafts.ts, which reads the same
+ * table and must not grow a second mapper: two readings of one row is
+ * how a field ends up right in one place and stale in the other.
+ */
+export function mapProductRow(row: unknown): ArtProduct {
+  return mapProduct(row as ArtProductRow);
+}
+
 function mapProduct(row: ArtProductRow): ArtProduct {
   return {
     id: row.id,
@@ -437,7 +446,13 @@ async function nextSkuSeq(code: string): Promise<number> {
   const { count, error } = await getSupabase()
     .from("art_products")
     .select("id", { count: "exact", head: true })
-    .eq("ambassador_code", code.trim().toUpperCase());
+    .eq("ambassador_code", code.trim().toUpperCase())
+    // DRAFTS DO NOT COUNT. A draft is a listing that may never be
+    // sent, and counting it would burn a number on nothing: an artist
+    // with four drafts would find their first real product numbered
+    // five. The SKU is cosmetic, but it is printed on a label and
+    // read out over a counter, so it should mean what it looks like.
+    .neq("status", "draft");
   if (error) throw new Error(`Failed to number the product: ${error.message}`);
   return (count ?? 0) + 1;
 }
@@ -453,6 +468,15 @@ async function nextSkuSeq(code: string): Promise<number> {
 export async function submitWizardProduct(
   base: SubmitArtProductInput,
   extras: SubmitArtWizardExtras,
+  /**
+   * The draft this came from, if it came from one.
+   *
+   * UPDATED IN PLACE RATHER THAN COPIED. Inserting a new row and
+   * deleting the draft is two writes that can half happen, and the
+   * half that happens first decides whether the artist ends up with
+   * two listings or none. One status change cannot.
+   */
+  draftId?: string,
 ): Promise<ArtProduct> {
   const code = base.ambassadorCode.trim().toUpperCase();
   const seq = await nextSkuSeq(code);
@@ -503,7 +527,30 @@ export async function submitWizardProduct(
     retail_state: initialState(extras.sellsRetail),
   };
 
-  const { data, error } = await getSupabase().from("art_products").insert(row).select("*").single();
+  const supabase = getSupabase();
+
+  // A draft becoming a submission: the same row, with a status and a
+  // SKU number it did not have before. Scoped to the owner and to
+  // 'draft' so a submitted listing cannot be re-submitted and one
+  // artist cannot promote another's draft by sending its id.
+  if (draftId) {
+    const { data, error } = await supabase
+      .from("art_products")
+      .update({ ...row, status: "pending", batch_id: row.batch_id })
+      .eq("id", draftId)
+      .eq("ambassador_code", code)
+      .eq("status", "draft")
+      .select("*")
+      .maybeSingle();
+    if (error) throw wizardInsertFailure(error);
+    if (data) return mapProduct(data as ArtProductRow);
+    // The draft is gone, or was never theirs, or has already been
+    // sent. Falling through to an insert would make a second listing
+    // of something that may already be in the queue.
+    throw new Error("That draft is not there any more. It may already have been submitted.");
+  }
+
+  const { data, error } = await supabase.from("art_products").insert(row).select("*").single();
   if (error) {
     // The columns this writes come from 0063 and 0064. When one of
     // them is not there, "something went wrong" sends somebody hunting
@@ -516,11 +563,23 @@ export async function submitWizardProduct(
     // see it, and only writes fail. Telling somebody who has just run
     // the migration to go and run the migration is the worst answer we
     // can give them.
-    const kind = wizardColumnFailure(error);
-    if (kind) throw new WizardColumnsError(kind, error.message);
-    throw new Error(`Failed to submit product: ${error.message}`);
+    throw wizardInsertFailure(error);
   }
   return mapProduct(data as ArtProductRow);
+}
+
+/**
+ * A write to art_products that failed, read for what it really means.
+ *
+ * Pulled out so the insert and the draft promotion give the same
+ * answer: both write the same columns, so both hit the same two
+ * problems, and one of them explaining itself while the other says
+ * "something went wrong" is the worse half of a pair.
+ */
+function wizardInsertFailure(error: { code?: string; message?: string }): Error {
+  const kind = wizardColumnFailure(error);
+  if (kind) return new WizardColumnsError(kind, error.message ?? "");
+  return new Error(`Failed to submit product: ${error.message}`);
 }
 
 export type WizardColumnFailure = "missing" | "stale-cache";
@@ -630,11 +689,22 @@ export async function submitArtProducts(products: SubmitArtProductInput[]): Prom
   return (data ?? []).map((row) => mapProduct(row as ArtProductRow));
 }
 
+/**
+ * Everything this account has SUBMITTED.
+ *
+ * Drafts are excluded, and they have to be. This list is "what you
+ * have sent us and where it got to", shown on the ART, MUSIC and
+ * VENDOR tabs; a half-written listing sitting in it with no status
+ * anybody recognises reads as a submission that went wrong. Drafts
+ * have their own list, which says plainly that they have not been
+ * sent. See lib/artDrafts.ts.
+ */
 export async function getProductsForAccount(code: string): Promise<ArtProduct[]> {
   const { data, error } = await getSupabase()
     .from("art_products")
     .select("*")
     .eq("ambassador_code", code.trim().toUpperCase())
+    .neq("status", "draft")
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(`Failed to load your products: ${error.message}`);

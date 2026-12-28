@@ -147,13 +147,25 @@ export function startingVariants(typeId: ArtProductTypeId | null, oneOfOne: bool
 }
 
 /** What the checks and the preview see. */
-export function draftToCheckable(draft: Draft, existingTitles: string[] = []) {
+export function draftToCheckable(
+  draft: Draft,
+  existingTitles: string[] = [],
+  /**
+   * Photographs already uploaded, on a draft being reopened.
+   *
+   * COUNTED, or a finished draft fails the one check that stops a
+   * submission outright: its photos are URLs by then, not files, so
+   * draft.photos is empty and the artist is told to add three
+   * photographs they can see on the screen in front of them.
+   */
+  savedPhotoCount = 0,
+) {
   return {
     name: draft.name,
     productType: draft.type,
     story: draft.story,
     materials: draft.materials,
-    photoCount: draft.photos.length,
+    photoCount: draft.photos.length + savedPhotoCount,
     photoLongEdges: draft.photos.map((p) => p.sourceLongEdge),
     variants: draft.variants
       // A row the artist never filled in is not a variant they are
@@ -178,8 +190,12 @@ export function draftToCheckable(draft: Draft, existingTitles: string[] = []) {
   };
 }
 
-export function draftChecks(draft: Draft, existingTitles: string[] = []): Check[] {
-  return runArtProductChecks(draftToCheckable(draft, existingTitles));
+export function draftChecks(
+  draft: Draft,
+  existingTitles: string[] = [],
+  savedPhotoCount = 0,
+): Check[] {
+  return runArtProductChecks(draftToCheckable(draft, existingTitles, savedPhotoCount));
 }
 
 /**
