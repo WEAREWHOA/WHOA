@@ -124,12 +124,63 @@ export function chooseDiscount({
     : { applied: ambassador, passedOver: storePromo };
 }
 
+/**
+ * How a line is described to Square.
+ *
+ * "catalog" sends a catalogObjectId and Square prices it from its own
+ * catalogue. That is how this has always worked, and it is the last
+ * thing in the shop that needs Square to be holding our products.
+ *
+ * "adhoc" sends a name and a price instead, which Square Orders
+ * accepts without any catalogue object at all. It is what lets the
+ * Square catalogue be switched off entirely.
+ *
+ * TWO THINGS MOVE WITH IT, and both are the reason this is a switch
+ * rather than a rewrite.
+ *
+ * The price becomes ours to state, so it has to be looked up
+ * server-side first (lib/checkoutLines.ts) rather than taken from the
+ * browser's cart.
+ *
+ * And tax stops arriving by itself. Square auto-applies a catalogue
+ * item's taxes to a line that names it; an ad-hoc line is taxed only
+ * by what the order says, which is why "adhoc" asks for
+ * autoApplyTaxes. Whether that reproduces this shop's tax exactly is
+ * a question about one Square account and cannot be answered by
+ * reading code, so it is answered by pricing a real cart both ways
+ * and comparing (see /api/admin/checkout-pricing-check) before the
+ * switch is thrown.
+ */
+export type LineItemStyle = "catalog" | "adhoc";
+
 export interface OrderPricing {
   lineItems: {
-    catalogObjectId: string;
+    /** Set only in "catalog" style. */
+    catalogObjectId?: string;
+    /** Set only in "adhoc" style, where Square has nothing to read. */
+    name?: string;
+    variationName?: string;
+    basePriceMoney?: { amount: bigint; currency: "USD" };
+    /**
+     * Our variation id, so an ad-hoc line is still traceable back to
+     * the thing that was sold. Without it a Square order of ad-hoc
+     * lines is a list of names, and nothing can tell which variation a
+     * refund or a report is about.
+     */
+    metadata?: Record<string, string>;
     quantity: string;
+    note?: string;
     appliedDiscounts?: { discountUid: string }[];
   }[];
+  /**
+   * Set for ad-hoc orders only.
+   *
+   * Catalogue lines bring their own taxes; ad-hoc lines have none
+   * unless the order asks for the taxes enabled at the location. Sent
+   * only in that mode, so a catalogue order's tax behaviour is
+   * untouched by this change.
+   */
+  pricingOptions?: { autoApplyTaxes: boolean };
   discounts?: {
     uid: string;
     name: string;
@@ -159,6 +210,7 @@ export function buildOrderPricing({
   excludedProductIds,
   shippingCents,
   preorderVariationIds,
+  lineItemStyle,
 }: {
   lines: CartLine[];
   /**
@@ -189,10 +241,20 @@ export function buildOrderPricing({
    * thing about it they cannot work out from the count.
    */
   preorderVariationIds?: ReadonlySet<string>;
+  /**
+   * Whether Square is told which catalogue object each line is, or
+   * simply what it is called and what it costs.
+   *
+   * Defaults to "catalog", so every existing caller keeps the
+   * behaviour it has. See LineItemStyle.
+   */
+  lineItemStyle?: LineItemStyle;
 }): OrderPricing {
   const shipping = Math.max(0, Math.round(shippingCents ?? 0));
+  const style = lineItemStyle ?? "catalog";
 
   return {
+    pricingOptions: style === "adhoc" ? { autoApplyTaxes: true } : undefined,
     serviceCharges: shipping > 0
       ? [
           {
@@ -208,15 +270,32 @@ export function buildOrderPricing({
           },
         ]
       : undefined,
-    lineItems: lines.map((line) => ({
-      catalogObjectId: line.variationId,
-      quantity: String(line.quantity),
-      note: preorderVariationIds?.has(line.variationId) ? PREORDER_NOTE : undefined,
-      appliedDiscounts:
-        discount && !excludedProductIds.has(line.productId)
-          ? [{ discountUid: AMBASSADOR_DISCOUNT_UID }]
-          : undefined,
-    })),
+    lineItems: lines.map((line) => {
+      const shared = {
+        quantity: String(line.quantity),
+        note: preorderVariationIds?.has(line.variationId) ? PREORDER_NOTE : undefined,
+        appliedDiscounts:
+          discount && !excludedProductIds.has(line.productId)
+            ? [{ discountUid: AMBASSADOR_DISCOUNT_UID }]
+            : undefined,
+      };
+
+      if (style === "catalog") return { ...shared, catalogObjectId: line.variationId };
+
+      return {
+        ...shared,
+        // The name on the receipt and on the packing list. Taken from
+        // our catalogue by the caller, never from the browser: see
+        // lib/checkoutLines.ts.
+        name: line.productName,
+        variationName: line.variationName,
+        basePriceMoney: { amount: BigInt(Math.max(0, Math.round(line.priceCents))), currency: "USD" as const },
+        // So the order still says what was sold. Without this an
+        // ad-hoc Square order is a list of names and nothing can tell
+        // which variation a refund or a report is about.
+        metadata: { variation_id: line.variationId, product_id: line.productId },
+      };
+    }),
     discounts: discount
       ? [
           {

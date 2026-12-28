@@ -7,7 +7,7 @@ import { codesForVariations } from "@/lib/productCodes";
 import { getSquareLocationId } from "@/lib/square";
 import { requirePortalTab } from "@/lib/portalAccess";
 import { productCount } from "@/lib/productStore";
-import { catalogueSource } from "@/lib/shopSettings";
+import { catalogueSource, checkoutLineItemStyle } from "@/lib/shopSettings";
 
 export default async function PortalInventoryPage(props: PageProps<"/portal/inventory">) {
   await requirePortalTab("inventory");
@@ -40,7 +40,7 @@ export default async function PortalInventoryPage(props: PageProps<"/portal/inve
   // Which catalogue the shop is on, and how much is in ours. Both
   // fail soft: the screen's job is the stock book, and a switch panel
   // that will not render should not take the counts with it.
-  const [source, ourProducts] = await Promise.all([
+  const [source, ourProducts, checkoutStyle] = await Promise.all([
     catalogueSource().catch((err) => {
       console.error("Couldn't read the catalogue source:", err);
       return "square" as const;
@@ -48,6 +48,10 @@ export default async function PortalInventoryPage(props: PageProps<"/portal/inve
     productCount().catch((err) => {
       console.error("Couldn't count our products:", err);
       return null;
+    }),
+    checkoutLineItemStyle().catch((err) => {
+      console.error("Couldn't read the checkout style:", err);
+      return "catalog" as const;
     }),
   ]);
 
@@ -83,6 +87,7 @@ export default async function PortalInventoryPage(props: PageProps<"/portal/inve
       error={text(params, "stockError")}
       catalogueSource={source}
       ourProductCount={ourProducts}
+      checkoutStyle={checkoutStyle}
     />
   );
 }
