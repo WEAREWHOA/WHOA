@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { getSessionAmbassadorCode } from "@/lib/auth";
 import { getByCode } from "@/lib/store";
+import { receiveReplenishment, ReplenishError } from "@/lib/artReplenish";
 import {
   isArtReviewDecision,
   reviewArtBatch,
@@ -125,4 +126,40 @@ export async function reviewArtProductRequestAction(formData: FormData) {
   await reviewArtProductRequest(productId, decision, note, account.code);
 
   redirect("/portal/art-admin?artRequestReviewed=1");
+}
+
+/**
+ * A replenishment turned up, and this is how many of it.
+ *
+ * THE NUMBER TYPED HERE IS THE ONE THAT MOVES THE SHELF, not the one
+ * the artist declared. Four of the six prints arrive, or an extra one
+ * does, and what is on the shelf is what somebody counted. Exactly the
+ * posture receivePiece takes for a first drop-off, and the reason a
+ * retail replenishment is a declaration rather than a write at all.
+ *
+ * Zero is a real answer and not a no-op: it closes the declaration
+ * without moving the count, which is what happened if they never came.
+ */
+export async function receiveReplenishmentAction(formData: FormData) {
+  const account = await requireArtAdmin();
+
+  const id = String(formData.get("replenishmentId") || "").trim();
+  if (!id) redirect("/portal/art-admin");
+
+  // An empty box means "all of what they said", which is the common
+  // case and saves retyping a number that is already on the screen.
+  const typed = String(formData.get("units") || "").trim();
+  const declared = Number(formData.get("unitsDeclared") || 0);
+  const units = typed === "" ? declared : Number(typed);
+
+  try {
+    await receiveReplenishment({ id, units, receivedBy: account.code });
+  } catch (err) {
+    if (err instanceof ReplenishError) {
+      redirect(`/portal/art-admin?artReplenishError=${encodeURIComponent(err.message)}`);
+    }
+    throw err;
+  }
+
+  redirect("/portal/art-admin?artReplenishReceived=1");
 }

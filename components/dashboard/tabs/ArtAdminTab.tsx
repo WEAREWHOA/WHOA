@@ -8,10 +8,12 @@ import { checkableFromRow, runArtProductChecks } from "@/lib/artProductChecks";
 import { artProductType } from "@/lib/artProductTypes";
 import type { ArtProduct, PendingArtBatch } from "@/lib/artCollective";
 import {
+  receiveReplenishmentAction,
   reviewArtBatchAction,
   reviewArtProductAction,
   reviewArtProductRequestAction,
 } from "@/app/art-admin/actions";
+import type { IncomingReplenishment } from "@/lib/artReplenish";
 
 function ProductRow({ product }: { product: PendingArtBatch["products"][number] }) {
   // Only a wizard submission has the structured fields the checks read,
@@ -278,18 +280,24 @@ function RequestCard({ product }: { product: ArtProduct & { artistName: string }
 export default function ArtAdminTab({
   batches,
   requests,
+  incoming = [],
 }: {
   batches: PendingArtBatch[];
   requests: (ArtProduct & { artistName: string })[];
+  /** Restocks artists have declared and nobody has counted in yet. */
+  incoming?: IncomingReplenishment[];
 }) {
   return (
     <div>
       <span className="text-xs font-semibold tracking-[0.2em] text-muted uppercase">Art Admin</span>
       <h3 className="font-display mt-1 text-2xl">Product submissions</h3>
       <p className="mt-1 text-sm text-muted">
-        Approving pushes a product straight into the Square Catalog — it shows in the online store
-        immediately. For a piece that also sells in the shop, approving means{" "}
-        <em>bring it in</em>: it is not stock until somebody has counted it through the door.
+        {/* No longer "straight into the Square Catalog": the shop has
+            its own catalogue since 0067 and the Square push is a
+            switch that is currently off. Approving lists it with us. */}
+        Approving lists the product in the shop, online, immediately. For a piece that also
+        sells in store, approving means <em>bring it in</em>: it is not stock until somebody
+        has counted it through the door.
       </p>
 
       {/* The physical half of the job, which is a different screen
@@ -301,6 +309,73 @@ export default function ArtAdminTab({
       >
         Drop-off intake
       </Link>
+
+      {/* MORE OF SOMETHING ALREADY LIVE, which is a different job from
+          a new submission: nothing is being judged, only counted. It
+          sits above the queue because it is the one thing here that
+          somebody is standing at the counter waiting for. */}
+      {incoming.length > 0 && (
+        <div className="mt-6">
+          <h4 className="text-sm font-semibold tracking-wide uppercase">
+            Coming in ({incoming.length})
+          </h4>
+          <p className="mt-1 text-sm text-muted">
+            Artists bringing more of something that is already listed. The count you type is
+            what moves the shelf, not what they said: put in what actually turned up.
+          </p>
+          <div className="mt-3 flex flex-col gap-2">
+            {incoming.map((row) => (
+              <form
+                key={row.id}
+                action={receiveReplenishmentAction}
+                className="card-surface flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border p-4"
+              >
+                <input type="hidden" name="replenishmentId" value={row.id} />
+                <input type="hidden" name="unitsDeclared" value={row.unitsDeclared} />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">
+                    {row.productName}
+                    {row.variationName ? (
+                      <span className="font-normal text-muted"> · {row.variationName}</span>
+                    ) : null}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {row.artistName ?? row.ambassadorCode} said {row.unitsDeclared}
+                    {" · "}
+                    {row.stockAtRequest} on the book when they asked
+                  </p>
+                  {row.note && <p className="mt-1 text-xs text-muted italic">“{row.note}”</p>}
+                </div>
+                <div className="flex items-end gap-2">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[0.6rem] font-semibold tracking-wide text-muted uppercase">
+                      Counted
+                    </span>
+                    {/* Empty means "all of what they said", so the
+                        common case is one press and no typing, and
+                        the uncommon one is still a deliberate number
+                        rather than a correction afterwards. */}
+                    <input
+                      type="number"
+                      name="units"
+                      min={0}
+                      step={1}
+                      placeholder={String(row.unitsDeclared)}
+                      className="w-20 rounded-lg border border-border bg-transparent px-2 py-1.5 text-center text-sm outline-none focus:border-border-strong"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="bg-tier-icon text-foreground rounded-full px-4 py-2 text-xs font-semibold tracking-wide uppercase"
+                  >
+                    Received
+                  </button>
+                </div>
+              </form>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="mt-6">
         {batches.length === 0 ? (

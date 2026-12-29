@@ -1585,6 +1585,13 @@ export interface ArtInventoryItem {
   imageUrl: string | null;
   minPriceCents: number;
   totalStock: number;
+  /**
+   * Whether this can be sold in the shop, which decides where a
+   * replenishment goes: straight into the book for online-only, or
+   * into the queue for staff to count in for anything retail. See
+   * replenishRoute in lib/artReplenishPlan.ts.
+   */
+  sellsRetail: boolean;
   variations: { id: string; name: string; priceCents: number; inStock: number }[];
 }
 
@@ -1602,10 +1609,81 @@ interface SyncedProductRow {
   square_product_variations?: SyncedVariationRow[];
 }
 
-// This artist's live, Square-synced inventory — what's actually on the
-// shelf/in the online store right now, as distinct from art_products
-// (the submission queue). Same source tables as lib/vendor.ts.
+/**
+ * This artist's live inventory: what is actually sellable right now, as
+ * distinct from art_products, which is the submission queue.
+ *
+ * READ FROM OUR OWN BOOKS SINCE 0067 AND 0068, and it used to read
+ * Square's mirror, which quietly stopped being true at the cutover in
+ * two separate ways. A piece approved since then is created in our
+ * catalogue and, with the Square push switched off, never reaches
+ * Square at all, so the mirror does not have it and the artist's
+ * inventory simply omitted their newest work. And every count moved
+ * into our `stock` table, so the quantities the mirror does carry are
+ * Square's last known numbers rather than ours.
+ *
+ * Falls back to the mirror when the shop is still on Square's
+ * catalogue, the same way lib/inventoryAdmin.ts does, so the switch
+ * stays a switch rather than a one-way door.
+ */
 export async function getArtInventory(code: string): Promise<ArtInventoryItem[]> {
+  const { catalogueIsOurs } = await import("./catalog");
+  if (await catalogueIsOurs()) return artInventoryFromOurs(code);
+  return artInventoryFromMirror(code);
+}
+
+async function artInventoryFromOurs(code: string): Promise<ArtInventoryItem[]> {
+  const { data, error } = await getSupabase()
+    .from("products")
+    .select("id, name, image_urls, sells_retail, product_variations(id, name, price_cents, sort)")
+    .eq("owner_code", code.trim().toUpperCase());
+
+  if (error) {
+    console.error(`Couldn't read ${code}'s inventory:`, error.message);
+    return [];
+  }
+
+  const rows = (data ?? []) as unknown as {
+    id: string;
+    name: string;
+    image_urls: string[] | null;
+    sells_retail: boolean | null;
+    product_variations?: { id: string; name: string; price_cents: number; sort: number | null }[];
+  }[];
+
+  // One read for every count rather than one per product. getStock is
+  // the same reader the inventory tab and the checkout use, so the
+  // number here is the number that will be decremented by a sale.
+  const { getStock } = await import("./stockStore");
+  const ids = rows.flatMap((r) => (r.product_variations ?? []).map((v) => v.id));
+  const counts = ids.length > 0 ? await getStock(ids, getSquareLocationId()) : new Map();
+
+  return rows.map((row) => {
+    const variations = (row.product_variations ?? [])
+      // Not alphabetical: a size run reads S, M, L, XL, and sorting by
+      // name gives L, M, S, XL. See the note on the column in 0067.
+      .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+      .map((v) => ({
+        id: v.id,
+        name: v.name,
+        priceCents: Number(v.price_cents),
+        inStock: counts.get(v.id)?.quantity ?? 0,
+      }));
+    const prices = variations.map((v) => v.priceCents);
+    return {
+      id: row.id,
+      name: row.name,
+      imageUrl: Array.isArray(row.image_urls) ? (row.image_urls[0] ?? null) : null,
+      minPriceCents: prices.length > 0 ? Math.min(...prices) : 0,
+      totalStock: variations.reduce((sum, v) => sum + v.inStock, 0),
+      sellsRetail: row.sells_retail ?? true,
+      variations,
+    };
+  });
+}
+
+/** The pre-cutover reader, kept for as long as the switch can go back. */
+async function artInventoryFromMirror(code: string): Promise<ArtInventoryItem[]> {
   const { data, error } = await getSupabase()
     .from("square_products")
     .select(
@@ -1629,6 +1707,10 @@ export async function getArtInventory(code: string): Promise<ArtInventoryItem[]>
       imageUrl: row.image_url,
       minPriceCents: prices.length > 0 ? Math.min(...prices) : 0,
       totalStock: variations.reduce((sum, v) => sum + v.inStock, 0),
+      // The mirror has no such column. Retail is the cautious answer:
+      // it sends the replenishment to staff to count in rather than
+      // writing a shelf count on a guess.
+      sellsRetail: true,
       variations,
     };
   });
