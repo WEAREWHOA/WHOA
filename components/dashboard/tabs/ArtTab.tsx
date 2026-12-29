@@ -160,6 +160,7 @@ export default function ArtTab({
         submitted={productSubmitted}
         error={productError}
         errorColumn={productErrorColumn}
+        wizardPath="/portal/art/new"
         photoError={photoError}
       />
     </div>

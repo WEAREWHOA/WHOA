@@ -800,40 +800,71 @@ export async function sendProductDecisionNotification(input: {
   email: string;
   sellerName: string;
   productName: string;
-  decision: "approved" | "declined";
+  decision: "approved" | "declined" | "needs_changes";
   /** Which of their asks this answers. */
   request: "submission" | "edit" | "removal";
   /** Their own words on the request, echoed back so the email makes sense on its own. */
   note?: string | null;
+  /**
+   * OUR words, answering. Printed separately from `note` above, and the
+   * reason this is a second field rather than a reuse of the first: one
+   * is quoted as "you told us" and the other as our reply, and an email
+   * that attributed our answer to the artist would be worse than one
+   * with no answer in it at all.
+   */
+  staffNote?: string | null;
   portalUrl: string;
 }): Promise<void> {
   const approved = input.decision === "approved";
+  const sentBack = input.decision === "needs_changes";
 
-  const HEADLINES: Record<typeof input.request, { approved: string; declined: string }> = {
+  // needs_changes only ever answers a submission: an artist's request to
+  // edit or pull a LIVE listing is a yes or a no, there being nothing
+  // for them to go away and fix. The other two keys carry the same
+  // wording as declined so the type stays total and a future caller
+  // cannot read undefined.
+  const HEADLINES: Record<
+    typeof input.request,
+    { approved: string; declined: string; needs_changes: string }
+  > = {
     submission: {
       approved: "Your product is live",
       declined: "Your product wasn't approved",
+      needs_changes: "Nearly there, one thing to fix",
     },
     edit: {
       approved: "Your changes are live",
       declined: "Your change request wasn't approved",
+      needs_changes: "Your change request wasn't approved",
     },
     removal: {
       approved: "Your product has been taken down",
       declined: "Your removal request wasn't approved",
+      needs_changes: "Your removal request wasn't approved",
     },
   };
 
-  const BODIES: Record<typeof input.request, { approved: string; declined: string }> = {
+  const BODIES: Record<
+    typeof input.request,
+    { approved: string; declined: string; needs_changes: string }
+  > = {
     submission: {
       approved:
         "It's approved and in the shop now — online, and on the register at the WHOADEGA. Sales show up on your dashboard as they come in.",
+      // The old wording promised to tell them what would get it over
+      // the line if they replied. Now there is a field for that and
+      // staff fill it in, so it points at the answer instead of
+      // promising one.
       declined:
-        "We didn't approve this one. It's not a dead end — reply to this email and we'll tell you what would get it over the line.",
+        "We didn't approve this one. What we said about it is below, and it's on the listing in your dashboard too.",
+      needs_changes:
+        "We've sent this one back rather than turning it down: it isn't in the shop yet, and it isn't refused. Open it in your dashboard, change what's noted below, and send it again.",
     },
     edit: {
       approved: "We've applied your changes, and the listing in the shop is up to date.",
       declined:
+        "We've left the listing as it was. Reply to this email if you'd like to talk it through.",
+      needs_changes:
         "We've left the listing as it was. Reply to this email if you'd like to talk it through.",
     },
     removal: {
@@ -841,19 +872,33 @@ export async function sendProductDecisionNotification(input: {
         "It's out of the shop. Your sales history for it stays on your dashboard — nothing you've already earned goes anywhere.",
       declined:
         "The listing is still up. Reply to this email if you need it down and we'll sort it out.",
+      needs_changes:
+        "The listing is still up. Reply to this email if you need it down and we'll sort it out.",
     },
   };
 
-  const accent = approved ? "#ff7a00" : "#b8ada0";
+  // Sent back is its own colour: not the orange of a yes and not the
+  // grey of a no, because it is neither and reading it as either sends
+  // somebody to the wrong next step.
+  const accent = approved ? "#ff7a00" : sentBack ? "#e8b04b" : "#b8ada0";
   const noteHtml = input.note
     ? `<p style="margin:16px 0 0;padding:12px 14px;border-left:2px solid #2a231b;color:#b8ada0;font-size:13px;line-height:1.5;">
          You told us: &ldquo;${escapeHtml(input.note)}&rdquo;
        </p>`
     : "";
+  // OURS, and visibly ours: a brighter border and a label that names us,
+  // so the two quotes cannot be mistaken for each other when an edit
+  // request gets an answer and the email carries both.
+  const staffNoteHtml = input.staffNote
+    ? `<p style="margin:16px 0 0;padding:12px 14px;border-left:2px solid ${accent};color:#f7f0e6;font-size:14px;line-height:1.6;">
+         <strong style="display:block;margin-bottom:4px;color:${accent};font-size:11px;letter-spacing:0.14em;text-transform:uppercase;">From the WHOA team</strong>
+         ${escapeHtml(input.staffNote)}
+       </p>`
+    : "";
 
   const html = wrapEmail(`
         <p style="margin:0;color:${accent};font-size:12px;letter-spacing:0.2em;text-transform:uppercase;font-weight:600;">
-          ${approved ? "Approved" : "Not approved"}
+          ${approved ? "Approved" : sentBack ? "Sent back" : "Not approved"}
         </p>
         <h1 style="margin:8px 0 0;color:#f7f0e6;font-size:26px;">${escapeHtml(HEADLINES[input.request][input.decision])}</h1>
         <p style="margin:12px 0 0;color:#f7f0e6;font-size:15px;font-weight:600;">${escapeHtml(input.productName)}</p>
@@ -861,6 +906,7 @@ export async function sendProductDecisionNotification(input: {
           ${escapeHtml(BODIES[input.request][input.decision])}
         </p>
         ${noteHtml}
+        ${staffNoteHtml}
         <p style="margin:24px 0 0;">
           <a href="${input.portalUrl}" style="display:inline-block;background:#ff7a00;color:#0a0806;font-size:14px;font-weight:600;text-decoration:none;padding:12px 22px;border-radius:999px;">
             Open your dashboard

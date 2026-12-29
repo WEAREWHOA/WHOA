@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { formatCents } from "@/lib/money";
 import ArtProductRequest from "@/components/dashboard/tabs/ArtProductRequest";
 import ArtProductSubmitForm from "@/components/artCollective/ArtProductSubmitForm";
@@ -42,7 +44,17 @@ const PRODUCT_ERROR_MESSAGES: Record<string, string> = {
 };
 
 const STATUS_LABEL: Record<ArtProduct["status"], string> = {
+  // Never rendered here: this list is submissions, and a draft has not
+  // been submitted. Present because the type is total, and a draft
+  // leaking into this list should read as a draft rather than crash.
+  draft: "Draft",
   pending: "Pending review",
+  // THE SAME STATE THE STAFF BUTTON CALLS "Needs review", named from
+  // the other side. "Needs review" here would read as "we have not
+  // looked at it yet", which is precisely what Pending review above
+  // already says, and would leave the artist waiting on us when we are
+  // waiting on them. See 0073.
+  needs_changes: "Needs your changes",
   approved: "Live in the shop",
   declined: "Not approved",
   removed: "Taken down",
@@ -66,6 +78,7 @@ export default function ProductPipeline({
   submitted,
   error,
   errorColumn,
+  wizardPath,
   photoError,
   showSubmitForm = true,
 }: {
@@ -82,6 +95,15 @@ export default function ProductPipeline({
    * that did not finish.
    */
   errorColumn?: string;
+  /**
+   * Where the wizard lives, when this tab has one.
+   *
+   * ART passes it and Music and Vendor do not, because only ART has a
+   * wizard to reopen a listing in. Without it a sent-back listing still
+   * shows what needs changing; it just cannot offer the button, which
+   * is the honest result for a tab where there is nothing to press.
+   */
+  wizardPath?: string;
   /** A photo didn't make it to storage, even though the rest saved. */
   photoError?: boolean;
   /**
@@ -176,12 +198,70 @@ export default function ProductPipeline({
                         ? "bg-tier-icon text-foreground"
                         : product.status === "pending"
                           ? "bg-flame-2/15 text-flame-ink"
-                          : "border border-border-strong text-muted"
+                          : // Waiting on them, not on us, and not a no.
+                            // Grey would file it with the declines and
+                            // it is the one status here that asks for
+                            // something to be done.
+                            product.status === "needs_changes"
+                            ? "bg-flame-1/20 text-flame-ink"
+                            : "border border-border-strong text-muted"
                     }`}
                   >
                     {STATUS_LABEL[product.status]}
                   </span>
                 </div>
+
+                {/* WHAT WE SAID ABOUT IT.
+
+                    The badge is a word and a word is not an answer:
+                    "Not approved" on its own leaves somebody staring at
+                    their own listing with nothing to do about it, which
+                    is how this used to work and why it needed fixing.
+                    Staff now write a response with every decision and it
+                    lives here, next to the piece it is about, rather
+                    than only in an email that gets buried.
+
+                    Shown for an approval too, when there is one. A note
+                    on a yes is usually encouragement, and there is no
+                    reason to hide it. */}
+                {product.reviewNote && (
+                  <div
+                    className={`mt-3 rounded-lg border px-4 py-3 ${
+                      product.status === "approved"
+                        ? "border-flame-2/40 bg-flame-2/5"
+                        : "border-flame-1/40 bg-flame-1/5"
+                    }`}
+                  >
+                    <p className="text-flame-ink text-xs font-semibold tracking-wide uppercase">
+                      {product.status === "needs_changes"
+                        ? "What needs changing"
+                        : product.status === "approved"
+                          ? "From the WHOA team"
+                          : "Why"}
+                    </p>
+                    {/* whitespace-pre-line, because staff write these in
+                        a textarea and a list of three things typed on
+                        three lines should read as three lines. */}
+                    <p className="mt-1 text-sm whitespace-pre-line text-foreground">
+                      {product.reviewNote}
+                    </p>
+                    {/* THE WAY BACK IN. A listing that says "Needs your
+                        changes" and offers no way to change it is worse
+                        than a decline: it asks for something and then
+                        refuses to let them do it. Reopens in the wizard
+                        with everything they typed and every photo still
+                        on it, and re-submits the same row rather than
+                        making a second listing of the same piece. */}
+                    {product.status === "needs_changes" && wizardPath && (
+                      <Link
+                        href={`${wizardPath}?draft=${encodeURIComponent(product.id)}`}
+                        className="bg-tier-icon text-foreground mt-3 inline-block rounded-full px-4 py-2 text-xs font-semibold tracking-wide uppercase"
+                      >
+                        Fix it and send again
+                      </Link>
+                    )}
+                  </div>
+                )}
 
                 {/* WHERE THE PHYSICAL ONE IS, which the status badge
                     above cannot say. "Approved" on a piece going into
