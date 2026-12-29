@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 
 import { getSupabase } from "@/lib/supabase";
 import { schemaProblem, schemaProblemAdvice } from "@/lib/schemaCache";
+import { EDITABLE_STATUSES } from "@/lib/artCollective";
 import type { ArtProduct } from "@/lib/artCollective";
 
 /**
@@ -242,7 +243,7 @@ export async function getDraft(code: string, id: string): Promise<ArtProduct | u
     .select("*")
     .eq("id", id)
     .eq("ambassador_code", code.trim().toUpperCase())
-    .eq("status", "draft")
+    .in("status", EDITABLE_STATUSES)
     .maybeSingle();
   if (error) throw draftFailure(error);
   if (!data) return undefined;

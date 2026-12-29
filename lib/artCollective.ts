@@ -175,7 +175,44 @@ export type { ArtSize, ArtSizeStock } from "./artSizes";
  * product was live, it sold or could have, and its history is real — it
  * just isn't listed any more.
  */
-export type ArtProductStatus = "pending" | "approved" | "declined" | "removed";
+export type ArtProductStatus =
+  | "draft"
+  | "pending"
+  /**
+   * Looked at, and the answer is neither yes nor no: it is back with
+   * the artist to finish. See 0073 for why a third answer was needed
+   * and why it is called "Needs review" to staff and "Needs your
+   * changes" to the artist.
+   */
+  | "needs_changes"
+  | "approved"
+  | "declined"
+  | "removed";
+
+/** What staff can answer a submission with. */
+export type ArtReviewDecision = "approved" | "declined" | "needs_changes";
+
+export function isArtReviewDecision(value: string): value is ArtReviewDecision {
+  return value === "approved" || value === "declined" || value === "needs_changes";
+}
+
+/**
+ * The statuses an artist may still open and edit in the wizard.
+ *
+ * Declared here rather than in artDrafts because artDrafts already
+ * depends on this module (mapProductRow) and the reverse would be a
+ * cycle.
+ *
+ * 'draft' is their own unfinished work. 'needs_changes' is work staff
+ * sent back, which HAS to be editable or the send-back is a dead end:
+ * a listing that says "Needs your changes" and gives no way to change
+ * it asks for something and then refuses to let them do it.
+ *
+ * Nothing else belongs here. An approved listing is live and is changed
+ * through a change request that staff review; letting the wizard
+ * rewrite it directly would route round that review.
+ */
+export const EDITABLE_STATUSES = ["draft", "needs_changes"] as const;
 
 /** What an artist is asking for on an already-approved product. */
 export type ArtProductAction = "edit" | "removal";
@@ -241,6 +278,13 @@ export interface ArtProduct {
   squareCatalogObjectId: string | null;
   createdAt: string;
   reviewedAt: string | null;
+  /**
+   * What staff said when they answered. Ours, answering; not to be
+   * confused with pendingNote, which is the artist asking. See 0073.
+   */
+  reviewNote: string | null;
+  /** The ambassador code of whoever answered. */
+  reviewedBy: string | null;
 
   // --- From the wizard. Null or empty on everything the old form
   // --- wrote, and on every music and vendor submission. See
@@ -292,6 +336,8 @@ interface ArtProductRow {
   square_catalog_object_id: string | null;
   created_at: string;
   reviewed_at: string | null;
+  review_note: string | null;
+  reviewed_by: string | null;
   pending_action: ArtProductAction | null;
   pending_changes: ArtProductChanges | null;
   pending_note: string | null;
@@ -342,6 +388,8 @@ function mapProduct(row: ArtProductRow): ArtProduct {
     squareCatalogObjectId: row.square_catalog_object_id,
     createdAt: row.created_at,
     reviewedAt: row.reviewed_at,
+    reviewNote: row.review_note ?? null,
+    reviewedBy: row.reviewed_by ?? null,
     pendingAction: row.pending_action ?? null,
     pendingChanges: row.pending_changes ?? null,
     pendingNote: row.pending_note ?? null,
@@ -442,6 +490,31 @@ export function buildSku(code: string, seq: number, variantLabel: string): strin
  * happens, and the worst case is two products sharing a number, which
  * is cosmetic — the SKU is not a key here or in Square.
  */
+/**
+ * The number a listing already has, if it has one.
+ *
+ * Only asked when a submission is a resubmission, so that a listing
+ * sent back for changes keeps the SKU it was given the first time.
+ * Returns null for a draft, which has never had one.
+ */
+async function skuSeqOf(id: string, code: string): Promise<number | null> {
+  const { data, error } = await getSupabase()
+    .from("art_products")
+    .select("sku_seq")
+    .eq("id", id)
+    .eq("ambassador_code", code)
+    .maybeSingle();
+  // Not worth failing a submission over: without it the listing gets a
+  // fresh number, which is wrong but harmless next to refusing the
+  // whole submission.
+  if (error) {
+    console.error(`Couldn't read the existing SKU number for ${id}:`, error.message);
+    return null;
+  }
+  const seq = data?.sku_seq;
+  return typeof seq === "number" ? seq : null;
+}
+
 async function nextSkuSeq(code: string): Promise<number> {
   const { count, error } = await getSupabase()
     .from("art_products")
@@ -479,7 +552,14 @@ export async function submitWizardProduct(
   draftId?: string,
 ): Promise<ArtProduct> {
   const code = base.ambassadorCode.trim().toUpperCase();
-  const seq = await nextSkuSeq(code);
+
+  // A RESUBMISSION KEEPS ITS NUMBER. nextSkuSeq counts the rows that are
+  // not drafts, so a listing staff sent back is already in that count:
+  // asking for a new number would hand it one higher than it should be,
+  // and one higher again on every further round. The SKU is printed on
+  // a label and read out over a counter, so it has to stay put.
+  const existingSeq = draftId ? await skuSeqOf(draftId, code) : null;
+  const seq = existingSeq ?? (await nextSkuSeq(code));
   const variants: ArtVariant[] = extras.variants.map((v) => ({
     label: v.label,
     priceCents: v.priceCents,
@@ -542,10 +622,26 @@ export async function submitWizardProduct(
   if (draftId) {
     const { data, error } = await supabase
       .from("art_products")
-      .update({ ...row, status: "pending", batch_id: row.batch_id })
+      .update({
+        ...row,
+        status: "pending",
+        batch_id: row.batch_id,
+        // THE OLD ANSWER GOES. On a resubmission the artist has done
+        // what was asked, and leaving our note on the row would show
+        // them "what needs changing" under a badge that says we are
+        // reviewing it, about changes they have already made. The
+        // review that follows writes a fresh one.
+        review_note: null,
+        reviewed_by: null,
+        reviewed_at: null,
+      })
       .eq("id", draftId)
       .eq("ambassador_code", code)
-      .eq("status", "draft")
+      // Both the statuses an artist may still edit: their own draft, and
+      // a listing staff sent back for changes. Scoped to those two so a
+      // listing that is already live or already refused cannot be
+      // rewritten by posting its id.
+      .in("status", EDITABLE_STATUSES)
       .select("*")
       .maybeSingle();
     if (error) throw wizardInsertFailure(error);
@@ -553,7 +649,7 @@ export async function submitWizardProduct(
     // The draft is gone, or was never theirs, or has already been
     // sent. Falling through to an insert would make a second listing
     // of something that may already be in the queue.
-    throw new Error("That draft is not there any more. It may already have been submitted.");
+    throw new Error("That listing is not there any more. It may already have been submitted.");
   }
 
   const { data, error } = await supabase.from("art_products").insert(row).select("*").single();
@@ -852,9 +948,17 @@ export async function getAllSellerNames(): Promise<{ code: string; artistName: s
  */
 async function notifySellerOfDecision(
   product: ArtProduct,
-  decision: "approved" | "declined",
+  decision: ArtReviewDecision,
   request: "submission" | "edit" | "removal",
+  /** THE ARTIST'S OWN WORDS, echoed back as "you told us". */
   note?: string | null,
+  /**
+   * OURS, answering. A separate argument from `note` and not a rename
+   * of it: the email prints both, and feeding our reply into the field
+   * that says "you told us" would quote the artist's own request back
+   * at them as though they had written our answer.
+   */
+  staffNote?: string | null,
 ): Promise<void> {
   try {
     const account = await getByCode(product.ambassadorCode);
@@ -867,6 +971,7 @@ async function notifySellerOfDecision(
       decision,
       request,
       note,
+      staffNote,
       portalUrl: `${SITE_URL}/portal`,
     });
   } catch (err) {
@@ -1297,18 +1402,65 @@ export function approvedProductFor(
   };
 }
 
-export async function reviewArtProduct(id: string, decision: "approved" | "declined"): Promise<void> {
+export async function reviewArtProduct(
+  id: string,
+  decision: ArtReviewDecision,
+  /**
+   * What staff said, which travels with the product and goes in the
+   * email. Optional on an approval, where there may be nothing to add,
+   * and the actions layer insists on it for the other two: a decline or
+   * a send-back with no reason given is the thing this exists to stop.
+   */
+  note?: string | null,
+  /** The ambassador code of whoever answered. */
+  reviewedBy?: string | null,
+): Promise<void> {
   // Read first so the decision email has a product to describe. Only
   // approving actually needs the row — declining stays a no-op on an id
   // that's already gone, the way a double-clicked Decline link always was.
   const product = await getArtProductById(id);
+
+  // The decision fields every branch writes the same way, so a new
+  // branch cannot forget one and leave a note belonging to the previous
+  // decision sitting on the row.
+  const answered = {
+    reviewed_at: new Date().toISOString(),
+    // Written even when empty, deliberately: an approval with nothing
+    // added must clear whatever the last answer said rather than leave
+    // the artist reading an old decline under a live listing.
+    review_note: note?.trim() || null,
+    reviewed_by: reviewedBy ?? null,
+  };
+
+  // ── SENT BACK ────────────────────────────────────────────────────
+  //
+  // Not in the shop, not refused. Nothing is pushed anywhere and
+  // nothing is written to our catalogue: the only change is that the
+  // piece stops sitting in the staff queue and starts sitting with the
+  // artist, with a sentence saying what to do.
+  if (decision === "needs_changes") {
+    const { error } = await getSupabase()
+      .from("art_products")
+      .update({
+        status: "needs_changes",
+        ...answered,
+        // Out of the intake queue while it is with the artist. It goes
+        // back in if and when it is approved, which is the same write
+        // approval already does.
+        ...(product?.sellsRetail ? { retail_state: "NOT_RETAIL" } : {}),
+      })
+      .eq("id", id);
+    if (error) throw new Error(`Failed to send product back: ${error.message}`);
+    if (product) await notifySellerOfDecision(product, "needs_changes", "submission", null, answered.review_note);
+    return;
+  }
 
   if (decision === "declined") {
     const { error } = await getSupabase()
       .from("art_products")
       .update({
         status: "declined",
-        reviewed_at: new Date().toISOString(),
+        ...answered,
         // Taken out of the intake queue in the same write, so a
         // declined piece does not sit under "waiting for drop-off"
         // waiting for something nobody is bringing.
@@ -1316,7 +1468,8 @@ export async function reviewArtProduct(id: string, decision: "approved" | "decli
       })
       .eq("id", id);
     if (error) throw new Error(`Failed to decline product: ${error.message}`);
-    if (product) await notifySellerOfDecision(product, "declined", "submission");
+    if (product)
+      await notifySellerOfDecision(product, "declined", "submission", null, answered.review_note);
     return;
   }
 
@@ -1345,7 +1498,7 @@ export async function reviewArtProduct(id: string, decision: "approved" | "decli
     .from("art_products")
     .update({
       status: "approved",
-      reviewed_at: new Date().toISOString(),
+      ...answered,
       square_catalog_object_id: push.itemId,
       // APPROVED IS NOT ON A SHELF. For a piece that sells in the shop,
       // approving it means "yes, bring it in": the thing is still in the
@@ -1356,14 +1509,19 @@ export async function reviewArtProduct(id: string, decision: "approved" | "decli
     .eq("id", id);
   if (error) throw new Error(`Failed to mark product approved: ${error.message}`);
 
-  await notifySellerOfDecision(product, "approved", "submission");
+  await notifySellerOfDecision(product, "approved", "submission", null, answered.review_note);
 }
 
 // Approves or declines every still-pending product in a batch — the "one
 // click for the whole submission" counterpart to reviewing products
 // individually. Products already handled (approved/declined) are left
 // alone.
-export async function reviewArtBatch(batchId: string, decision: "approved" | "declined"): Promise<void> {
+export async function reviewArtBatch(
+  batchId: string,
+  decision: ArtReviewDecision,
+  note?: string | null,
+  reviewedBy?: string | null,
+): Promise<void> {
   const { data, error } = await getSupabase()
     .from("art_products")
     .select("id")
@@ -1371,8 +1529,12 @@ export async function reviewArtBatch(batchId: string, decision: "approved" | "de
     .eq("status", "pending");
   if (error) throw new Error(`Failed to load batch: ${error.message}`);
 
+  // The same answer on every product in the batch, which is what the
+  // artist gets: one note, repeated, rather than one note on whichever
+  // row happened to be first. They were submitted together and they are
+  // being answered together.
   for (const row of data ?? []) {
-    await reviewArtProduct(row.id, decision);
+    await reviewArtProduct(row.id, decision, note, reviewedBy);
   }
 }
 
@@ -1623,6 +1785,13 @@ async function updateArtProductInSquare(product: ArtProduct, artistName: string)
 export async function reviewArtProductRequest(
   productId: string,
   decision: "approved" | "declined",
+  /**
+   * What staff said. Only two outcomes here and no third: an artist
+   * asking to change or pull a LIVE listing gets a yes or a no, because
+   * there is nothing for them to go away and fix.
+   */
+  note?: string | null,
+  reviewedBy?: string | null,
 ): Promise<void> {
   const product = await getArtProductById(productId);
   if (!product || !product.pendingAction) return;
@@ -1632,12 +1801,22 @@ export async function reviewArtProductRequest(
     pending_changes: null,
     pending_note: null,
     pending_requested_at: null,
+    // Our answer, stored alongside clearing their ask so the artist can
+    // read why on the listing itself and not only in the email.
+    review_note: note?.trim() || null,
+    reviewed_by: reviewedBy ?? null,
   };
 
   if (decision === "declined") {
     const { error } = await getSupabase().from("art_products").update(cleared).eq("id", productId);
     if (error) throw new Error(`Failed to decline that request: ${error.message}`);
-    await notifySellerOfDecision(product, "declined", product.pendingAction, product.pendingNote);
+    await notifySellerOfDecision(
+      product,
+      "declined",
+      product.pendingAction,
+      product.pendingNote,
+      cleared.review_note,
+    );
     return;
   }
 
@@ -1657,7 +1836,13 @@ export async function reviewArtProductRequest(
       .update({ ...cleared, status: "removed", reviewed_at: new Date().toISOString() })
       .eq("id", productId);
     if (error) throw new Error(`Failed to mark product removed: ${error.message}`);
-    await notifySellerOfDecision(product, "approved", "removal", product.pendingNote);
+    await notifySellerOfDecision(
+      product,
+      "approved",
+      "removal",
+      product.pendingNote,
+      cleared.review_note,
+    );
     return;
   }
 
@@ -1690,5 +1875,11 @@ export async function reviewArtProductRequest(
   if (error) throw new Error(`Failed to apply that edit: ${error.message}`);
 
   // The updated name, so the email names what the listing is called now.
-  await notifySellerOfDecision(updated, "approved", "edit", product.pendingNote);
+  await notifySellerOfDecision(
+    updated,
+    "approved",
+    "edit",
+    product.pendingNote,
+    cleared.review_note,
+  );
 }

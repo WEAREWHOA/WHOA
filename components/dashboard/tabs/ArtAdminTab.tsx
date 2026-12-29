@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import ChecksList from "@/components/artCollective/ChecksList";
+import ReviewDecision from "@/components/artCollective/ReviewDecision";
 import { formatCents } from "@/lib/money";
 import { ART_SIZES, totalSizeStock } from "@/lib/artCollective";
 import { checkableFromRow, runArtProductChecks } from "@/lib/artProductChecks";
@@ -67,28 +68,12 @@ function ProductRow({ product }: { product: PendingArtBatch["products"][number] 
             )}
           </div>
         </div>
-        <div className="flex shrink-0 gap-2">
-          <form action={reviewArtProductAction}>
-            <input type="hidden" name="productId" value={product.id} />
-            <input type="hidden" name="decision" value="approved" />
-            <button
-              type="submit"
-              className="rounded-full bg-tier-icon px-4 py-2 text-xs font-semibold tracking-wide text-foreground uppercase"
-            >
-              Approve
-            </button>
-          </form>
-          <form action={reviewArtProductAction}>
-            <input type="hidden" name="productId" value={product.id} />
-            <input type="hidden" name="decision" value="declined" />
-            <button
-              type="submit"
-              className="rounded-full border border-border-strong px-4 py-2 text-xs font-semibold tracking-wide text-muted uppercase hover:text-foreground"
-            >
-              Decline
-            </button>
-          </form>
-        </div>
+        <ReviewDecision
+          action={reviewArtProductAction}
+          idName="productId"
+          idValue={product.id}
+          subject={product.name}
+        />
       </div>
 
       {fromWizard && (
@@ -163,28 +148,17 @@ function BatchCard({ batch }: { batch: PendingArtBatch }) {
           <p className="text-xs text-muted">{batch.accountEmail}</p>
         </div>
         {batch.products.length > 1 && (
-          <div className="flex shrink-0 gap-2">
-            <form action={reviewArtBatchAction}>
-              <input type="hidden" name="batchId" value={batch.batchId} />
-              <input type="hidden" name="decision" value="approved" />
-              <button
-                type="submit"
-                className="rounded-full bg-tier-icon px-4 py-2 text-xs font-semibold tracking-wide text-foreground uppercase"
-              >
-                Approve all {batch.products.length}
-              </button>
-            </form>
-            <form action={reviewArtBatchAction}>
-              <input type="hidden" name="batchId" value={batch.batchId} />
-              <input type="hidden" name="decision" value="declined" />
-              <button
-                type="submit"
-                className="rounded-full border border-border-strong px-4 py-2 text-xs font-semibold tracking-wide text-muted uppercase hover:text-foreground"
-              >
-                Decline all
-              </button>
-            </form>
-          </div>
+          <ReviewDecision
+            action={reviewArtBatchAction}
+            idName="batchId"
+            idValue={batch.batchId}
+            subject={`${batch.products.length} products from ${batch.accountName}`}
+            countLabel={`all ${batch.products.length}`}
+            overrides={{
+              needs_changes: { label: "Needs review", confirm: "Send them all back" },
+              declined: { label: "Decline all", confirm: "Decline them all" },
+            }}
+          />
         )}
       </div>
 
@@ -223,28 +197,31 @@ function RequestCard({ product }: { product: ArtProduct & { artistName: string }
           </p>
         </div>
 
-        <div className="flex shrink-0 gap-2">
-          <form action={reviewArtProductRequestAction}>
-            <input type="hidden" name="productId" value={product.id} />
-            <input type="hidden" name="decision" value="approved" />
-            <button
-              type="submit"
-              className="bg-tier-icon text-foreground rounded-full px-4 py-2 text-xs font-semibold tracking-wide uppercase"
-            >
-              {isRemoval ? "Take it down" : "Apply changes"}
-            </button>
-          </form>
-          <form action={reviewArtProductRequestAction}>
-            <input type="hidden" name="productId" value={product.id} />
-            <input type="hidden" name="decision" value="declined" />
-            <button
-              type="submit"
-              className="rounded-full border border-border-strong px-4 py-2 text-xs font-semibold tracking-wide text-muted uppercase hover:text-foreground"
-            >
-              Decline
-            </button>
-          </form>
-        </div>
+        {/* No "Needs review" here: the listing is already live and the
+            artist has asked for one specific change to it, so there is
+            nothing for them to go away and fix. Yes or no. */}
+        <ReviewDecision
+          action={reviewArtProductRequestAction}
+          idName="productId"
+          idValue={product.id}
+          outcomes={["approved", "declined"]}
+          subject={`${product.name} — ${product.artistName}`}
+          overrides={{
+            approved: {
+              label: isRemoval ? "Take it down" : "Apply changes",
+              heading: isRemoval ? "Take the listing down" : "Apply their changes",
+              blurb: isRemoval
+                ? "It comes out of the shop. Their sales history stays on their dashboard."
+                : "Their proposed values replace the current ones, in the shop and on the register.",
+              confirm: isRemoval ? "Take it down" : "Apply changes",
+            },
+            declined: {
+              blurb: isRemoval
+                ? "The listing stays up. Tell them why, so they know where they stand."
+                : "The listing stays exactly as it is. Tell them why.",
+            },
+          }}
+        />
       </div>
 
       {!isRemoval && (
