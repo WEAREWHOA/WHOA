@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { formatCents } from "@/lib/money";
 import ProductPipeline from "@/components/dashboard/ProductPipeline";
+import ReplenishDialog from "@/components/artCollective/ReplenishDialog";
+import { replenishArtStockAction } from "@/lib/actions";
 import type {
   ArtInventoryItem,
   ArtProduct,
@@ -111,14 +113,19 @@ export default function ArtTab({
 
       <div>
         <h3 className="font-display text-xl">Your inventory</h3>
+        {/* No longer "synced from Square": the shop keeps its own
+            catalogue and its own stock book since 0067 and 0068, and
+            this reads those. Telling an artist to wait a few minutes
+            for a sync that no longer happens is how somebody ends up
+            refreshing at a number that was never going to change. */}
         <p className="mt-1 text-sm text-muted">
-          Live, synced straight from Square — online store, retail, and events
-          sales all count.
+          What&apos;s sellable right now. Online, in the shop and at events all
+          count against the same number.
         </p>
         {inventory.length === 0 ? (
           <p className="mt-4 rounded-xl border border-border px-5 py-4 text-sm text-muted">
-            Nothing live yet — an approved product shows up here once it syncs
-            from Square (usually within a few minutes).
+            Nothing live yet. An approved product appears here as soon as it is
+            listed.
           </p>
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -135,12 +142,46 @@ export default function ArtTab({
                     className="h-16 w-16 shrink-0 rounded-lg object-cover"
                   />
                 )}
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{item.name}</p>
                   <p className="text-xs text-muted">
                     {formatCents(item.minPriceCents)} · {item.totalStock} in
                     stock
+                    {item.sellsRetail ? "" : " · online only"}
                   </p>
+
+                  {/* THE OPTIONS, WHICH THIS CARD NEVER SHOWED. A size
+                      run reading "12 in stock" tells an artist nothing
+                      about which size has run out, and running out of
+                      mediums is the thing they would act on. */}
+                  {item.variations.length > 1 && (
+                    <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                      {item.variations.map((v) => (
+                        <li
+                          key={v.id}
+                          className={`text-xs ${v.inStock === 0 ? "text-flame-ink" : "text-muted"}`}
+                        >
+                          {v.name} ×{v.inStock}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {item.variations.length > 0 && (
+                    <div className="mt-3">
+                      <ReplenishDialog
+                        action={replenishArtStockAction}
+                        productId={item.id}
+                        productName={item.name}
+                        sellsRetail={item.sellsRetail}
+                        variations={item.variations.map((v) => ({
+                          id: v.id,
+                          name: v.name,
+                          inStock: v.inStock,
+                        }))}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

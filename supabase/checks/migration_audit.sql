@@ -18,7 +18,7 @@
 -- Columns are only checked on tables that exist, so one missing table
 -- reports once rather than once per column.
 --
--- Covering 71 migration files: 52 tables, 100 added columns, 13 functions.
+-- Covering 72 migration files: 53 tables, 100 added columns, 13 functions.
 
 with want_tables(t, mig) as (values
   ('abandoned_checkouts','0043_abandoned_checkouts.sql'),
@@ -29,6 +29,7 @@ with want_tables(t, mig) as (values
   ('art_consignment_requests','0063_art_product_wizard.sql'),
   ('art_products','0019_art_collective.sql'),
   ('art_profiles','0019_art_collective.sql'),
+  ('art_replenishments','0074_art_replenishments.sql'),
   ('blog_posts','0046_blog.sql'),
   ('channel_listings','0053_channel_sync.sql'),
   ('channel_orders','0054_channel_orders.sql'),

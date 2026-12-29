@@ -52,10 +52,20 @@ export default function PortalNotices({ params }: { params?: PortalSearchParams 
   const draftDeleted = flag(params, "artDraftDeleted");
   const draftError = text(params, "artDraftError");
 
+  const replenished = Number(text(params, "artReplenished") || 0);
+  // "immediate" or "staff-confirm": the two have genuinely different
+  // outcomes and saying "added" for both would tell a consignment
+  // artist their shelf count moved when it has not.
+  const replenishRoute = text(params, "artReplenishRoute");
+  const replenishError = text(params, "artReplenishError");
+  const replenishCancelled = flag(params, "artReplenishCancelled");
+  const replenishReceived = flag(params, "artReplenishReceived");
+
   const anything =
     artRequestSent || artRequestCancelled || artRequestReviewed || artRequestMessage ||
     mediaUploaded > 0 || mediaDeleted || mediaMessage ||
-    draftSaved || draftDeleted || draftError;
+    draftSaved || draftDeleted || draftError ||
+    replenished > 0 || replenishError || replenishCancelled || replenishReceived;
   if (!anything) return null;
 
   return (
@@ -78,6 +88,28 @@ export default function PortalNotices({ params }: { params?: PortalSearchParams 
       {artRequestMessage && (
         <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink rounded-lg border px-4 py-3 text-sm">
           {artRequestMessage}
+        </p>
+      )}
+      {replenished > 0 && (
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink rounded-lg border px-4 py-2 text-sm">
+          {replenishRoute === "immediate"
+            ? `${replenished} added. Your count is up to date.`
+            : `Thanks \u2014 we're expecting ${replenished} more. They go on the count once we've counted them in.`}
+        </p>
+      )}
+      {replenishReceived && (
+        <p className="border-flame-2/40 bg-flame-2/10 text-flame-ink rounded-lg border px-4 py-2 text-sm">
+          Counted in. The shelf count is up to date.
+        </p>
+      )}
+      {replenishCancelled && (
+        <p className="rounded-lg border border-border px-4 py-2 text-sm text-muted">
+          Cancelled. Your count is unchanged.
+        </p>
+      )}
+      {replenishError && (
+        <p className="border-flame-1/40 bg-flame-1/10 text-flame-ink rounded-lg border px-4 py-3 text-sm">
+          {replenishError}
         </p>
       )}
       {draftSaved && (

@@ -31,6 +31,7 @@ import { saveMusicianProfile, type MusicProfileLink } from "./musicianProfiles";
 import {
   ART_SIZES,
   cancelArtProductRequest,
+  getArtInventory,
   getArtProfile,
   canSubmitProducts,
   WizardColumnsError,
@@ -45,6 +46,8 @@ import {
   type SubmitArtProductInput,
 } from "./artCollective";
 import { requestConsignment } from "./artConsignment";
+import { cancelReplenishment, replenish, ReplenishError } from "./artReplenish";
+import { whole } from "./artReplenishPlan";
 import { deleteDraft, DraftError, saveDraft } from "./artDrafts";
 import { isRedirectError } from "./actionErrors";
 import { runArtProductChecks } from "./artProductChecks";
@@ -1439,4 +1442,77 @@ export async function diagnoseArtWizardAction(): Promise<string | null> {
       "down rather than that your listing is. Try again shortly."
     );
   }
+}
+
+/**
+ * An artist saying they have more of something that is already live.
+ *
+ * The form posts one `adding:<variationId>` field per option, so the
+ * variations are read by NAME and not by position. A parallel-array
+ * form zipped by index is how the product editor shifted its counts by
+ * one, because a browser posts nothing at all for an empty disabled
+ * field; keying each value to its own id cannot drift that way.
+ */
+export async function replenishArtStockAction(formData: FormData) {
+  const code = await getSessionAmbassadorCode();
+  if (!code) redirect("/login");
+
+  const account = await getByCode(code);
+  if (!account || !canSubmitProducts(account.permissions)) redirect("/portal");
+
+  const productId = String(formData.get("productId") || "").trim();
+  if (!productId) redirect(portalPath("art", "artReplenishError=Nothing+to+add+to."));
+
+  // The product, read server-side rather than trusted from the form:
+  // the name on the record and, more to the point, whether this sells
+  // in the shop, which decides whether the count moves now or waits.
+  const mine = (await getArtInventory(code)).find((item) => item.id === productId);
+  if (!mine) redirect(portalPath("art", "artReplenishError=That+product+is+not+one+of+yours."));
+
+  const lines = mine.variations.map((v) => ({
+    variationId: v.id,
+    variationName: v.name,
+    current: v.inStock,
+    adding: whole(formData.get(`adding:${v.id}`)),
+  }));
+
+  try {
+    const result = await replenish({
+      ambassadorCode: code,
+      productId,
+      productName: mine.name,
+      sellsRetail: mine.sellsRetail,
+      lines,
+      note: String(formData.get("note") || ""),
+    });
+    redirect(
+      portalPath(
+        "art",
+        `artReplenished=${result.units}&artReplenishRoute=${result.route}`,
+      ),
+    );
+  } catch (err) {
+    if (isRedirectError(err)) throw err;
+    console.error("Couldn't replenish:", err);
+    const message =
+      err instanceof ReplenishError ? err.message : "Couldn't add that stock. Try again.";
+    redirect(portalPath("art", `artReplenishError=${encodeURIComponent(message)}`));
+  }
+}
+
+/** They are not bringing it after all. */
+export async function cancelReplenishmentAction(formData: FormData) {
+  const code = await getSessionAmbassadorCode();
+  if (!code) redirect("/login");
+
+  const id = String(formData.get("replenishmentId") || "").trim();
+  if (id) {
+    try {
+      await cancelReplenishment(id, code);
+    } catch (err) {
+      if (isRedirectError(err)) throw err;
+      console.error("Couldn't cancel a replenishment:", err);
+    }
+  }
+  redirect(portalPath("art", "artReplenishCancelled=1"));
 }
